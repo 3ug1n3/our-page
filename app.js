@@ -76,9 +76,8 @@ const Store = {
     for (const f of ["firebase-app-compat.js", "firebase-auth-compat.js", "firebase-firestore-compat.js"]) await loadScript(base + f);
     firebase.initializeApp(cfg);
     this.auth = firebase.auth(); this.fs = firebase.firestore();
-    try { await this.fs.enablePersistence({ synchronizeTabs: true }); } catch (e) {}
     this.state = DEFAULT();
-    await new Promise(r => this.auth.onAuthStateChanged(u => { this.user = u; r(); }));
+    await new Promise(r => { const t = setTimeout(r, 8000); const un = this.auth.onAuthStateChanged(u => { clearTimeout(t); this.user = u; un(); r(); }); });
   },
   async attachCloud() {
     this.doc = this.fs.collection("couples").doc("main");
@@ -740,6 +739,7 @@ addEventListener("error", e => showErr((e.message || "Error") + (e.filename ? " 
 addEventListener("unhandledrejection", e => showErr("Promise: " + (e.reason && (e.reason.code || e.reason.message) || e.reason)));
 function loading(on, text) { if (on) Gate.show(`<div class="setup" style="align-items:center;text-align:center"><div style="font-size:46px;animation:beat 1.4s infinite">♥</div><p class="lead" style="margin-top:14px">${esc(tr(text || "Loading…"))}</p></div>`); }
 (async function boot() {
+  if (window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey) loading(true, "Loading…");
   try { await Store.init(); } catch (e) { document.body.innerHTML = `<p style="padding:30px">Couldn't start: ${esc(e.message)}. Check firebase-config.js.</p>`; return; }
   if (Store.mode === "cloud") {
     if (!Store.user) await Gate.login();
