@@ -138,7 +138,7 @@ const Store = {
     else await this.pcol.doc(id).delete();
   },
   photo(id) { return this.photos.find(p => p.id === id); },
-  get album() { const pr = this.state.profile || {}, skip = new Set([pr.av1, pr.av2, pr.wall]); return this.photos.filter(p => !p.kind && !skip.has(p.id)); }
+  get album() { const pr = this.state.profile || {}, skip = new Set([pr.av1, pr.av2, pr.wall, pr.cover]); return this.photos.filter(p => !p.kind && !skip.has(p.id)); }
 };
 function shrink(src, max, q) { return new Promise((res, rej) => { const img = new Image(); img.onload = () => { const s = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement("canvas"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); res(c.toDataURL("image/jpeg", q)); }; img.onerror = rej; img.src = src; }); }
 async function updatePhoto(p, fields) { Object.assign(p, fields); if (Store.mode === "local") { ls.set("us_photos", Store.photos); refresh(true); } else await Store.pcol.doc(p.id).update(fields); }
@@ -165,10 +165,10 @@ function go(t) { if (t === tab) { window.scrollTo({ top: 0, behavior: "smooth" }
   const back = ORDER.indexOf(t) < ORDER.indexOf(tab); tab = t;
   $$("#tabbar button").forEach(b => b.classList.toggle("active", b.dataset.tab === t)); placeInd(); haptic();
   transition(() => { window.scrollTo({ top: 0 }); render(true); }, back); }
-function countUp() { const n = $(".hero .n"); if (!n) return; const end = +n.textContent.replace(/\D/g, ""); const t0 = performance.now(), D = 1400;
+function countUp() { const n = $(".phero .n"); if (!n) return; const end = +n.textContent.replace(/\D/g, ""); const t0 = performance.now(), D = 1400;
   const step = t => { const p = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - p, 4); n.textContent = Math.round(end * e).toLocaleString(); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
 // tilt + spotlight + cursor glow + ripple
-const glow = document.createElement("div"); glow.id = "glow"; document.body.prepend(glow);
+const glow = document.createElement("div"); glow.id = "glow"; glow.style.display = "none";
 let gx = 0, gy = 0, tx = 0, ty = 0;
 addEventListener("pointermove", e => { tx = e.clientX - 260; ty = e.clientY - 260;
   const c = e.target.closest && e.target.closest(".tilt"); $$(".tilt.hov").forEach(o => { if (o !== c) { o.classList.remove("hov"); o.style.transform = ""; } });
@@ -176,10 +176,10 @@ addEventListener("pointermove", e => { tx = e.clientX - 260; ty = e.clientY - 26
   c.classList.add("hov"); c.style.setProperty("--mx", px * 100 + "%"); c.style.setProperty("--my", py * 100 + "%");
   const k = Math.min(1, 260 / r.width) * 7; c.style.transform = `perspective(900px) rotateX(${(.5 - py) * k}deg) rotateY(${(px - .5) * k}deg) translateY(-4px)`; }, { passive: true });
 document.addEventListener("pointerleave", () => $$(".tilt.hov").forEach(o => { o.classList.remove("hov"); o.style.transform = ""; }));
-(function loop() { gx += (tx - gx) * .12; gy += (ty - gy) * .12; glow.style.transform = `translate3d(${gx}px,${gy}px,0)`; requestAnimationFrame(loop); })();
+
 let lastClick = { x: innerWidth / 2, y: innerHeight / 2 };
 addEventListener("pointerdown", e => { lastClick = { x: e.clientX, y: e.clientY };
-  const c = e.target.closest && e.target.closest(".w,.tile,.btn"); if (!c) return; const r = c.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2.2;
+  const c = null; if (!c) return; const r = c.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2.2;
   const rp = document.createElement("span"); rp.className = "ripple"; rp.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
   if (getComputedStyle(c).position === "static") c.style.position = "relative"; c.style.overflow = "hidden"; c.appendChild(rp); setTimeout(() => rp.remove(), 700); }, { passive: true });
 function placeInd() { const b = $("#tabbar button.active"), i = $("#tabInd"); if (b && i) { i.style.left = b.offsetLeft + "px"; i.style.width = b.offsetWidth + "px"; i.style.top = b.offsetTop + "px"; i.style.height = b.offsetHeight + "px"; i.style.bottom = "auto"; } }
@@ -205,7 +205,7 @@ function render(anim) {
   if (anim || !el.firstElementChild) { el.innerHTML = html; }
   else { const t = document.createElement("div"); t.innerHTML = html; morph(el.firstElementChild, t.firstElementChild); }
   $$(".widgets>*,.tiles>*,.gallery>*,.tl>*", el).forEach((c, i) => { c.style.setProperty("--i", i); if (!anim) c.style.animation = "none"; });
-  $$(".w,.tile,.card.press", el).forEach(c => c.classList.add("tilt"));
+
   if (anim) countUp();
   bind(el);
   placePills(); placeInd(); applyWall();
@@ -268,6 +268,7 @@ function sheet(title, html, mount, opts = {}) {
 
 // ═════════════ HOME ═════════════
 views.home = () => {
+  const alb = Store.album;
   const p = S().profile, start = parseD(p.start), now = new Date();
   const d = Math.max(0, daysBetween(start, today0()));
   const tk = keyD(), mood = S().moods[tk] || {}, ans = S().answers[tk] || {};
@@ -276,7 +277,7 @@ views.home = () => {
   const nx = up[0];
   const ann = up.find(u => u.e === "💍") || nx;
   const annPct = ann ? Math.max(.03, 1 - ann.n / 365) : 0;
-  const alb = Store.album, rnd = alb.length ? alb[Math.floor(Date.now() / 36e5) % alb.length] : null;
+  const rnd = alb.length ? alb[Math.floor(Date.now() / 36e5) % alb.length] : null;
   const nud = (S().nudges || {})[tk] || {};
   const bk = S().bucket, bdone = bk.filter(x => x.done).length, bpct = bk.length ? bdone / bk.length : 0;
   const lastNote = S().notes[S().notes.length - 1];
@@ -288,13 +289,16 @@ views.home = () => {
     <div style="font-size:38px;font-weight:800;letter-spacing:10px;margin:8px 0" class="grad">${esc(Store.code)}</div>
     <button class="btn small" data-act="copyCode">Copy code</button></div>` : ""}
   ${(() => { const s = up.filter(u => u.n <= 1); return s.length ? `<div class="banner">${s.map(u => `<span>${u.e} <b>${esc(u.t)}</b> · ${inDays(u.n)}</span>`).join("")}</div>` : ""; })()}
-  <div class="widgets">
-    <div class="w w-m hero" data-act="heroLove">
-      <div class="couple"><div class="avs">${av(1)}${av(2)}</div><div><div class="names">${esc(nm(1))} & ${esc(nm(2))}</div><div class="since">since ${fmtD(p.start)}</div></div><span class="beat">♥</span></div>
-      <div class="n grad">${d.toLocaleString()}</div><div class="l">days together</div>
-      ${p.met && parseD(p.met) <= today0() ? `<div class="known"><b>${daysBetween(parseD(p.met), today0()).toLocaleString()}</b> days since we met · ${fmtD(p.met)}</div>` : ""}
+  ${(() => { const cv = (p.cover && Store.photo(p.cover)) || alb[0]; return `<section class="phero${cv ? " has" : ""}" style="${cv ? `--img:url(${cv.data})` : ""}">
+    <div class="phero-in">
+      <div class="couple"><div class="avs">${av(1)}${av(2)}</div><div class="names">${esc(nm(1))} &amp; ${esc(nm(2))}</div></div>
+      <div class="n">${d.toLocaleString()}</div><div class="l">days together · since ${fmtD(p.start)}</div>
+      ${p.met && parseD(p.met) <= today0() ? `<div class="known">${daysBetween(parseD(p.met), today0()).toLocaleString()} days since we met</div>` : ""}
       <div class="ticker" id="ticker">${tickerChips()}</div>
     </div>
+    ${cv ? "" : `<button class="phero-add" data-act="settings">＋ Add a cover photo</button>`}
+  </section>`; })()}
+  <div class="widgets">
 
     <button class="w w-s" data-act="moodSheet"><div class="wl">${ic("smile")} Mood</div>
       <div class="mood-pair"><div><div class="e">${mood[1] || "🫥"}</div><div class="who">${esc(nm(1))}</div></div><div><div class="e">${mood[2] || "🫥"}</div><div class="who">${esc(nm(2))}</div></div></div></button>
@@ -314,9 +318,9 @@ views.home = () => {
     <button class="w w-m" data-act="goCal"><div class="wl">${ic("cal")} Up next</div>
       <div class="mini-list" style="margin-top:8px">${up.slice(0, 3).map(u => `<div class="row"><div class="dot" style="background:${u.c};width:30px;height:30px;font-size:15px">${u.e}</div><div class="grow"><div class="t" style="font-size:15px">${esc(u.t)}</div></div><div class="badge">${inDays(u.n)}</div></div>`).join("")}</div></button>
 
-    <button class="w w-s" data-act="goBucket"><div class="wl">${ic("target")} Bucket list</div>${ring(bpct || .001, bk.length ? Math.round(bpct * 100) + "%" : "0")}<div class="cap" style="text-align:center">${bdone}/${bk.length} done</div></button>
+    <button class="w w-s w-wide" data-act="goBucket"><div class="wl">${ic("target")} Bucket list</div>${ring(bpct || .001, bk.length ? Math.round(bpct * 100) + "%" : "0")}<div class="cap" style="text-align:center">${bdone}/${bk.length} done</div></button>
 
-    <button class="w w-s" data-act="goNotes" style="${lastNote ? `background:${NOTE_COLORS[lastNote.c % 6]};color:#2b1d00` : ""}"><div class="wl" style="${lastNote ? "color:rgba(43,29,0,.6)" : ""}">${ic("note")} Love note</div>
+    <button class="w w-s w-wide" data-act="goNotes" style="${lastNote ? `background:${NOTE_COLORS[lastNote.c % 6]};color:#2b1d00` : ""}"><div class="wl" style="${lastNote ? "color:rgba(43,29,0,.6)" : ""}">${ic("note")} Love note</div>
       <div class="wb">${lastNote ? (noteImg(lastNote) ? `<img src="${noteImg(lastNote)}" style="width:100%;border-radius:12px;max-height:110px;object-fit:contain;background:#fff">` : `<div class="txt">${esc(lastNote.t)}</div>`) + `<div class="cap" style="color:rgba(43,29,0,.6)">— ${esc(nm(lastNote.by))}</div>` : `<div class="txt">Leave a note</div>`}</div></button>
   </div>`;
 };
@@ -416,10 +420,16 @@ views.memories = () => `
 
 function timelineV() {
   const p = S().profile;
-  const items = [...S().timeline, { id: "_start", date: p.start, title: "Where it all began ♥", text: `${nm(1)} & ${nm(2)}`, fixed: true }].sort((a, b) => b.date.localeCompare(a.date));
-  return `<div class="tl">${items.map(it => { const ph = it.photo && Store.photo(it.photo);
-    return `<div class="it card"><div class="when">${fmtD(it.date)}</div><h4>${esc(it.title)}</h4>${it.text ? `<p>${esc(it.text)}</p>` : ""}${ph ? `<img src="${th(ph)}" data-act="openPhoto" data-id="${ph.id}" loading="lazy" decoding="async">` : ""}
-    ${it.fixed ? "" : `<button class="link" data-act="delMoment" data-id="${it.id}" style="color:var(--sub);font-size:13px;margin-top:8px">Delete</button>`}</div>`; }).join("")}</div>`;
+  const items = [...S().timeline, { id: "_start", date: p.start, title: "Where it all began", text: `${nm(1)} & ${nm(2)}`, fixed: true }].sort((a, b) => b.date.localeCompare(a.date));
+  let lastY = "";
+  return `<div class="story">${items.map(it => { const ph = it.photo && Store.photo(it.photo), y = it.date.slice(0, 4), d = parseD(it.date);
+    const yr = y !== lastY ? `<div class="story-year">${y}</div>` : ""; lastY = y;
+    return yr + `<article class="chapter${ph ? " with-photo" : ""}${it.fixed ? " first" : ""}">
+      ${ph ? `<div class="ch-photo" data-act="openPhoto" data-id="${ph.id}"><img src="${ph.data}" loading="lazy" decoding="async" alt=""></div>` : ""}
+      <div class="ch-body"><div class="ch-date">${d ? d.toLocaleDateString(LOC(), { day: "numeric", month: "long" }) : ""}</div>
+      <h3>${esc(it.title)}${it.fixed ? " ♥" : ""}</h3>${it.text ? `<p>${esc(it.text)}</p>` : ""}
+      ${it.fixed ? "" : `<button class="ch-del" data-act="delMoment" data-id="${it.id}">Delete</button>`}</div></article>`; }).join("")}
+    <button class="chapter add" data-act="addMoment"><span>＋</span> Add the next chapter</button></div>`;
 }
 function galleryV() {
   const all = Store.album, albums = [...new Set(all.map(p => p.album).filter(Boolean))].sort();
@@ -634,6 +644,7 @@ actions.settings = () => {
     <label class="lbl">${esc(p.n1)}'s birthday</label><input class="field" type="date" name="b1" value="${esc(p.b1 || "")}">
     <label class="lbl">${esc(p.n2)}'s birthday</label><input class="field" type="date" name="b2" value="${esc(p.b2 || "")}">
     <label class="lbl">Profile photos</label><div style="display:flex;gap:8px"><input class="field" type="file" name="av1" accept="image/*" title="${esc(p.n1)}"><input class="field" type="file" name="av2" accept="image/*" title="${esc(p.n2)}"></div>
+    <label class="lbl">Cover photo (top of home page)</label><input class="field" type="file" name="cover" accept="image/*">
     <label class="lbl">Wallpaper photo (behind the glass)</label><input class="field" type="file" name="wall" accept="image/*">
     ${p.wall ? `<label style="display:flex;gap:10px;align-items:center;margin:0 6px 14px;font-size:15px"><input type="checkbox" name="nowall" style="width:20px;height:20px;accent-color:var(--accent)"> Remove wallpaper photo</label>` : ""}
     <button class="btn">Save</button>
@@ -667,6 +678,7 @@ actions.settings = () => {
   </div>`, (sh, close) => {
     $("#pf", sh).onsubmit = async e => { e.preventDefault(); const f = e.target;
       const av = {}; for (const i of [1, 2]) if (f["av" + i].files[0]) av["av" + i] = await Store.addPhoto(await compressImage(f["av" + i].files[0], 400), nm(i), keyD(), "avatar");
+      if (f.cover.files[0]) av.cover = await Store.addPhoto(await compressImage(f.cover.files[0], 1800, .82), "Cover", keyD(), "cover");
       if (f.wall.files[0]) av.wall = await Store.addPhoto(await compressImage(f.wall.files[0], 1400, .8), "Wallpaper", keyD(), "wall");
       else if (f.nowall && f.nowall.checked) av.wall = null;
       Store.update(s => Object.assign(s.profile, { n1: f.n1.value.trim(), n2: f.n2.value.trim(), met: f.met.value, start: f.start.value, b1: f.b1.value, b2: f.b2.value }, av)); close(); toast("Saved"); };

@@ -44,7 +44,7 @@ window.ZH = {
   "Got a code from your partner?":"收到另一半的代码了吗？","6-letter code":"6位代码","Join":"加入","Sign out":"退出登录","Creating your page…":"正在创建页面…","Joining…":"正在加入…",
   "No page with that code — check the letters":"找不到这个代码——请检查字母","That page already has two people":"这个页面已经有两个人了","Pairing code":"配对代码",
   "Your partner uses this to join · only 2 people can ever join":"另一半用它来加入 · 最多只能有2个人","Signed in as":"登录账号","Send this code to your partner so they can join":"把这个代码发给另一半，让TA加入",
-  "Copy code":"复制代码","Copied — send it to your partner ♥":"已复制——发给另一半吧 ♥","Your name":"你的名字","Partner's name":"另一半的名字","Loading your page…":"正在加载你们的页面…","Loading…":"加载中…","Sign in to your account.":"登录你的账号。","Each of you makes your own account — you'll link them next.":"你们各自创建自己的账号——下一步再连接。","Email":"邮箱","Password":"密码","Album name":"相册名字","Date you got together":"你们在一起的日子"
+  "Copy code":"复制代码","Copied — send it to your partner ♥":"已复制——发给另一半吧 ♥","Your name":"你的名字","Partner's name":"另一半的名字","Loading your page…":"正在加载你们的页面…","Loading…":"加载中…","Sign in to your account.":"登录你的账号。","Each of you makes your own account — you'll link them next.":"你们各自创建自己的账号——下一步再连接。","Cover photo (top of home page)":"封面照片（首页顶部）","＋ Add a cover photo":"＋ 添加封面照片","Add the next chapter":"添加下一章","Where it all began":"一切开始的地方","Email":"邮箱","Password":"密码","Album name":"相册名字","Date you got together":"你们在一起的日子"
 };
 window.ZH_RX = [
   [/^in (\d+) days$/, "$1 天后"], [/^(\d+) days ago$/, "$1 天前"], [/^Hi, (.+)$/, "嗨，$1"], [/^(\d+) of (\d+) done$/, "已完成 $1/$2"], [/^(\d+)\/(\d+) done$/, "已完成 $1/$2"],
