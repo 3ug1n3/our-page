@@ -67,6 +67,7 @@ const clean = o => JSON.parse(JSON.stringify(o));
 const Store = {
   mode: "local", state: null, photos: [], ready: false, user: null,
   async init() {
+    if (sessionStorage.getItem("us_demo")) { this.mode = "demo"; this.state = demoState(); this.photos = demoPhotos(); return; }
     const cfg = window.FIREBASE_CONFIG;
     if (cfg && cfg.apiKey) { this.mode = "cloud"; await this.initCloud(cfg); }
     else { this.state = Object.assign(DEFAULT(), ls.get("us_state", {})); this.photos = ls.get("us_photos", []); }
@@ -79,8 +80,8 @@ const Store = {
     this.state = DEFAULT();
     await new Promise(r => { const t = setTimeout(r, 8000); const un = this.auth.onAuthStateChanged(u => { clearTimeout(t); this.user = u; un(); r(); }); });
   },
-  async myLink() { const u = await this.fs.collection("users").doc(this.user.uid).get(); return u.exists ? u.data() : null; },
-  async createCouple() {
+  async myLink() { this.user = this.user || this.auth.currentUser; const u = await this.fs.collection("users").doc(this.user.uid).get(); return u.exists ? u.data() : null; },
+  async createCouple() { this.user = this.user || this.auth.currentUser;
     const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     for (let t = 0; t < 5; t++) {
       const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), x => A[x % A.length]).join("");
@@ -92,7 +93,7 @@ const Store = {
     }
     throw new Error("Couldn't make a code, try again");
   },
-  async joinCouple(code) {
+  async joinCouple(code) { this.user = this.user || this.auth.currentUser;
     code = code.trim().toUpperCase();
     const ref = this.fs.collection("couples").doc(code);
     const s = await ref.get().catch(() => null);
@@ -122,29 +123,52 @@ const Store = {
   },
   update(fn) {
     fn(this.state);
-    if (this.mode === "local") { if (!ls.set("us_state", this.state)) toast("Storage full"); }
+    if (this.mode === "demo") {}
+    else if (this.mode === "local") { if (!ls.set("us_state", this.state)) toast("Storage full"); }
     else this.doc.set(clean(this.state)).catch(e => toast("Save failed: " + e.code));
     refresh(true);
   },
   async addPhoto(dataUrl, caption = "", date = keyD(), kind = "", album = "") {
     const p = { id: uid(), data: dataUrl, caption, date, ts: Date.now(), kind, album };
     if (!kind) try { p.thumb = await shrink(dataUrl, 360, .7); } catch (e) {}
-    if (this.mode === "local") { this.photos.unshift(p); if (!ls.set("us_photos", this.photos)) { this.photos.shift(); toast("Phone storage full — turn on sync for more photos"); return null; } refresh(); }
+    if (this.mode === "demo") { this.photos.unshift(p); refresh(); }
+    else if (this.mode === "local") { this.photos.unshift(p); if (!ls.set("us_photos", this.photos)) { this.photos.shift(); toast("Phone storage full — turn on sync for more photos"); return null; } refresh(); }
     else await this.pcol.doc(p.id).set(p);
     return p.id;
   },
   async delPhoto(id) {
-    if (this.mode === "local") { this.photos = this.photos.filter(p => p.id !== id); ls.set("us_photos", this.photos); refresh(); }
+    if (this.mode !== "cloud") { this.photos = this.photos.filter(p => p.id !== id); if (this.mode === "local") ls.set("us_photos", this.photos); refresh(); }
     else await this.pcol.doc(id).delete();
   },
   photo(id) { return this.photos.find(p => p.id === id); },
   get album() { const pr = this.state.profile || {}, skip = new Set([pr.av1, pr.av2, pr.wall, pr.cover]); return this.photos.filter(p => !p.kind && !skip.has(p.id)); }
 };
 function shrink(src, max, q) { return new Promise((res, rej) => { const img = new Image(); img.onload = () => { const s = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement("canvas"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); res(c.toDataURL("image/jpeg", q)); }; img.onerror = rej; img.src = src; }); }
-async function updatePhoto(p, fields) { Object.assign(p, fields); if (Store.mode === "local") { ls.set("us_photos", Store.photos); refresh(true); } else await Store.pcol.doc(p.id).update(fields); }
+async function updatePhoto(p, fields) { Object.assign(p, fields); if (Store.mode === "demo") { refresh(true); return; } if (Store.mode === "local") { ls.set("us_photos", Store.photos); refresh(true); } else await Store.pcol.doc(p.id).update(fields); }
 const th = p => p.thumb || p.data;
 function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
 
+function demoPhoto(c1, c2, emoji) { const c = document.createElement("canvas"); c.width = 900; c.height = 600; const x = c.getContext("2d");
+  const g = x.createLinearGradient(0, 0, 900, 600); g.addColorStop(0, c1); g.addColorStop(1, c2); x.fillStyle = g; x.fillRect(0, 0, 900, 600);
+  x.font = "220px serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(emoji, 450, 310); return c.toDataURL("image/jpeg", .8); }
+let _demoPh = null;
+function demoPhotos() { if (_demoPh) return _demoPh; const t = new Date();
+  const mk = (id, c1, c2, e, cap, daysAgo, album) => { const d = keyD(new Date(t - daysAgo * DAY)), data = demoPhoto(c1, c2, e); return { id, data, thumb: data, caption: cap, date: d, ts: Date.now() - daysAgo * DAY, kind: "", album }; };
+  return _demoPh = [mk("d1", "#ff9a8b", "#ff6a88", "🌅", "Sunset at Batu Ferringhi", 20, "Penang"), mk("d2", "#a18cd1", "#fbc2eb", "🍜", "Midnight noodles", 45, ""),
+    mk("d3", "#84fab0", "#8fd3f4", "🌿", "Botanic garden walk", 80, ""), mk("d4", "#fccb90", "#d57eeb", "🎡", "Funfair night", 130, "Dates"),
+    mk("d5", "#f6d365", "#fda085", "☕", "Our café", 200, "Dates"), mk("d6", "#89f7fe", "#66a6ff", "🏖️", "First beach trip", 300, "Penang")]; }
+function demoState() { const t = new Date(), k = n => keyD(new Date(t - n * DAY)), s = DEFAULT();
+  s.profile = { n1: "You", n2: "Partner", met: k(820), start: k(700), b1: keyD(new Date(t.getFullYear() - 21, t.getMonth(), t.getDate() + 12)), b2: keyD(new Date(t.getFullYear() - 21, t.getMonth() + 2, 3)), cover: "d1" };
+  s.timeline = [{ id: "t1", date: k(300), title: "Our first trip", text: "Penang — cendol by the sea and getting lost in George Town.", photo: "d6" }, { id: "t2", date: k(130), title: "Funfair night", text: "You won me the ugliest teddy bear. I love it.", photo: "d4" }, { id: "t3", date: k(20), title: "Sunset dinner", text: "", photo: "d1" }];
+  s.bucket = [{ id: "b1", t: "Watch sunrise at Cameron Highlands", done: true, doneAt: k(60) }, { id: "b2", t: "Visit Japan together", done: false }, { id: "b3", t: "Learn to cook nasi lemak", done: false }, { id: "b4", t: "Stargazing night", done: true, doneAt: k(10) }];
+  s.notes = [{ id: "n1", t: "Good luck for your exam today! You got this ♥", by: 2, d: k(1), c: 1 }, { id: "n2", t: "Thank you for the coffee this morning ☕", by: 1, d: k(3), c: 0 }];
+  s.events = [{ id: "e1", title: "Concert date", date: keyD(new Date(t.getTime() + 9 * DAY)), yearly: false }];
+  s.moods[keyD()] = { 2: "🥰" }; s.answers[k(1)] = { 1: "Your laugh when you're tired.", 2: "When you hold my hand without saying anything." };
+  s.answers[keyD()] = { 2: "A small café by the beach, every weekend." };
+  s.reasons = [{ id: "r1", t: "You always remember the little things.", by: 1 }, { id: "r2", t: "You make ordinary days feel special.", by: 2 }];
+  s.letters = [{ id: "l1", title: "Open on our 2nd anniversary", t: "secret", open: keyD(new Date(t.getTime() + 30 * DAY)), by: 2 }];
+  s.quiz = [{ id: "q1", q: "What's my favourite food?", a: "Sushi", by: 2 }]; s.song = ""; s.nudges = { [keyD()]: { 2: 3 } };
+  return s; }
 const S = () => Store.state;
 const me = () => ls.get("us_me", 1);
 const other = () => (me() === 1 ? 2 : 1);
@@ -718,14 +742,17 @@ const Gate = {
       ${mode === "up" ? `<input class="field" type="password" name="p2" placeholder="Password again" autocomplete="new-password" minlength="6" required>` : ""}
       <button class="btn">${mode === "in" ? "Sign in" : "Create account"}</button><p id="lerr" style="color:var(--accent);font-size:14px;min-height:20px"></p></form>
       <button class="link" id="lsw" style="margin-top:4px">${mode === "in" ? "First time? Create account" : "Already have an account? Sign in"}</button>
-      ${mode === "in" ? `<button class="link" id="lfg" style="margin-top:12px;color:var(--sub)">Forgot password?</button>` : ""}</div>`);
+      ${mode === "in" ? `<button class="link" id="lfg" style="margin-top:12px;color:var(--sub)">Forgot password?</button>` : ""}
+      <div style="margin-top:28px;padding-top:20px;border-top:1px solid var(--line)"><button class="btn sec" id="ldemo">👀 Try the demo first</button>
+      <p style="color:var(--sub);font-size:13px;text-align:center;margin:8px 0 0">Sample data, no account needed. Nothing is saved.</p></div></div>`);
+      $("#ldemo").onclick = () => { sessionStorage.setItem("us_demo", "1"); location.reload(); };
       $("#lsw").onclick = () => { mode = mode === "in" ? "up" : "in"; draw(); };
       const fg = $("#lfg"); if (fg) fg.onclick = async () => { const em = $("#lg").e.value.trim(); if (!em) { $("#lerr").textContent = tr("Type your email first"); return; }
         try { await Store.auth.sendPasswordResetEmail(em); $("#lerr").textContent = tr("Reset link sent — check your email"); } catch (er) { $("#lerr").textContent = tr(ERR[er.code] || "Couldn't send: " + er.code); } };
       $("#lg").onsubmit = async e => { e.preventDefault(); const f = e.target, btn = $("button", f); $("#lerr").textContent = "";
         if (mode === "up" && f.p.value !== f.p2.value) { $("#lerr").textContent = tr("Passwords don't match"); return; }
         btn.disabled = true; btn.style.opacity = .6;
-        try { if (mode === "in") await Store.auth.signInWithEmailAndPassword(f.e.value.trim(), f.p.value); else await Store.auth.createUserWithEmailAndPassword(f.e.value.trim(), f.p.value); res(); }
+        try { const cr = mode === "in" ? await Store.auth.signInWithEmailAndPassword(f.e.value.trim(), f.p.value) : await Store.auth.createUserWithEmailAndPassword(f.e.value.trim(), f.p.value); Store.user = cr.user; res(); }
         catch (er) { $("#lerr").textContent = tr(ERR[er.code] || "Couldn't sign in: " + er.code); btn.disabled = false; btn.style.opacity = 1; } };
     };
     draw();
@@ -823,6 +850,9 @@ function loading(on, text) { if (on) Gate.show(`<div class="setup" style="align-
     try { await Store.attachCloud(link.couple); } catch (e) { showErr("Database: " + (e.code || e.message)); }
   }
   Store.ready = true;
+  if (Store.mode === "demo") { ls.set("us_me", 1); Gate.hide(); render(true); requestAnimationFrame(placeInd);
+    const b = document.createElement("div"); b.className = "demo-bar"; document.body.classList.add("is-demo"); b.innerHTML = `<span>👀 ${tr("Demo mode — nothing is saved")}</span><button id="demoExit">${tr("Exit demo")}</button>`; document.body.appendChild(b);
+    $("#demoExit").onclick = () => { sessionStorage.removeItem("us_demo"); location.reload(); }; return; }
   if (!S().profile) { await Gate.setup(); ls.set("us_me_set", 1); }
   else if (!ls.get("us_me_set")) await Gate.pickMe();
   if (!ls.get("us_pin")) await new Promise(r => Gate.newPin(r));
