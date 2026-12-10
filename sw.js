@@ -1,4 +1,4 @@
-const C="us-v10",SHELL=["./","index.html","style.css","app.js","data.js","i18n.js","firebase-config.js","manifest.json","icon.svg"];
+const C="us-v11",SHELL=["./","index.html","style.css","app.js","data.js","i18n.js","firebase-config.js","manifest.json","icon.svg"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)));self.skipWaiting()});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))));self.clients.claim()});
 self.addEventListener("fetch",e=>{const u=new URL(e.request.url);if(e.request.method!=="GET"||u.origin!==location.origin)return;

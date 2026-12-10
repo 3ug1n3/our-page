@@ -34,7 +34,12 @@ window.ZH = {
   "Reminders 1 day before, even when the site is closed":"提前1天提醒，网站关闭也有效","Enter the date you two got together to reset it. Your data stays safe.":"输入你们在一起的日子来重设密码，资料不会丢失。",
   "＋ New album":"＋ 新相册","Added ♥":"已添加 ♥","Saved":"已保存","Note stuck ♥":"便签已贴上 ♥","Answer saved ♥":"回答已保存 ♥","Moment saved ♥":"时刻已保存 ♥","Saved 📅":"已保存 📅",
   "Doodle stuck ♥":"涂鸦已贴上 ♥","Imported ♥":"已导入 ♥","Passcode changed":"密码已修改","Passcode reset ♥":"密码已重设 ♥","Open the file to add to your calendar 📅":"打开文件即可加入日历 📅",
-  "We met on (optional)":"相识的日子（可选）","We met on":"相识的日子","The day we met":"我们相识的日子","Email":"邮箱","Password":"密码","Album name":"相册名字","Date you got together":"你们在一起的日子"
+  "We met on (optional)":"相识的日子（可选）","We met on":"相识的日子","The day we met":"我们相识的日子","Create your account":"创建账号","Make one account that you both use to sign in.":"创建一个你们俩共用的账号。","Create account":"创建账号","Password again":"再输入一次密码",
+  "First time? Create account":"第一次？创建账号","Already have an account? Sign in":"已有账号？登录","Forgot password?":"忘记密码？","Type your email first":"请先输入邮箱",
+  "Reset link sent — check your email":"重设链接已发送，请查看邮箱","Passwords don't match":"两次密码不一致","Wrong email or password":"邮箱或密码错误",
+  "No account with this email yet — tap Create account":"这个邮箱还没有账号——请点创建账号","This email already has an account — sign in instead":"这个邮箱已有账号——请直接登录",
+  "Password needs at least 6 characters":"密码至少需要6个字符","That email doesn't look right":"邮箱格式不对","Too many tries — wait a few minutes and try again":"尝试次数太多——请等几分钟再试",
+  "New accounts are turned off — sign in with your existing account":"已关闭注册——请用现有账号登录","Email":"邮箱","Password":"密码","Album name":"相册名字","Date you got together":"你们在一起的日子"
 };
 window.ZH_RX = [
   [/^in (\d+) days$/, "$1 天后"], [/^(\d+) days ago$/, "$1 天前"], [/^Hi, (.+)$/, "嗨，$1"], [/^(\d+) of (\d+) done$/, "已完成 $1/$2"], [/^(\d+)\/(\d+) done$/, "已完成 $1/$2"],

@@ -654,9 +654,30 @@ const Gate = {
   show(html) { this.el.innerHTML = html; this.el.classList.add("show"); document.body.classList.add("gated"); },
   hide() { this.el.classList.remove("show"); this.el.innerHTML = ""; document.body.classList.remove("gated"); },
   login() { return new Promise(res => {
-    this.show(`<div class="setup"><div style="font-size:48px">♥</div><h1>Welcome back</h1><p class="lead">Sign in with your shared couple account.</p>
-      <form id="lg"><input class="field" type="email" name="e" placeholder="Email" autocomplete="username" required><input class="field" type="password" name="p" placeholder="Password" autocomplete="current-password" required><button class="btn">Sign in</button><p id="lerr" style="color:var(--accent);font-size:14px"></p></form></div>`);
-    $("#lg").onsubmit = async e => { e.preventDefault(); try { await Store.auth.signInWithEmailAndPassword(e.target.e.value, e.target.p.value); res(); } catch (er) { $("#lerr").textContent = "Couldn't sign in: " + er.code; } };
+    let mode = "in";
+    const ERR = { "auth/invalid-credential": "Wrong email or password", "auth/wrong-password": "Wrong email or password", "auth/user-not-found": "No account with this email yet — tap Create account",
+      "auth/email-already-in-use": "This email already has an account — sign in instead", "auth/weak-password": "Password needs at least 6 characters",
+      "auth/invalid-email": "That email doesn't look right", "auth/too-many-requests": "Too many tries — wait a few minutes and try again",
+      "auth/admin-restricted-operation": "New accounts are turned off — sign in with your existing account" };
+    const draw = () => {
+      this.show(`<div class="setup"><div style="font-size:48px">♥</div><h1>${mode === "in" ? "Welcome back" : "Create your account"}</h1>
+      <p class="lead">${mode === "in" ? "Sign in with your shared couple account." : "Make one account that you both use to sign in."}</p>
+      <form id="lg"><input class="field" type="email" name="e" placeholder="Email" autocomplete="username" required>
+      <input class="field" type="password" name="p" placeholder="Password" autocomplete="${mode === "in" ? "current-password" : "new-password"}" minlength="6" required>
+      ${mode === "up" ? `<input class="field" type="password" name="p2" placeholder="Password again" autocomplete="new-password" minlength="6" required>` : ""}
+      <button class="btn">${mode === "in" ? "Sign in" : "Create account"}</button><p id="lerr" style="color:var(--accent);font-size:14px;min-height:20px"></p></form>
+      <button class="link" id="lsw" style="margin-top:4px">${mode === "in" ? "First time? Create account" : "Already have an account? Sign in"}</button>
+      ${mode === "in" ? `<button class="link" id="lfg" style="margin-top:12px;color:var(--sub)">Forgot password?</button>` : ""}</div>`);
+      $("#lsw").onclick = () => { mode = mode === "in" ? "up" : "in"; draw(); };
+      const fg = $("#lfg"); if (fg) fg.onclick = async () => { const em = $("#lg").e.value.trim(); if (!em) { $("#lerr").textContent = tr("Type your email first"); return; }
+        try { await Store.auth.sendPasswordResetEmail(em); $("#lerr").textContent = tr("Reset link sent — check your email"); } catch (er) { $("#lerr").textContent = tr(ERR[er.code] || "Couldn't send: " + er.code); } };
+      $("#lg").onsubmit = async e => { e.preventDefault(); const f = e.target, btn = $("button", f); $("#lerr").textContent = "";
+        if (mode === "up" && f.p.value !== f.p2.value) { $("#lerr").textContent = tr("Passwords don't match"); return; }
+        btn.disabled = true; btn.style.opacity = .6;
+        try { if (mode === "in") await Store.auth.signInWithEmailAndPassword(f.e.value.trim(), f.p.value); else await Store.auth.createUserWithEmailAndPassword(f.e.value.trim(), f.p.value); res(); }
+        catch (er) { $("#lerr").textContent = tr(ERR[er.code] || "Couldn't sign in: " + er.code); btn.disabled = false; btn.style.opacity = 1; } };
+    };
+    draw();
   }); },
   setup() { return new Promise(res => {
     let who = 1;
