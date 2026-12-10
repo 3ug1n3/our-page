@@ -1,16 +1,10 @@
-// ─────────────────────────────────────────────────────────────
-// SYNC SETUP (optional)
-// Leave as null  → the site works on ONE device only (saved in the browser).
-// Paste your Firebase web config → both phones share everything live.
-// See README.md, section "Turn on sync", for the 5-minute steps.
-// ─────────────────────────────────────────────────────────────
-window.FIREBASE_CONFIG = null;
-
-/* Example — replace with yours from Firebase console:
+// Firebase sync settings for Our Page (project: our-page-a9faa).
+// These values are safe to be public — your data is protected by the login + Firestore rules.
 window.FIREBASE_CONFIG = {
-  apiKey: "AIza...",
-  authDomain: "our-love-xxxx.firebaseapp.com",
-  projectId: "our-love-xxxx",
-  appId: "1:1234567890:web:abcdef"
+  apiKey: "AIzaSyC6BElY1tgycBFyv01yCn0Q8VZDiwJYM-A",
+  authDomain: "our-page-a9faa.firebaseapp.com",
+  projectId: "our-page-a9faa",
+  storageBucket: "our-page-a9faa.firebasestorage.app",
+  messagingSenderId: "419387271158",
+  appId: "1:419387271158:web:c14496c49d12e1e7f449d7"
 };
-*/
