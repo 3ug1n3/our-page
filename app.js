@@ -256,6 +256,7 @@ views.home = () => {
     <div class="w w-m hero" data-act="heroLove">
       <div class="couple"><div class="avs">${av(1)}${av(2)}</div><div><div class="names">${esc(nm(1))} & ${esc(nm(2))}</div><div class="since">since ${fmtD(p.start)}</div></div><span class="beat">♥</span></div>
       <div class="n grad">${d.toLocaleString()}</div><div class="l">days together</div>
+      ${p.met && parseD(p.met) <= today0() ? `<div class="known"><b>${daysBetween(parseD(p.met), today0()).toLocaleString()}</b> days since we met · ${fmtD(p.met)}</div>` : ""}
       <div class="ticker" id="ticker">${tickerChips()}</div>
     </div>
 
@@ -305,6 +306,7 @@ function upcoming() {
   add(`${next100.toLocaleString()} days together`, new Date(st.getTime() + next100 * DAY), "💯", "#bf5af2");
   // monthly "monthsary" for the first year
   if (dd < 365) { const md = (y, mo) => new Date(y, mo, Math.min(st.getDate(), new Date(y, mo + 1, 0).getDate())); let m = md(t.getFullYear(), t.getMonth()); if (m < t) m = md(t.getFullYear(), t.getMonth() + 1); add("Monthsary", m, "🌙", "#5e5ce6"); }
+  if (p.met) { const mn = nextYearly(p.met), y = mn && mn.getFullYear() - parseD(p.met).getFullYear(); if (y > 0) add(`${y} year${y > 1 ? "s" : ""} since we met`, mn, "✨", "#f59e0b"); }
   if (p.b1) add(`${nm(1)}'s birthday`, nextYearly(p.b1), "🎂", "#ff9500");
   if (p.b2) add(`${nm(2)}'s birthday`, nextYearly(p.b2), "🎂", "#ff9500");
   S().events.forEach(ev => { const d = ev.yearly ? nextYearly(ev.date) : parseD(ev.date); if (d && d >= t) add(ev.title, d, ev.yearly ? "🔁" : "📅", "#007aff"); });
@@ -348,6 +350,7 @@ function partnerAlerts() { const s = S(); if (!s || !s.profile) return; const k 
 function icsExport() { const p = S().profile, L = []; const d8 = s => s.replace(/-/g, "");
   const ev = (title, date, yearly, id) => L.push("BEGIN:VEVENT", "UID:" + id + "@us-love", "DTSTAMP:" + d8(keyD()) + "T000000Z", "DTSTART;VALUE=DATE:" + d8(date), "SUMMARY:" + title.replace(/[,;]/g, " "), yearly ? "RRULE:FREQ=YEARLY" : "", "BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY", "DESCRIPTION:" + title.replace(/[,;]/g, " "), "END:VALARM", "END:VEVENT");
   ev("💍 " + nm(1) + " & " + nm(2) + " anniversary", p.start, 1, "anniv");
+  if (p.met) ev("✨ The day we met", p.met, 1, "met");
   if (p.b1) ev("🎂 " + nm(1) + "'s birthday", p.b1, 1, "b1"); if (p.b2) ev("🎂 " + nm(2) + "'s birthday", p.b2, 1, "b2");
   S().events.forEach(e => ev(e.title, e.date, e.yearly, e.id));
   const st = parseD(p.start); [100, 200, 300, 500, 1000, 1500, 2000, 3000].forEach(n => { const d = new Date(st.getTime() + n * DAY); if (d >= today0()) ev("💯 " + n + " days together", keyD(d), 0, "d" + n); });
@@ -589,6 +592,7 @@ actions.settings = () => {
   sheet("Settings", `
   <form id="pf">
     <label class="lbl">Names</label><div style="display:flex;gap:8px"><input class="field" name="n1" value="${esc(p.n1)}" required><input class="field" name="n2" value="${esc(p.n2)}" required></div>
+    <label class="lbl">We met on</label><input class="field" type="date" name="met" value="${esc(p.met || "")}" max="${keyD()}">
     <label class="lbl">Together since</label><input class="field" type="date" name="start" value="${esc(p.start)}" required>
     <label class="lbl">${esc(p.n1)}'s birthday</label><input class="field" type="date" name="b1" value="${esc(p.b1 || "")}">
     <label class="lbl">${esc(p.n2)}'s birthday</label><input class="field" type="date" name="b2" value="${esc(p.b2 || "")}">
@@ -626,7 +630,7 @@ actions.settings = () => {
       const av = {}; for (const i of [1, 2]) if (f["av" + i].files[0]) av["av" + i] = await Store.addPhoto(await compressImage(f["av" + i].files[0], 400), nm(i), keyD(), "avatar");
       if (f.wall.files[0]) av.wall = await Store.addPhoto(await compressImage(f.wall.files[0], 1400, .8), "Wallpaper", keyD(), "wall");
       else if (f.nowall && f.nowall.checked) av.wall = null;
-      Store.update(s => Object.assign(s.profile, { n1: f.n1.value.trim(), n2: f.n2.value.trim(), start: f.start.value, b1: f.b1.value, b2: f.b2.value }, av)); close(); toast("Saved"); };
+      Store.update(s => Object.assign(s.profile, { n1: f.n1.value.trim(), n2: f.n2.value.trim(), met: f.met.value, start: f.start.value, b1: f.b1.value, b2: f.b2.value }, av)); close(); toast("Saved"); };
     $$("[data-me]", sh).forEach(b => b.onclick = () => { ls.set("us_me", +b.dataset.me); $$("[data-me]", sh).forEach(x => x.classList.toggle("on", x === b)); refresh(); });
     $$("[data-accent]", sh).forEach(b => b.onclick = () => { const t = ls.get("us_theme", {}); t.accent = b.dataset.accent; ls.set("us_theme", t); applyTheme(); $$("[data-accent]", sh).forEach(x => x.classList.toggle("on", x === b)); });
     $$("[data-wallk]", sh).forEach(b => b.onclick = () => { const t = ls.get("us_theme", {}); t.wall = b.dataset.wallk; ls.set("us_theme", t); applyTheme(); $$("[data-wallk]", sh).forEach(x => x.classList.toggle("on", x === b)); });
@@ -658,6 +662,7 @@ const Gate = {
     let who = 1;
     this.show(`<div class="setup"><div style="font-size:54px">💞</div><h1>Make it yours</h1><p class="lead">Tell us about you two. You can change all of this later.</p>
       <form id="su"><label class="lbl">Your names</label><div style="display:flex;gap:8px"><input class="field" name="n1" placeholder="Name 1" required><input class="field" name="n2" placeholder="Name 2" required></div>
+      <label class="lbl">We met on (optional)</label><input class="field" type="date" name="met" max="${keyD()}">
       <label class="lbl">Together since</label><input class="field" type="date" name="start" max="${keyD()}" required>
       <label class="lbl">Birthday 1 (optional)</label><input class="field" type="date" name="b1">
       <label class="lbl">Birthday 2 (optional)</label><input class="field" type="date" name="b2">
@@ -667,7 +672,7 @@ const Gate = {
     const lab = () => { $$("[data-w]").forEach(b => { b.textContent = f["n" + b.dataset.w].value || "Name " + b.dataset.w; b.classList.toggle("on", +b.dataset.w === who); }); };
     f.n1.oninput = f.n2.oninput = lab; $$("[data-w]").forEach(b => b.onclick = () => { who = +b.dataset.w; lab(); });
     f.onsubmit = e => { e.preventDefault(); ls.set("us_me", who);
-      Store.update(s => s.profile = { n1: f.n1.value.trim(), n2: f.n2.value.trim(), start: f.start.value, b1: f.b1.value, b2: f.b2.value }); res(); };
+      Store.update(s => s.profile = { n1: f.n1.value.trim(), n2: f.n2.value.trim(), met: f.met.value, start: f.start.value, b1: f.b1.value, b2: f.b2.value }); res(); };
   }); },
   pickMe() { return new Promise(res => {
     const p = S().profile;

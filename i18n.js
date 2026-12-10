@@ -34,7 +34,7 @@ window.ZH = {
   "Reminders 1 day before, even when the site is closed":"提前1天提醒，网站关闭也有效","Enter the date you two got together to reset it. Your data stays safe.":"输入你们在一起的日子来重设密码，资料不会丢失。",
   "＋ New album":"＋ 新相册","Added ♥":"已添加 ♥","Saved":"已保存","Note stuck ♥":"便签已贴上 ♥","Answer saved ♥":"回答已保存 ♥","Moment saved ♥":"时刻已保存 ♥","Saved 📅":"已保存 📅",
   "Doodle stuck ♥":"涂鸦已贴上 ♥","Imported ♥":"已导入 ♥","Passcode changed":"密码已修改","Passcode reset ♥":"密码已重设 ♥","Open the file to add to your calendar 📅":"打开文件即可加入日历 📅",
-  "Email":"邮箱","Password":"密码","Album name":"相册名字","Date you got together":"你们在一起的日子"
+  "We met on (optional)":"相识的日子（可选）","We met on":"相识的日子","The day we met":"我们相识的日子","Email":"邮箱","Password":"密码","Album name":"相册名字","Date you got together":"你们在一起的日子"
 };
 window.ZH_RX = [
   [/^in (\d+) days$/, "$1 天后"], [/^(\d+) days ago$/, "$1 天前"], [/^Hi, (.+)$/, "嗨，$1"], [/^(\d+) of (\d+) done$/, "已完成 $1/$2"], [/^(\d+)\/(\d+) done$/, "已完成 $1/$2"],
@@ -48,3 +48,5 @@ window.ZH_RX = [
   [/^(.+) hasn't written questions yet$/, "$1 还没写问题"], [/^Write questions about yourself for (.+) to guess$/, "写一些关于你自己的问题让 $1 来猜"]
 ];
 window.ZH_RX.push([/^Today: (.+)$/, "今天：$1"], [/^Tomorrow: (.+)$/, "明天：$1"], [/^Adding (\d+) photos?…$/, "正在添加 $1 张照片…"]);
+window.ZH_RX.push([/^([\d,]+) days since we met · (.+)$/, "相识 $1 天 · $2"], [/^(\d+) years? since we met$/, "相识 $1 周年"]);
+window.ZH_RX.push([/^days since we met · (.+)$/, "天相识 · $1"]);
