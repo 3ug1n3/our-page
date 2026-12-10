@@ -562,3 +562,6 @@ body.is-demo #screen{padding-top:calc(var(--safe-t) + 62px)}
 .ch-actions{display:flex;gap:18px;margin-top:14px}.ch-actions .ch-del{margin:0}
 .ch-by{margin-top:12px;font-size:12px;color:var(--sub)}
 .row .del svg{font-size:15px}
+
+@media (prefers-color-scheme:dark){#map .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9) saturate(.6)}}
+#map .leaflet-tile-pane{filter:saturate(.85)}

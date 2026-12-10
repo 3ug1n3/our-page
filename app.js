@@ -534,8 +534,7 @@ async function initMap() { const el = $("#map"); if (!el) return;
   if (!el.isConnected) return;
   if (!MAP || MAP.getContainer() !== el) { if (MAP) try { MAP.remove(); } catch (e) {}
     MAP = L.map(el, { zoomControl: true }).setView([3.14, 101.69], 6);
-    const dark = matchMedia("(prefers-color-scheme: dark)").matches;
-    L.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark ? "dark_all" : "rastertiles/voyager"}/{z}/{x}/{y}{r}.png`, { maxZoom: 19, attribution: "© OpenStreetMap © CARTO" }).addTo(MAP);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(MAP);
     MAP.on("click", e => placeSheet({ lat: e.latlng.lat, lng: e.latlng.lng }));
     mapLayer = null; }
   const fs = $("#mapSearch"); if (fs) fs.onsubmit = async ev => { ev.preventDefault(); const q = fs.q.value.trim(); if (!q) return;
