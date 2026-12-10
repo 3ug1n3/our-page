@@ -22,6 +22,7 @@ const ls = { get: (k, d) => { try { const v = localStorage.getItem(k); return v 
 const ICONS = {
   heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
   photo:'<rect x="3" y="4" width="18" height="16" rx="4"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', pin:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', send:'<path d="M5 12h14M13 6l6 6-6 6"/>', edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>', play:'<path d="M8 5v14l11-7z" fill="currentColor"/>',
   list:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/>',
   sparkle:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',
   gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
@@ -61,16 +62,17 @@ function compressImage(file, max = 1100, q = 0.78) {
 }
 
 // ───────── store (local or Firebase) ─────────
-const DEFAULT = () => ({ profile: null, bucket: [], ideas: window.DATE_IDEAS.map(t => ({ id: uid(), t, done: false })), events: [], notes: [], moods: {}, answers: {}, letters: [], reasons: [], quiz: [], timeline: [], lovelang: {}, song: "" });
+const DEFAULT = () => ({ profile: null, bucket: [], ideas: window.DATE_IDEAS.map(t => ({ id: uid(), t, done: false })), events: [], notes: [], moods: {}, answers: {}, letters: [], reasons: [], quiz: [], timeline: [], lovelang: {}, song: "", places: [], wish: {} });
+const mine = x => !x || x.by == null || x.by === me();
 const clean = o => JSON.parse(JSON.stringify(o));
 
 const Store = {
   mode: "local", state: null, photos: [], ready: false, user: null,
   async init() {
-    if (sessionStorage.getItem("us_demo")) { this.mode = "demo"; this.state = demoState(); this.photos = demoPhotos(); return; }
+    if (sessionStorage.getItem("us_demo")) { this.mode = "demo"; this.state = demoState(); this.photos = demoPhotos(); this.msgs = demoMsgs(); this.priv = { gifts: [{ id: "g1", t: "That ceramic mug from the night market", done: false }], diary: [{ id: "y1", date: keyD(new Date(Date.now() - 2 * DAY)), t: "Long day, but our call at night made it better." }] }; return; }
     const cfg = window.FIREBASE_CONFIG;
     if (cfg && cfg.apiKey) { this.mode = "cloud"; await this.initCloud(cfg); }
-    else { this.state = Object.assign(DEFAULT(), ls.get("us_state", {})); this.photos = ls.get("us_photos", []); }
+    else { this.state = Object.assign(DEFAULT(), ls.get("us_state", {})); this.photos = ls.get("us_photos", []); this.msgs = ls.get("us_msgs", []); this.priv = ls.get("us_priv_" + ls.get("us_me", 1), { gifts: [], diary: [] }); }
   },
   async initCloud(cfg) {
     const v = "10.12.2", base = `https://www.gstatic.com/firebasejs/${v}/`;
@@ -106,7 +108,12 @@ const Store = {
   },
   async attachCloud(code) {
     this.code = code;
-    const base = this.fs.collection("couples").doc(code);
+    const base = this.fs.collection("couples").doc(code); this.base = base;
+    try { const u = await this.fs.collection("users").doc(this.user.uid).get(); this.priv = Object.assign({ gifts: [], diary: [] }, (u.data() || {}).priv || {}); } catch (e) {}
+    let firstMsgs = true;
+    base.collection("messages").orderBy("ts", "desc").limit(300).onSnapshot(s => { const prev = this.msgs.length; this.msgs = s.docs.map(d => d.data()).reverse();
+      if (!firstMsgs) { const last = this.msgs[this.msgs.length - 1]; if (last && last.by !== me() && this.msgs.length > prev && tab !== "chat") { notify(nm(last.by) + " 💬", last.t.slice(0, 80)); toast(nm(last.by) + ": " + last.t.slice(0, 40)); } }
+      firstMsgs = false; refresh(); }, () => {});
     this.doc = base.collection("data").doc("main");
     this.pcol = base.collection("photos");
     await new Promise(resolve => {
@@ -131,7 +138,7 @@ const Store = {
     refresh(true);
   },
   async addPhoto(dataUrl, caption = "", date = keyD(), kind = "", album = "") {
-    const p = { id: uid(), data: dataUrl, caption, date, ts: Date.now(), kind, album };
+    const p = { id: uid(), data: dataUrl, caption, date, ts: Date.now(), kind, album, by: me() };
     if (!kind) try { p.thumb = await shrink(dataUrl, 360, .7); } catch (e) {}
     if (this.mode === "demo") { this.photos.unshift(p); refresh(); }
     else if (this.mode === "local") { this.photos.unshift(p); if (!ls.set("us_photos", this.photos)) { this.photos.shift(); toast("Phone storage full — turn on sync for more photos"); return null; } refresh(); }
@@ -139,12 +146,40 @@ const Store = {
     return p.id;
   },
   async delPhoto(id) {
+    const vp = this.photo(id); if (vp && vp.type === "video" && this.mode === "cloud") { for (let i = 0; i < (vp.chunks || 0); i++) this.base.collection("vchunks").doc(id + "_" + i).delete().catch(() => {}); }
     if (this.mode !== "cloud") { this.photos = this.photos.filter(p => p.id !== id); if (this.mode === "local") ls.set("us_photos", this.photos); refresh(); }
     else await this.pcol.doc(id).delete();
   },
   photo(id) { return this.photos.find(p => p.id === id); },
+  msgs: [], priv: { gifts: [], diary: [] },
+  async sendMsg(t) { const m = { id: uid(), t, by: me(), ts: Date.now() };
+    if (this.mode === "cloud") await this.base.collection("messages").doc(m.id).set(m);
+    else { this.msgs.push(m); if (this.mode === "local") ls.set("us_msgs", this.msgs.slice(-500)); refresh(true); } },
+  async delMsg(id) { if (this.mode === "cloud") await this.base.collection("messages").doc(id).delete(); else { this.msgs = this.msgs.filter(m => m.id !== id); if (this.mode === "local") ls.set("us_msgs", this.msgs); refresh(true); } },
+  savePriv() { if (this.mode === "cloud") this.fs.collection("users").doc(this.user.uid).set({ priv: clean(this.priv) }, { merge: true }).catch(e => showErr("Save failed: " + e.code));
+    else if (this.mode === "local") ls.set("us_priv_" + me(), this.priv); refresh(true); },
+  async addVideo(file) {
+    if (this.mode === "local") { toast("Videos need sync turned on"); return null; }
+    if (file.size > 25 * 1024 * 1024) { toast("Video too big — max 25 MB (about 30 seconds)"); return null; }
+    const poster = await videoPoster(file), id = uid(), date = keyD(new Date(file.lastModified || Date.now()));
+    const meta = { id, data: poster, thumb: poster, caption: "", date, ts: Date.now(), kind: "", album: sub.album || "", type: "video", by: me(), mime: file.type || "video/mp4" };
+    if (this.mode === "demo") { meta.src = URL.createObjectURL(file); this.photos.unshift(meta); refresh(true); return id; }
+    const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result.split(",")[1]); r.onerror = rej; r.readAsDataURL(file); });
+    const N = 900000, parts = Math.ceil(b64.length / N); meta.chunks = parts;
+    for (let i = 0; i < parts; i++) { await this.base.collection("vchunks").doc(id + "_" + i).set({ vid: id, i, d: b64.slice(i * N, (i + 1) * N) }); toast(tr("Uploading video…") + " " + Math.round((i + 1) / parts * 100) + "%"); }
+    await this.pcol.doc(id).set(meta); return id;
+  },
+  async videoSrc(p) { if (p.src) return p.src; if (this.mode !== "cloud") return "";
+    const s = await this.base.collection("vchunks").where("vid", "==", p.id).get(); const ch = s.docs.map(d => d.data()).sort((a, b) => a.i - b.i);
+    const bin = atob(ch.map(c => c.d).join("")), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return p.src = URL.createObjectURL(new Blob([u8], { type: p.mime || "video/mp4" })); },
   get album() { const pr = this.state.profile || {}, skip = new Set([pr.av1, pr.av2, pr.wall, pr.cover]); return this.photos.filter(p => !p.kind && !skip.has(p.id)); }
 };
+function videoPoster(file) { return new Promise(res => { const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = URL.createObjectURL(file);
+  let done = false; const ok = d => { if (!done) { done = true; res(d); } }, fail = () => ok(demoPhoto("#333", "#666", "🎬"));
+  v.onloadeddata = () => { v.currentTime = Math.min(.5, (v.duration || 1) / 2); };
+  v.onseeked = () => { try { const s = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight)); const c = document.createElement("canvas"); c.width = v.videoWidth * s; c.height = v.videoHeight * s; c.getContext("2d").drawImage(v, 0, 0, c.width, c.height); ok(c.toDataURL("image/jpeg", .75)); } catch (e) { fail(); } };
+  v.onerror = fail; setTimeout(fail, 8000); }); }
 function shrink(src, max, q) { return new Promise((res, rej) => { const img = new Image(); img.onload = () => { const s = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement("canvas"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); res(c.toDataURL("image/jpeg", q)); }; img.onerror = rej; img.src = src; }); }
 async function updatePhoto(p, fields) { Object.assign(p, fields); if (Store.mode === "demo") { refresh(true); return; } if (Store.mode === "local") { ls.set("us_photos", Store.photos); refresh(true); } else await Store.pcol.doc(p.id).update(fields); }
 const th = p => p.thumb || p.data;
@@ -158,18 +193,23 @@ function demoPhotos() { if (_demoPh) return _demoPh; const t = new Date();
   const mk = (id, c1, c2, e, cap, daysAgo, album) => { const d = keyD(new Date(t - daysAgo * DAY)), data = demoPhoto(c1, c2, e); return { id, data, thumb: data, caption: cap, date: d, ts: Date.now() - daysAgo * DAY, kind: "", album }; };
   return _demoPh = [mk("d1", "#ff9a8b", "#ff6a88", "🌅", "Sunset at Batu Ferringhi", 20, "Penang"), mk("d2", "#a18cd1", "#fbc2eb", "🍜", "Midnight noodles", 45, ""),
     mk("d3", "#84fab0", "#8fd3f4", "🌿", "Botanic garden walk", 80, ""), mk("d4", "#fccb90", "#d57eeb", "🎡", "Funfair night", 130, "Dates"),
-    mk("d5", "#f6d365", "#fda085", "☕", "Our café", 200, "Dates"), mk("d6", "#89f7fe", "#66a6ff", "🏖️", "First beach trip", 300, "Penang")]; }
+    mk("d5", "#f6d365", "#fda085", "☕", "Our café", 200, "Dates"), mk("d6", "#89f7fe", "#66a6ff", "🏖️", "First beach trip", 300, "Penang"),
+    Object.assign(mk("d7", "#ff758c", "#ff7eb3", "🎄", "Christmas market", 0, ""), { date: keyD(new Date(t.getFullYear() - 1, t.getMonth(), t.getDate())), by: 2 })]; }
+function demoMsgs() { const n = Date.now(); return [{ id: "m1", t: "Good morning ☀️ did you sleep well?", by: 2, ts: n - 5 * 36e5 }, { id: "m2", t: "Yes! Dreamt about the beach trip 🏖️", by: 1, ts: n - 4.9 * 36e5 }, { id: "m3", t: "Dinner tonight? I'll pick the place 😋", by: 2, ts: n - 3600e3 }]; }
 function demoState() { const t = new Date(), k = n => keyD(new Date(t - n * DAY)), s = DEFAULT();
   s.profile = { n1: "You", n2: "Partner", met: k(820), start: k(700), b1: keyD(new Date(t.getFullYear() - 21, t.getMonth(), t.getDate() + 12)), b2: keyD(new Date(t.getFullYear() - 21, t.getMonth() + 2, 3)), cover: "d1" };
   s.timeline = [{ id: "t1", date: k(300), title: "Our first trip", text: "Penang — cendol by the sea and getting lost in George Town.", photo: "d6" }, { id: "t2", date: k(130), title: "Funfair night", text: "You won me the ugliest teddy bear. I love it.", photo: "d4" }, { id: "t3", date: k(20), title: "Sunset dinner", text: "", photo: "d1" }];
   s.bucket = [{ id: "b1", t: "Watch sunrise at Cameron Highlands", done: true, doneAt: k(60) }, { id: "b2", t: "Visit Japan together", done: false }, { id: "b3", t: "Learn to cook nasi lemak", done: false }, { id: "b4", t: "Stargazing night", done: true, doneAt: k(10) }];
   s.notes = [{ id: "n1", t: "Good luck for your exam today! You got this ♥", by: 2, d: k(1), c: 1 }, { id: "n2", t: "Thank you for the coffee this morning ☕", by: 1, d: k(3), c: 0 }];
-  s.events = [{ id: "e1", title: "Concert date", date: keyD(new Date(t.getTime() + 9 * DAY)), yearly: false }];
+  s.events = [{ id: "e1", title: "Concert date", date: keyD(new Date(t.getTime() + 9 * DAY)), yearly: false, by: 2 }];
   s.moods[keyD()] = { 2: "🥰" }; s.answers[k(1)] = { 1: "Your laugh when you're tired.", 2: "When you hold my hand without saying anything." };
   s.answers[keyD()] = { 2: "A small café by the beach, every weekend." };
   s.reasons = [{ id: "r1", t: "You always remember the little things.", by: 1 }, { id: "r2", t: "You make ordinary days feel special.", by: 2 }];
   s.letters = [{ id: "l1", title: "Open on our 2nd anniversary", t: "secret", open: keyD(new Date(t.getTime() + 30 * DAY)), by: 2 }];
-  s.quiz = [{ id: "q1", q: "What's my favourite food?", a: "Sushi", by: 2 }]; s.song = ""; s.nudges = { [keyD()]: { 2: 3 } };
+  s.quiz = [{ id: "q1", q: "What's my favourite food?", a: "Sushi", by: 2 }];
+  s.places = [{ id: "p1", name: "George Town, Penang", lat: 5.4141, lng: 100.3288, date: k(300), note: "First trip", by: 1 }, { id: "p2", name: "Our café", lat: 3.1478, lng: 101.7106, date: k(200), note: "Every Saturday", by: 2 }, { id: "p3", name: "Cameron Highlands", lat: 4.4718, lng: 101.3762, date: k(60), note: "Sunrise!", by: 1 }];
+  s.wish = { 1: [{ id: "w1", t: "Polaroid camera", link: "" }], 2: [{ id: "w2", t: "Concert tickets", link: "" }, { id: "w3", t: "Matching rings", link: "", got: false }] };
+  s.timeline.push({ id: "t0", date: keyD(new Date(t.getFullYear() - 1, t.getMonth(), t.getDate())), title: "Our first Christmas market", text: "Hot chocolate and too many fairy lights.", photo: "d7", by: 2 }); s.song = ""; s.nudges = { [keyD()]: { 2: 3 } };
   return s; }
 const S = () => Store.state;
 const me = () => ls.get("us_me", 1);
@@ -180,7 +220,7 @@ const nm = i => (S().profile ? (i === 1 ? S().profile.n1 : S().profile.n2) : "")
 let tab = "home";
 const sub = { memories: "timeline", together: "bucket" };
 const views = {};
-const ORDER = ["home", "memories", "together", "fun"];
+const ORDER = ["home", "memories", "chat", "together", "fun", "me"];
 function transition(fn, back) {
   document.documentElement.classList.toggle("back", !!back);
   if (document.startViewTransition) {
@@ -217,6 +257,7 @@ function morph(from, to) {
   if (from.nodeType !== to.nodeType || from.nodeName !== to.nodeName) { from.replaceWith(to.cloneNode(true)); return; }
   if (from.nodeType === 3) { if (from.nodeValue !== to.nodeValue) from.nodeValue = to.nodeValue; return; }
   if (from.nodeType !== 1) return;
+  if (from.dataset && from.dataset.keep && to.dataset && to.dataset.keep === from.dataset.keep) return;
   for (const at of [...from.attributes]) if (!to.hasAttribute(at.name) && at.name !== "style") from.removeAttribute(at.name);
   for (const at of [...to.attributes]) if (from.getAttribute(at.name) !== at.value) from.setAttribute(at.name, at.value);
   if ((from.tagName === "INPUT" || from.tagName === "TEXTAREA") && from === document.activeElement) return;
@@ -234,8 +275,9 @@ function render(anim) {
 
   if (anim) countUp();
   bind(el);
-  placePills(); placeInd(); applyWall();
+  placePills(); placeInd(); applyWall(); afterRender();
 }
+function afterRender() { if (tab === "memories" && sub.memories === "places") initMap(); if (tab === "chat") { const l = $("#chatList"); if (l) l.scrollTop = l.scrollHeight; markChatSeen(); } updateBadges(); }
 let refreshQueued = false;
 function refresh(force) {
   if (document.querySelector(".tilt.hov") && !force) { clearTimeout(refresh._t); refresh._t = setTimeout(() => refresh(force), 400); return; }
@@ -253,6 +295,7 @@ function seg(name, items) {
 function swapBelowSeg() {
   const el = $("#screen"); el.innerHTML = `<div class="still">${views[tab]()}</div>`; bind(el); placePills(); placeInd();
   $$(".widgets>*,.tiles>*,.gallery>*,.tl>*", el).forEach(c => c.style.animation = "none");
+  afterRender();
   const s = $(".seg", el); let n = s && s.nextElementSibling;
   while (n) { if (n.tagName !== "INPUT") n.classList.add("swap"); n = n.nextElementSibling; }
 }
@@ -324,8 +367,8 @@ views.home = () => {
     </div>
     ${cv ? "" : `<button class="phero-add" data-act="settings">＋ Add a cover photo</button>`}
   </section>`; })()}
+  ${onThisDayV()}
   <div class="widgets">
-
     <button class="w w-s" data-act="moodSheet"><div class="wl">${ic("smile")} Mood</div>
       <div class="mood-pair"><div><div class="e">${mood[1] || "🫥"}</div><div class="who">${esc(nm(1))}</div></div><div><div class="e">${mood[2] || "🫥"}</div><div class="who">${esc(nm(2))}</div></div></div></button>
 
@@ -350,6 +393,15 @@ views.home = () => {
       <div class="wb">${lastNote ? (noteImg(lastNote) ? `<img src="${noteImg(lastNote)}" style="width:100%;border-radius:12px;max-height:110px;object-fit:contain;background:#fff">` : `<div class="txt">${esc(lastNote.t)}</div>`) + `<div class="cap" style="color:rgba(43,29,0,.6)">— ${esc(nm(lastNote.by))}</div>` : `<div class="txt">Leave a note</div>`}</div></button>
   </div>`;
 };
+function onThisDay() { const t = new Date(), md = keyD(t).slice(5), y = t.getFullYear(), out = [];
+  Store.album.forEach(p => { if (p.date && p.date.slice(5) === md && +p.date.slice(0, 4) < y) out.push({ y: +p.date.slice(0, 4), ph: p, t: p.caption }); });
+  S().timeline.forEach(c => { if (c.date && c.date.slice(5) === md && +c.date.slice(0, 4) < y && !out.some(o => o.ph && o.ph.id === c.photo)) out.push({ y: +c.date.slice(0, 4), ph: c.photo && Store.photo(c.photo), t: c.title }); });
+  return out.sort((a, b) => b.y - a.y); }
+function onThisDayV() { const o = onThisDay(); if (!o.length) return "";
+  const y = new Date().getFullYear();
+  return `<div class="section-h" style="margin-top:4px">On this day</div><div class="otd">${o.map(x => `<button class="otd-card" ${x.ph ? `data-act="openPhoto" data-id="${x.ph.id}"` : `data-act="goStory"`}>
+    ${x.ph ? `<img src="${th(x.ph)}" alt="" loading="lazy">` : `<div class="otd-ph">📖</div>`}<div class="otd-in"><b>${y - x.y} ${y - x.y > 1 ? "years" : "year"} ago</b><span>${esc(x.t || "")}</span></div></button>`).join("")}</div>`; }
+actions.goStory = () => { sub.memories = "timeline"; go("memories"); };
 function tickerChips() { const t = tickerText().split(" · "); return t.map(x => `<span class="chip">${x}</span>`).join(""); }
 function streak() { let n = 0, d = today0(); const A = S().answers; const both = k => A[k] && A[k][1] && A[k][2];
   if (!both(keyD(d))) d = new Date(d - DAY); while (both(keyD(d))) { n++; d = new Date(d - DAY); } return n; }
@@ -439,10 +491,10 @@ actions.pastQ = () => {
 
 // ═════════════ MEMORIES ═════════════
 views.memories = () => `
-  <div class="top"><h1 class="large">Memories</h1><button class="icon-btn" data-act="${sub.memories === "timeline" ? "addMoment" : "pickPhotos"}" aria-label="Add">${ic("plus")}</button></div>
-  ${seg("memories", [["timeline", "Our Story"], ["gallery", "Photos"]])}
-  ${sub.memories === "timeline" ? timelineV() : galleryV()}
-  <input type="file" id="photoIn" accept="image/*" multiple hidden data-act="photosChosen">`;
+  <div class="top"><h1 class="large">Memories</h1><button class="icon-btn" data-act="${({ timeline: "addMoment", gallery: "pickPhotos", places: "addPlace" })[sub.memories]}" aria-label="Add">${ic("plus")}</button></div>
+  ${seg("memories", [["timeline", "Our Story"], ["gallery", "Photos"], ["places", "Places"]])}
+  ${({ timeline: timelineV, gallery: galleryV, places: placesV })[sub.memories]()}
+  <input type="file" id="photoIn" accept="image/*,video/*" multiple hidden data-act="photosChosen">`;
 
 function timelineV() {
   const p = S().profile;
@@ -454,7 +506,7 @@ function timelineV() {
       ${ph ? `<div class="ch-photo" data-act="openPhoto" data-id="${ph.id}"><img src="${ph.data}" loading="lazy" decoding="async" alt=""></div>` : ""}
       <div class="ch-body"><div class="ch-date">${d ? d.toLocaleDateString(LOC(), { day: "numeric", month: "long" }) : ""}</div>
       <h3>${esc(it.title)}${it.fixed ? " ♥" : ""}</h3>${it.text ? `<p>${esc(it.text)}</p>` : ""}
-      ${it.fixed ? "" : `<button class="ch-del" data-act="delMoment" data-id="${it.id}">Delete</button>`}</div></article>`; }).join("")}
+      ${it.fixed ? "" : !mine(it) ? `<div class="ch-by">Added by ${esc(nm(it.by))}</div>` : `<div class="ch-actions"><button class="ch-del" data-act="editMoment" data-id="${it.id}">Edit</button><button class="ch-del" data-act="delMoment" data-id="${it.id}">Delete</button></div>`}</div></article>`; }).join("")}
     <button class="chapter add" data-act="addMoment"><span>＋</span> Add the next chapter</button></div>`;
 }
 function galleryV() {
@@ -466,9 +518,46 @@ function galleryV() {
   const groups = {}; list.forEach(p => { const k = (p.date || "").slice(0, 7); (groups[k] = groups[k] || []).push(p); });
   let i = 0;
   return chips + Object.keys(groups).sort().reverse().map(k => `<div class="month-h">${parseD(k + "-01") ? parseD(k + "-01").toLocaleDateString(LOC(), { month: "long", year: "numeric" }) : ""}</div>
-    <div class="gallery">${groups[k].map(p => `<button class="ph" data-act="openPhoto" data-id="${p.id}" style="--i:${i++}"><img src="${th(p)}" loading="lazy" decoding="async" alt=""></button>`).join("")}</div>`).join("")
+    <div class="gallery">${groups[k].map(p => `<button class="ph" data-act="openPhoto" data-id="${p.id}" style="--i:${i++}"><img src="${th(p)}" loading="lazy" decoding="async" alt="">${p.type === "video" ? `<span class="vbadge">${ic("play")}</span>` : ""}</button>`).join("")}</div>`).join("")
     + `<p style="color:var(--sub);font-size:13px;text-align:center;margin-top:12px">${list.length} photos</p>`;
 }
+function placesV() { const pl = [...S().places].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  return `<div class="mapwrap card" style="padding:0"><div id="map" data-keep="map"></div>
+    <form class="map-search" id="mapSearch"><input class="field" name="q" placeholder="Search a place to pin…" autocomplete="off"><button class="btn small">Search</button></form></div>
+    <p class="hint">Tip: tap anywhere on the map to drop a pin.</p>
+    <div class="list">${pl.length ? pl.map(p => `<div class="row plain"><div class="dot" style="background:var(--accent)">${ic("pin")}</div><div class="grow" data-act="flyTo" data-id="${p.id}" style="cursor:pointer"><div class="t">${esc(p.name)}</div><div class="s">${p.date ? fmtD(p.date) : ""}${p.note ? " · " + esc(p.note) : ""}</div></div>${mine(p) ? `<button class="del" data-act="editPlace" data-id="${p.id}">${ic("edit")}</button><button class="del" data-act="delPlace" data-id="${p.id}">✕</button>` : `<span class="badge">${esc(nm(p.by))}</span>`}</div>`).join("") : `<div class="empty">No places yet — pin the first place you went together ♥</div>`}</div>`; }
+let MAP = null, mapLayer = null;
+async function loadLeaflet() { if (window.L) return; const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"; document.head.appendChild(css);
+  await loadScript("https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"); }
+async function initMap() { const el = $("#map"); if (!el) return;
+  if (!window.L) { try { await loadLeaflet(); } catch (e) { el.innerHTML = `<div class="empty">${tr("Map couldn't load — check your internet")}</div>`; return; } }
+  if (!el.isConnected) return;
+  if (!MAP || MAP.getContainer() !== el) { if (MAP) try { MAP.remove(); } catch (e) {}
+    MAP = L.map(el, { zoomControl: true }).setView([3.14, 101.69], 6);
+    const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+    L.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark ? "dark_all" : "rastertiles/voyager"}/{z}/{x}/{y}{r}.png`, { maxZoom: 19, attribution: "© OpenStreetMap © CARTO" }).addTo(MAP);
+    MAP.on("click", e => placeSheet({ lat: e.latlng.lat, lng: e.latlng.lng }));
+    mapLayer = null; }
+  const fs = $("#mapSearch"); if (fs) fs.onsubmit = async ev => { ev.preventDefault(); const q = fs.q.value.trim(); if (!q) return;
+    try { const r = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" + encodeURIComponent(q)).then(r => r.json());
+      if (!r.length) return toast("Place not found"); const lat = +r[0].lat, lng = +r[0].lon; MAP.flyTo([lat, lng], 15, { duration: 1.2 }); setTimeout(() => placeSheet({ lat, lng, name: q }), 1300); } catch (e) { toast("Search failed"); } };
+  drawPins(); }
+function drawPins(fit = true) { if (!MAP || !window.L) return; if (mapLayer) mapLayer.remove(); mapLayer = L.layerGroup().addTo(MAP);
+  const icon = L.divIcon({ className: "pin-ic", html: "<span>♥</span>", iconSize: [34, 34], iconAnchor: [17, 34], popupAnchor: [0, -30] });
+  const pts = S().places.map(p => { L.marker([p.lat, p.lng], { icon }).addTo(mapLayer).bindPopup(`<b>${esc(p.name)}</b>${p.date ? "<br>" + fmtD(p.date) : ""}${p.note ? "<br>" + esc(p.note) : ""}`); return [p.lat, p.lng]; });
+  if (fit && pts.length && !MAP._fitted) { MAP.fitBounds(pts, { padding: [40, 40], maxZoom: 13 }); MAP._fitted = true; } setTimeout(() => MAP && MAP.invalidateSize(), 200); }
+function placeSheet(p) { const ed = !!p.id;
+  sheet(ed ? "Edit place" : "New place", `<form id="plf"><label class="lbl">Name</label><input class="field" name="name" value="${esc(p.name || "")}" placeholder="Our first date café" required>
+    <label class="lbl">Date (optional)</label><input class="field" type="date" name="date" value="${esc(p.date || keyD())}">
+    <label class="lbl">Note (optional)</label><input class="field" name="note" value="${esc(p.note || "")}" placeholder="What happened here…"><button class="btn">${ed ? "Save changes" : "Pin it ♥"}</button></form>`, (sh, close) => {
+    $("#plf", sh).onsubmit = e => { e.preventDefault(); const f = e.target, v = { name: f.name.value.trim(), date: f.date.value, note: f.note.value.trim() };
+      Store.update(s => { if (ed) Object.assign(s.places.find(x => x.id === p.id), v); else s.places.push(Object.assign({ id: uid(), lat: p.lat, lng: p.lng, by: me() }, v)); });
+      close(); toast(ed ? "Saved" : "Pinned ♥"); drawPins(false); }; }); }
+actions.addPlace = () => toast("Tap the map or search to pin a place");
+actions.flyTo = b => { const p = S().places.find(x => x.id === b.dataset.id); if (p && MAP) { MAP.flyTo([p.lat, p.lng], 15, { duration: 1 }); window.scrollTo({ top: 0, behavior: "smooth" }); } };
+actions.editPlace = b => { const p = S().places.find(x => x.id === b.dataset.id); if (p && mine(p)) placeSheet(p); };
+actions.delPlace = async b => { const p = S().places.find(x => x.id === b.dataset.id); if (!p || !mine(p)) return;
+  if (await choose("Delete this place?", "This can't be undone.", [{ label: "Delete place", value: 1, danger: true }])) { Store.update(s => s.places = s.places.filter(x => x.id !== p.id)); drawPins(false); } };
 actions.album = b => { sub.album = b.dataset.a; render(false); };
 actions.newAlbum = () => sheet("New album", `<form id="naf"><input class="field" name="n" placeholder="Album name" required><button class="btn">Add photos</button></form>`, (sh, close) => {
   $("#naf", sh).onsubmit = e => { e.preventDefault(); sub.album = e.target.n.value.trim(); sub.newAlbum = sub.album; close(); setTimeout(() => $("#photoIn").click(), 350); };
@@ -477,15 +566,18 @@ actions.pickPhotos = () => $("#photoIn").click();
 actions.photosChosen = async inp => {
   const files = [...inp.files]; if (!files.length) return; toast(`Adding ${files.length} photo${files.length > 1 ? "s" : ""}…`);
   const alb = sub.album || ""; let added = 0;
-  for (const f of files) { try { const d = new Date(f.lastModified || Date.now()); if (await Store.addPhoto(await compressImage(f), "", keyD(d), "", alb)) added++; } catch (e) { toast("Couldn't read a photo"); } }
+  for (const f of files) { try { if ((f.type || "").startsWith("video")) { if (await Store.addVideo(f)) added++; continue; }
+    const d = new Date(f.lastModified || Date.now()); if (await Store.addPhoto(await compressImage(f), "", keyD(d), "", alb)) added++; } catch (e) { toast("Couldn't read a file"); } }
   if (added) toast("Added ♥"); inp.value = ""; render(false);
 };
 actions.openPhoto = b => {
   const p = Store.photo(b.dataset.id); if (!p) return;
   const lb = document.createElement("div"); lb.className = "lightbox";
-  lb.innerHTML = `<div class="bar"><button data-c>Done</button><button data-d>Delete</button></div><img src="${p.data}"><div class="cap"><input class="field" style="background:rgba(255,255,255,.12);color:#fff;text-align:center" placeholder="Add a caption" value="${esc(p.caption)}">
+  const own = mine(p);
+  lb.innerHTML = `<div class="bar"><button data-c>Done</button>${own ? `<button data-d>Delete</button>` : `<span style="color:rgba(255,255,255,.6);font-size:13px;align-self:center">Added by ${esc(nm(p.by))}</span>`}</div>${p.type === "video" ? `<video controls playsinline autoplay poster="${p.data}" style="max-width:94%;max-height:70vh;border-radius:20px;background:#000"></video><img src="${p.data}" style="display:none">` : `<img src="${p.data}">`}<div class="cap"><input class="field" ${own ? "" : "disabled"} style="background:rgba(255,255,255,.12);color:#fff;text-align:center" placeholder="Add a caption" value="${esc(p.caption)}">
   ${p.kind ? "" : `<input class="field" list="albList" style="background:rgba(255,255,255,.12);color:#fff;text-align:center" placeholder="Album name" value="${esc(p.album || "")}"><datalist id="albList">${[...new Set(Store.album.map(x => x.album).filter(Boolean))].map(x => `<option value="${esc(x)}">`).join("")}</datalist>`}<div style="opacity:.6;font-size:13px">${fmtD(p.date)}</div></div>`;
   document.body.appendChild(lb);
+  if (p.type === "video") { const v = $("video", lb); lb.classList.add("on"); Store.videoSrc(p).then(s => { if (s) v.src = s; else toast("Couldn't load video"); }).catch(() => toast("Couldn't load video")); }
   const img = $("img", lb), src = b.getBoundingClientRect();
   const flip = () => { const r = img.getBoundingClientRect(); if (!r.width) return null; return `translate(${src.left + src.width / 2 - (r.left + r.width / 2)}px,${src.top + src.height / 2 - (r.top + r.height / 2)}px) scale(${Math.max(src.width / r.width, src.height / r.height)})`; };
   img.style.transition = "none"; img.onload = () => { img.style.transform = flip() || ""; img.getBoundingClientRect(); img.style.transition = ""; lb.classList.add("on"); img.style.transform = ""; };
@@ -495,6 +587,7 @@ actions.openPhoto = b => {
     shut(); if (c !== (p.caption || "") || al !== (p.album || "")) await updatePhoto(p, { caption: c, album: al }); };
   lb.onclick = e => { if (e.target === lb) close(); };
   $("[data-c]", lb).onclick = close;
+  if (!own) { $("[data-c]", lb).onclick = () => shut(); return; }
   $("[data-d]", lb).onclick = async () => {
     const chs = S().timeline.filter(x => x.photo === p.id); lb.remove();
     const v = chs.length ? await choose("Delete this photo?", `This photo is used in your story ("${chs.map(c => c.title).join('", "')}"). What should happen to the chapter?`,
@@ -513,7 +606,7 @@ actions.addMoment = () => sheet("New moment", `
   <button class="btn">Save moment</button></form>`, (sh, close) => {
   $("#mf", sh).onsubmit = async e => { e.preventDefault(); const f = e.target; let pid = null;
     if (f.photo.files[0]) pid = await Store.addPhoto(await compressImage(f.photo.files[0]), f.title.value, f.date.value);
-    Store.update(s => s.timeline.push({ id: uid(), date: f.date.value, title: f.title.value.trim(), text: f.text.value.trim(), photo: pid }));
+    Store.update(s => s.timeline.push({ id: uid(), date: f.date.value, title: f.title.value.trim(), text: f.text.value.trim(), photo: pid, by: me() }));
     close(); toast("Moment saved ♥"); };
 });
 function choose(title, msg, opts) { return new Promise(res => {
@@ -525,6 +618,17 @@ function choose(title, msg, opts) { return new Promise(res => {
   });
   const iv = setInterval(() => { if (!document.querySelector(".sheet.show")) { clearInterval(iv); fin(null); } }, 300);
 }); }
+actions.editMoment = b => { const m = S().timeline.find(x => x.id === b.dataset.id); if (!m || !mine(m)) return;
+  sheet("Edit chapter", `<form id="emf"><label class="lbl">Date</label><input class="field" type="date" name="date" value="${esc(m.date)}" required>
+  <label class="lbl">Title</label><input class="field" name="title" value="${esc(m.title)}" required>
+  <label class="lbl">Story</label><textarea class="field" name="text">${esc(m.text || "")}</textarea>
+  <label class="lbl">${m.photo ? "Replace photo (optional)" : "Add a photo (optional)"}</label><input class="field" type="file" name="photo" accept="image/*">
+  <button class="btn">Save changes</button></form>`, (sh, close) => {
+    $("#emf", sh).onsubmit = async e => { e.preventDefault(); const f = e.target; let pid = m.photo;
+      if (f.photo.files[0]) pid = await Store.addPhoto(await compressImage(f.photo.files[0]), f.title.value, f.date.value);
+      Store.update(s => { const x = s.timeline.find(y => y.id === m.id); Object.assign(x, { date: f.date.value, title: f.title.value.trim(), text: f.text.value.trim(), photo: pid }); });
+      close(); toast("Saved"); };
+  }); };
 actions.delMoment = async b => {
   const m = S().timeline.find(x => x.id === b.dataset.id); if (!m) return;
   const ph = m.photo && Store.photo(m.photo);
@@ -537,6 +641,53 @@ actions.delMoment = async b => {
   toast(v === "both" ? "Chapter and photo deleted" : "Chapter deleted");
 };
 
+// ═════════════ CHAT ═════════════
+views.chat = () => { const ms = Store.msgs; let lastD = "";
+  return `<div class="top"><h1 class="large">Chat</h1></div>
+  <div class="chat card" style="padding:0"><div class="chat-list" id="chatList">${ms.length ? ms.map(m => { const d = keyD(new Date(m.ts)), mm = m.by === me();
+    const sep = d !== lastD ? `<div class="chat-day">${fmtD(d)}</div>` : ""; lastD = d;
+    return sep + `<div class="bub ${mm ? "me" : "them"}" ${mm ? `data-act="msgMenu" data-id="${m.id}"` : ""}><div>${esc(m.t)}</div><small>${new Date(m.ts).toLocaleTimeString(LOC() || [], { hour: "2-digit", minute: "2-digit" })}</small></div>`; }).join("")
+    : `<div class="empty" style="padding:60px 20px">Say something sweet to ${esc(nm(other()))} 💬</div>`}</div>
+  <form class="chat-bar" data-act="sendMsg"><input class="field" name="t" placeholder="Message ${esc(nm(other()))}…" autocomplete="off" maxlength="2000"><button class="send" aria-label="Send">${ic("send")}</button></form></div>`; };
+actions.sendMsg = async f => { const t = f.t.value.trim(); if (!t) return; f.t.value = ""; try { await Store.sendMsg(t); } catch (e) { showErr("Send failed: " + (e.code || e.message)); }
+  setTimeout(() => { const i = $("#chatList"); if (i) i.scrollTop = i.scrollHeight; const inp = $(".chat-bar input"); if (inp) inp.focus(); }, 60); };
+actions.msgMenu = async b => { if (await choose("Delete this message?", "It will be removed for both of you.", [{ label: "Delete message", value: 1, danger: true }])) Store.delMsg(b.dataset.id); };
+function markChatSeen() { const l = Store.msgs[Store.msgs.length - 1]; if (l) ls.set("us_seen", l.ts); }
+function updateBadges() { const seen = ls.get("us_seen", 0), n = tab === "chat" ? 0 : Store.msgs.filter(m => m.by !== me() && m.ts > seen).length;
+  const btn = $('#tabbar [data-tab="chat"]'); if (!btn) return; let bd = $(".tbadge", btn); if (!bd) { bd = document.createElement("i"); bd.className = "tbadge"; $(".ti", btn).appendChild(bd); }
+  bd.textContent = n > 9 ? "9+" : n; bd.style.display = n ? "" : "none"; }
+
+// ═════════════ ME (personal page) ═════════════
+sub.me = "wish";
+const myWish = s => { s.wish = s.wish || {}; return s.wish[me()] = s.wish[me()] || []; };
+views.me = () => { const w = (S().wish || {})[me()] || [], pw = (S().wish || {})[other()] || [], P = Store.priv;
+  let body;
+  if (sub.me === "gifts") body = `<p class="hint">🔒 Only you can see this.</p>
+      <form class="inline-add" data-act="addGift"><input class="field" name="t" placeholder="Gift idea for ${esc(nm(other()))}…" required><button class="btn">Add</button></form>
+      <div class="list">${P.gifts.length ? P.gifts.map(g => `<div class="row plain ${g.done ? "done" : ""}"><button class="check ${g.done ? "on" : ""}" data-act="togGift" data-id="${g.id}">${g.done ? "✓" : ""}</button><div class="grow" data-act="editGift" data-id="${g.id}" style="cursor:text"><div class="t">${esc(g.t)}</div></div><button class="del" data-act="delGift" data-id="${g.id}">✕</button></div>`).join("") : `<div class="empty">No ideas yet</div>`}</div>
+      ${pw.length ? `<div class="section-h">${esc(nm(other()))}'s wishlist</div><div class="list">${pw.map(x => `<div class="row plain"><div class="grow"><div class="t">${esc(x.t)}</div>${x.link ? `<a class="s" href="${esc(x.link)}" target="_blank" rel="noopener" style="color:var(--accent)">Open link ↗</a>` : ""}</div>
+        <button class="btn small ${x.got ? "" : "sec"}" data-act="gotWish" data-id="${x.id}">${x.got ? "🎁 Got it" : "I'll get this"}</button></div>`).join("")}</div><p class="hint">${esc(nm(other()))} can't see what you mark.</p>` : ""}`;
+  else if (sub.me === "diary") body = `<p class="hint">🔒 Private diary — only you can read it.</p>
+      <form data-act="addDiary" class="card"><textarea class="field" name="t" placeholder="How was today?" required style="min-height:100px"></textarea><button class="btn">Save entry</button></form>
+      ${[...P.diary].sort((a, b) => b.date.localeCompare(a.date)).map(d => `<div class="card"><div class="ch-date">${fmtD(d.date)}</div><p style="white-space:pre-wrap;margin:8px 0 0;line-height:1.5">${esc(d.t)}</p>
+        <div class="ch-actions"><button class="ch-del" data-act="editDiary" data-id="${d.id}">Edit</button><button class="ch-del" data-act="delDiary" data-id="${d.id}">Delete</button></div></div>`).join("") || `<div class="card empty">No entries yet</div>`}`;
+  else body = `<p class="hint">💝 ${esc(nm(other()))} can see your wishlist, so they know what you'd love.</p>
+      <form class="card" data-act="addWish"><input class="field" name="t" placeholder="Something you'd love…" required><input class="field" name="link" placeholder="Link (optional)" type="url"><button class="btn">Add to wishlist</button></form>
+      <div class="list">${w.length ? w.map(x => `<div class="row plain"><div class="grow" data-act="editWish" data-id="${x.id}" style="cursor:text"><div class="t">${esc(x.t)}</div>${x.link ? `<div class="s">${esc(x.link.replace(/^https?:\/\//, "").slice(0, 40))}</div>` : ""}</div><button class="del" data-act="delWish" data-id="${x.id}">✕</button></div>`).join("") : `<div class="empty">Your wishlist is empty</div>`}</div>`;
+  return `<div class="top"><div><div class="date-sub">Just for you</div><h1 class="large">${esc(nm(me()))}</h1></div></div>
+  ${seg("me", [["wish", "My wishlist"], ["gifts", "Gift ideas"], ["diary", "Diary"]])}${body}`; };
+actions.addWish = f => { const t = f.t.value.trim(), link = f.link.value.trim(); if (!t) return; Store.update(s => myWish(s).push({ id: uid(), t, link: /^https?:\/\//.test(link) ? link : "" })); toast("Added 💝"); };
+actions.editWish = b => { const x = myWish(S()).find(y => y.id === b.dataset.id); if (x) editText("Edit", x.t, v => Store.update(s => { myWish(s).find(y => y.id === x.id).t = v; })); };
+actions.delWish = b => Store.update(s => { s.wish[me()] = myWish(s).filter(y => y.id !== b.dataset.id); });
+actions.gotWish = b => Store.update(s => { const x = ((s.wish || {})[other()] || []).find(y => y.id === b.dataset.id); if (x) x.got = !x.got; });
+actions.addGift = f => { const t = f.t.value.trim(); if (!t) return; Store.priv.gifts.push({ id: uid(), t, done: false }); Store.savePriv(); };
+actions.editGift = b => { const g = Store.priv.gifts.find(x => x.id === b.dataset.id); if (g) editText("Edit", g.t, v => { g.t = v; Store.savePriv(); }); };
+actions.togGift = b => { const g = Store.priv.gifts.find(x => x.id === b.dataset.id); if (g) { g.done = !g.done; Store.savePriv(); } };
+actions.delGift = b => { Store.priv.gifts = Store.priv.gifts.filter(x => x.id !== b.dataset.id); Store.savePriv(); };
+actions.addDiary = f => { const t = f.t.value.trim(); if (!t) return; Store.priv.diary.push({ id: uid(), date: keyD(), t }); Store.savePriv(); toast("Saved 📔"); };
+actions.editDiary = b => { const d = Store.priv.diary.find(x => x.id === b.dataset.id); if (d) editText("Edit entry", d.t, v => { d.t = v; Store.savePriv(); }, true); };
+actions.delDiary = async b => { if (await choose("Delete this entry?", "This can't be undone.", [{ label: "Delete entry", value: 1, danger: true }])) { Store.priv.diary = Store.priv.diary.filter(x => x.id !== b.dataset.id); Store.savePriv(); } };
+
 // ═════════════ TOGETHER ═════════════
 views.together = () => `
   <div class="top"><h1 class="large">Together</h1></div>
@@ -547,7 +698,7 @@ function checklist(key, items, ph) {
   const done = items.filter(i => i.done).length, pct = items.length ? Math.round(done / items.length * 100) : 0;
   return `<form class="inline-add" data-act="addItem" data-k="${key}"><input class="field" name="t" placeholder="${ph}" required><button class="btn">Add</button></form>
   ${items.length ? `<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--sub);margin:0 4px"><span>${done} of ${items.length} done</span><span>${pct}%</span></div><div class="progress"><i style="width:${pct}%"></i></div>` : ""}
-  <div class="list">${items.length ? [...items].sort((a, b) => a.done - b.done).map(i => `<div class="row plain ${i.done ? "done" : ""}"><button class="check ${i.done ? "on" : ""}" data-act="toggle" data-k="${key}" data-id="${i.id}">${i.done ? "✓" : ""}</button><div class="grow"><div class="t">${esc(i.t)}</div>${i.doneAt ? `<div class="s">Done ${fmtD(i.doneAt)}</div>` : ""}</div><button class="del" data-act="delItem" data-k="${key}" data-id="${i.id}">✕</button></div>`).join("") : `<div class="empty">Nothing here yet</div>`}</div>`;
+  <div class="list">${items.length ? [...items].sort((a, b) => a.done - b.done).map(i => `<div class="row plain ${i.done ? "done" : ""}"><button class="check ${i.done ? "on" : ""}" data-act="toggle" data-k="${key}" data-id="${i.id}">${i.done ? "✓" : ""}</button><div class="grow" ${mine(i) ? `data-act="editItem" data-k="${key}" data-id="${i.id}" style="cursor:text"` : ""}><div class="t">${esc(i.t)}</div>${i.doneAt || (i.by && !mine(i)) ? `<div class="s">${i.doneAt ? "Done " + fmtD(i.doneAt) : ""}${i.by && !mine(i) ? `${i.doneAt ? " · " : ""}by ${esc(nm(i.by))}` : ""}</div>` : ""}</div>${mine(i) ? `<button class="del" data-act="delItem" data-k="${key}" data-id="${i.id}">✕</button>` : ""}</div>`).join("") : `<div class="empty">Nothing here yet</div>`}</div>`;
 }
 const bucketV = () => checklist("bucket", S().bucket, "Something to do together…");
 const datesV = () => {
@@ -557,6 +708,10 @@ const datesV = () => {
 };
 actions.addItem = f => { const t = f.t.value.trim(); if (!t) return; Store.update(s => s[f.dataset.k].push({ id: uid(), t, done: false, by: me() })); haptic(); };
 actions.toggle = b => { Store.update(s => { const i = s[b.dataset.k].find(x => x.id === b.dataset.id); i.done = !i.done; i.doneAt = i.done ? keyD() : null; }); haptic(); };
+function editText(title, val, cb, multi) { sheet(title, `<form id="etf">${multi ? `<textarea class="field" name="t" required>${esc(val)}</textarea>` : `<input class="field" name="t" value="${esc(val)}" required>`}<button class="btn">Save</button></form>`, (sh, close) => {
+  const f = $("#etf", sh); setTimeout(() => f.t.focus(), 350); f.onsubmit = e => { e.preventDefault(); const v = f.t.value.trim(); if (v) cb(v); close(); }; }); }
+actions.editItem = b => { const k = b.dataset.k, it = S()[k].find(x => x.id === b.dataset.id); if (!it || !mine(it)) return;
+  editText("Edit", it.t, v => Store.update(s => { s[k].find(x => x.id === it.id).t = v; })); };
 actions.delItem = b => Store.update(s => s[b.dataset.k] = s[b.dataset.k].filter(x => x.id !== b.dataset.id));
 actions.spin = () => {
   const open = S().ideas.filter(i => !i.done); if (!open.length) return toast("Add date ideas first");
@@ -569,20 +724,24 @@ const calV = () => {
   const past = S().events.filter(e => !e.yearly && parseD(e.date) < t).sort((a, b) => b.date.localeCompare(a.date));
   return `<button class="btn" data-act="addEvent" style="margin-bottom:16px">＋ Add date or plan</button>
   <div class="list">${up.map(u => `<div class="row"><div class="dot" style="background:${u.c}">${u.e}</div><div class="grow"><div class="t">${esc(u.t)}</div><div class="s">${u.d.toLocaleDateString(LOC(), { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</div></div><div class="badge">${inDays(u.n)}</div></div>`).join("")}</div>
-  ${S().events.length ? `<div class="section-h">Your plans</div><div class="list">${S().events.map(e => `<div class="row plain"><div class="grow"><div class="t">${esc(e.title)}</div><div class="s">${fmtD(e.date)}${e.yearly ? " · every year" : ""}</div></div><button class="del" data-act="delEvent" data-id="${e.id}">✕</button></div>`).join("")}</div>` : ""}
+  ${S().events.length ? `<div class="section-h">Your plans</div><div class="list">${S().events.map(e => `<div class="row plain"><div class="grow"><div class="t">${esc(e.title)}</div><div class="s">${fmtD(e.date)}${e.yearly ? " · every year" : ""}</div></div>${mine(e) ? `<button class="del" data-act="editEvent" data-id="${e.id}">${ic("edit")}</button><button class="del" data-act="delEvent" data-id="${e.id}">✕</button>` : `<span class="badge">${esc(nm(e.by))}</span>`}</div>`).join("")}</div>` : ""}
   ${past.length ? `<p style="color:var(--sub);font-size:13px;margin:4px">${past.length} past plan(s)</p>` : ""}`;
 };
 actions.addEvent = () => sheet("New date", `<form id="ef"><label class="lbl">What</label><input class="field" name="title" placeholder="Concert, trip, dinner…" required>
   <label class="lbl">When</label><input class="field" type="date" name="date" required>
   <label style="display:flex;align-items:center;gap:10px;margin:6px 4px 16px"><input type="checkbox" name="yearly" style="width:22px;height:22px;accent-color:var(--accent)"> Repeat every year</label>
   <button class="btn">Save</button></form>`, (sh, close) => {
-  $("#ef", sh).onsubmit = e => { e.preventDefault(); const f = e.target; Store.update(s => s.events.push({ id: uid(), title: f.title.value.trim(), date: f.date.value, yearly: f.yearly.checked })); close(); toast("Saved 📅"); };
+  $("#ef", sh).onsubmit = e => { e.preventDefault(); const f = e.target; Store.update(s => s.events.push({ id: uid(), title: f.title.value.trim(), date: f.date.value, yearly: f.yearly.checked, by: me() })); close(); toast("Saved 📅"); };
 });
+actions.editEvent = b => { const ev = S().events.find(x => x.id === b.dataset.id); if (!ev || !mine(ev)) return;
+  sheet("Edit plan", `<form id="eef"><label class="lbl">What</label><input class="field" name="title" value="${esc(ev.title)}" required><label class="lbl">When</label><input class="field" type="date" name="date" value="${esc(ev.date)}" required>
+  <label style="display:flex;align-items:center;gap:10px;margin:6px 4px 16px"><input type="checkbox" name="yearly" ${ev.yearly ? "checked" : ""} style="width:22px;height:22px;accent-color:var(--accent)"> Repeat every year</label><button class="btn">Save changes</button></form>`, (sh, close) => {
+    $("#eef", sh).onsubmit = e => { e.preventDefault(); const f = e.target; Store.update(s => Object.assign(s.events.find(x => x.id === ev.id), { title: f.title.value.trim(), date: f.date.value, yearly: f.yearly.checked })); close(); toast("Saved"); }; }); };
 actions.delEvent = b => Store.update(s => s.events = s.events.filter(x => x.id !== b.dataset.id));
 
 const NOTE_COLORS = ["#ffe58f", "#ffc9de", "#c9f2d4", "#cfe3ff", "#e5d4ff", "#ffd8b0"];
 const notesV = () => `<button class="btn sec" data-act="doodle" style="margin-bottom:12px">${ic("pen")} Draw a doodle</button><form data-act="addNote" style="margin-bottom:14px"><textarea class="field" name="t" placeholder="Leave a little note for ${esc(nm(other()))}…" style="min-height:80px" required></textarea><button class="btn">Stick it ♥</button></form>
-  ${S().notes.length ? `<div class="notes">${[...S().notes].reverse().map((n, i) => `<div class="note" style="background:${NOTE_COLORS[n.c % NOTE_COLORS.length]};animation-delay:${i * 30}ms;transform:rotate(${((n.c * 7) % 5) - 2}deg)">${noteImg(n) ? `<img src="${noteImg(n)}">` : ""}${n.t ? `<p>${esc(n.t)}</p>` : ""}<small><span>— ${esc(nm(n.by))}, ${fmtD(n.d)}</span>${n.by === me() ? `<button data-act="delNote" data-id="${n.id}" style="opacity:.6">✕</button>` : ""}</small></div>`).join("")}</div>` : `<div class="card empty">No notes yet</div>`}`;
+  ${S().notes.length ? `<div class="notes">${[...S().notes].reverse().map((n, i) => `<div class="note" style="background:${NOTE_COLORS[n.c % NOTE_COLORS.length]};animation-delay:${i * 30}ms;transform:rotate(${((n.c * 7) % 5) - 2}deg)">${noteImg(n) ? `<img src="${noteImg(n)}">` : ""}${n.t ? `<p>${esc(n.t)}</p>` : ""}<small><span>— ${esc(nm(n.by))}, ${fmtD(n.d)}</span>${n.by === me() ? `<span>${n.t ? `<button data-act="editNote" data-id="${n.id}" style="opacity:.6;margin-right:8px">${ic("edit")}</button>` : ""}<button data-act="delNote" data-id="${n.id}" style="opacity:.6">✕</button></span>` : ""}</small></div>`).join("")}</div>` : `<div class="card empty">No notes yet</div>`}`;
 actions.addNote = f => { const t = f.t.value.trim(); if (!t) return; Store.update(s => s.notes.push({ id: uid(), t, by: me(), d: keyD(), c: Math.floor(Math.random() * 6) })); toast("Note stuck ♥"); };
 actions.doodle = () => sheet("Doodle", `<canvas class="doodle" id="cv" width="700" height="700"></canvas>
   <div class="colors">${["#111", "#ff2d6f", "#a855f7", "#3b82f6", "#22c55e", "#f59e0b"].map((c, i) => `<button data-c="${c}" class="${i ? "" : "on"}" style="background:${c}"></button>`).join("")}<button id="clr" style="width:auto;padding:0 12px;border-radius:16px;background:var(--fill);font-size:14px;font-weight:600">Clear</button></div>
@@ -599,6 +758,7 @@ actions.doodle = () => sheet("Doodle", `<canvas class="doodle" id="cv" width="70
     const c2 = document.createElement("canvas"); c2.width = c2.height = 500; const y = c2.getContext("2d"); y.fillStyle = "#fff"; y.fillRect(0, 0, 500, 500); y.drawImage(cv, 0, 0, 500, 500);
     const pid = await Store.addPhoto(c2.toDataURL("image/jpeg", .8), "Doodle", keyD(), "doodle"); if (!pid) return; Store.update(s => s.notes.push({ id: uid(), t: "", pid, by: me(), d: keyD(), c: Math.floor(Math.random() * 6) })); close(); toast("Doodle stuck ♥"); };
 });
+actions.editNote = b => { const n = S().notes.find(x => x.id === b.dataset.id); if (!n || n.by !== me()) return; editText("Edit note", n.t, v => Store.update(s => { s.notes.find(x => x.id === n.id).t = v; }), true); };
 actions.delNote = b => { const n = S().notes.find(x => x.id === b.dataset.id); if (n && n.pid) Store.delPhoto(n.pid); Store.update(s => s.notes = s.notes.filter(x => x.id !== b.dataset.id)); };
 function noteImg(n) { if (n.img) return n.img; const p = n.pid && Store.photo(n.pid); return p ? p.data : ""; }
 

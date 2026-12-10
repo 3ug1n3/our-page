@@ -46,7 +46,15 @@ window.ZH = {
   "Your partner uses this to join · only 2 people can ever join":"另一半用它来加入 · 最多只能有2个人","Signed in as":"登录账号","Send this code to your partner so they can join":"把这个代码发给另一半，让TA加入",
   "Copy code":"复制代码","Copied — send it to your partner ♥":"已复制——发给另一半吧 ♥","Your name":"你的名字","Partner's name":"另一半的名字","Loading your page…":"正在加载你们的页面…","Loading…":"加载中…","Sign in to your account.":"登录你的账号。","Each of you makes your own account — you'll link them next.":"你们各自创建自己的账号——下一步再连接。","Cover photo (top of home page)":"封面照片（首页顶部）","＋ Add a cover photo":"＋ 添加封面照片","Add the next chapter":"添加下一章","Where it all began":"一切开始的地方","👀 Try the demo first":"👀 先试试演示","Sample data, no account needed. Nothing is saved.":"示例资料，不用账号，不会保存。","Demo mode — nothing is saved":"演示模式——不会保存","Exit demo":"退出演示","Delete this chapter?":"删除这一章？","This chapter has a photo. Do you also want to remove the photo from Photos?":"这一章有照片。要把照片也从相册中删除吗？","Delete chapter and photo":"删除章节和照片","Delete chapter, keep photo":"只删章节，保留照片",
   "This can't be undone.":"删除后无法恢复。","Delete chapter":"删除章节","Delete this photo?":"删除这张照片？","Delete photo and chapter":"删除照片和章节","Delete photo, keep chapter":"只删照片，保留章节","Delete photo":"删除照片","Cancel":"取消",
-  "Chapter and photo deleted":"章节和照片已删除","Chapter deleted":"章节已删除","Photo and chapter deleted":"照片和章节已删除","Photo deleted":"照片已删除","Email":"邮箱","Password":"密码","Album name":"相册名字","Date you got together":"你们在一起的日子"
+  "Chapter and photo deleted":"章节和照片已删除","Chapter deleted":"章节已删除","Photo and chapter deleted":"照片和章节已删除","Photo deleted":"照片已删除","Chat":"聊天","Me":"我","Places":"地点","On this day":"那年今日","Search a place to pin…":"搜索地点来标记…","Search":"搜索","Tip: tap anywhere on the map to drop a pin.":"提示：点地图任意位置即可标记。",
+  "New place":"新地点","Edit place":"编辑地点","Name":"名称","Date (optional)":"日期（可选）","Note (optional)":"备注（可选）","Pin it ♥":"标记 ♥","Pinned ♥":"已标记 ♥","Delete this place?":"删除这个地点？","Delete place":"删除地点",
+  "Tap the map or search to pin a place":"点地图或搜索来标记地点","Place not found":"找不到地点","Search failed":"搜索失败","Map couldn't load — check your internet":"地图加载失败——请检查网络",
+  "Delete this message?":"删除这条消息？","It will be removed for both of you.":"会同时从你们两边删除。","Delete message":"删除消息","Just for you":"只属于你","My wishlist":"我的心愿单","Gift ideas":"礼物点子","Diary":"日记",
+  "🔒 Only you can see this.":"🔒 只有你能看到。","🔒 Private diary — only you can read it.":"🔒 私密日记——只有你能看。","How was today?":"今天过得怎样？","Save entry":"保存","No entries yet":"还没有日记","No ideas yet":"还没有点子",
+  "Something you'd love…":"你想要的东西…","Link (optional)":"链接（可选）","Add to wishlist":"加入心愿单","Your wishlist is empty":"心愿单是空的","I'll get this":"我来买","🎁 Got it":"🎁 已准备","Open link ↗":"打开链接 ↗",
+  "Delete this entry?":"删除这篇日记？","Delete entry":"删除日记","Edit entry":"编辑日记","Edit chapter":"编辑章节","Save changes":"保存修改","Replace photo (optional)":"更换照片（可选）","Add a photo (optional)":"添加照片（可选）",
+  "Edit plan":"编辑计划","Edit note":"编辑便签","Edit":"编辑","Videos need sync turned on":"视频需要开启同步","Video too big — max 25 MB (about 30 seconds)":"视频太大——最多25MB（约30秒）","Uploading video…":"正在上传视频…",
+  "Couldn't load video":"视频加载失败","Couldn't read a file":"无法读取文件","Saved 📔":"已保存 📔","Added 💝":"已添加 💝","Email":"邮箱","Password":"密码","Album name":"相册名字","Date you got together":"你们在一起的日子"
 };
 window.ZH_RX = [
   [/^in (\d+) days$/, "$1 天后"], [/^(\d+) days ago$/, "$1 天前"], [/^Hi, (.+)$/, "嗨，$1"], [/^(\d+) of (\d+) done$/, "已完成 $1/$2"], [/^(\d+)\/(\d+) done$/, "已完成 $1/$2"],
@@ -63,3 +71,5 @@ window.ZH_RX.push([/^Today: (.+)$/, "今天：$1"], [/^Tomorrow: (.+)$/, "明天
 window.ZH_RX.push([/^([\d,]+) days since we met · (.+)$/, "相识 $1 天 · $2"], [/^(\d+) years? since we met$/, "相识 $1 周年"]);
 window.ZH_RX.push([/^days since we met · (.+)$/, "天相识 · $1"]);
 window.ZH_RX.push([/^days together · since (.+)$/, "在一起的天数 · 从 $1 开始"], [/^([\d,]+) days since we met$/, "相识 $1 天"]);
+window.ZH_RX.push([/^Added by (.+)$/, "由 $1 添加"], [/^by (.+)$/, "由 $1"], [/^(\d+) years? ago$/, "$1 年前"], [/^Message (.+)…$/, "发消息给 $1…"], [/^Say something sweet to (.+) 💬$/, "对 $1 说点甜甜的话 💬"],
+ [/^Gift idea for (.+)…$/, "给 $1 的礼物点子…"], [/^(.+)'s wishlist$/, "$1 的心愿单"], [/^(.+) can't see what you mark\.$/, "$1 看不到你标记了什么。"], [/^💝 (.+) can see your wishlist, so they know what you'd love\.$/, "💝 $1 能看到你的心愿单，就知道你想要什么了。"]);
