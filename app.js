@@ -198,7 +198,7 @@ function demoPhotos() { if (_demoPh) return _demoPh; const t = new Date();
 function demoMsgs() { const n = Date.now(); return [{ id: "m1", t: "Good morning ☀️ did you sleep well?", by: 2, ts: n - 5 * 36e5 }, { id: "m2", t: "Yes! Dreamt about the beach trip 🏖️", by: 1, ts: n - 4.9 * 36e5 }, { id: "m3", t: "Dinner tonight? I'll pick the place 😋", by: 2, ts: n - 3600e3 }]; }
 function demoState() { const t = new Date(), k = n => keyD(new Date(t - n * DAY)), s = DEFAULT();
   s.profile = { n1: "You", n2: "Partner", met: k(820), start: k(700), b1: keyD(new Date(t.getFullYear() - 21, t.getMonth(), t.getDate() + 12)), b2: keyD(new Date(t.getFullYear() - 21, t.getMonth() + 2, 3)), cover: "d1" };
-  s.timeline = [{ id: "t1", date: k(300), title: "Our first trip", text: "Penang — cendol by the sea and getting lost in George Town.", photo: "d6" }, { id: "t2", date: k(130), title: "Funfair night", text: "You won me the ugliest teddy bear. I love it.", photo: "d4" }, { id: "t3", date: k(20), title: "Sunset dinner", text: "", photo: "d1" }];
+  s.timeline = [{ id: "t1", date: k(300), title: "Our first trip", text: "Penang — cendol by the sea and getting lost in George Town.", photo: "d6", loc: { lat: 5.4141, lng: 100.3288, name: "George Town, Penang" } }, { id: "t2", date: k(130), title: "Funfair night", text: "You won me the ugliest teddy bear. I love it.", photo: "d4", loc: { lat: 3.1478, lng: 101.7106, name: "Kuala Lumpur" }, by: 2 }, { id: "t3", date: k(20), title: "Sunset dinner", text: "", photo: "d1", loc: { lat: 4.4718, lng: 101.3762, name: "Cameron Highlands" } }];
   s.bucket = [{ id: "b1", t: "Watch sunrise at Cameron Highlands", done: true, doneAt: k(60) }, { id: "b2", t: "Visit Japan together", done: false }, { id: "b3", t: "Learn to cook nasi lemak", done: false }, { id: "b4", t: "Stargazing night", done: true, doneAt: k(10) }];
   s.notes = [{ id: "n1", t: "Good luck for your exam today! You got this ♥", by: 2, d: k(1), c: 1 }, { id: "n2", t: "Thank you for the coffee this morning ☕", by: 1, d: k(3), c: 0 }];
   s.events = [{ id: "e1", title: "Concert date", date: keyD(new Date(t.getTime() + 9 * DAY)), yearly: false, by: 2 }];
@@ -207,7 +207,7 @@ function demoState() { const t = new Date(), k = n => keyD(new Date(t - n * DAY)
   s.reasons = [{ id: "r1", t: "You always remember the little things.", by: 1 }, { id: "r2", t: "You make ordinary days feel special.", by: 2 }];
   s.letters = [{ id: "l1", title: "Open on our 2nd anniversary", t: "secret", open: keyD(new Date(t.getTime() + 30 * DAY)), by: 2 }];
   s.quiz = [{ id: "q1", q: "What's my favourite food?", a: "Sushi", by: 2 }];
-  s.places = [{ id: "p1", name: "George Town, Penang", lat: 5.4141, lng: 100.3288, date: k(300), note: "First trip", by: 1 }, { id: "p2", name: "Our café", lat: 3.1478, lng: 101.7106, date: k(200), note: "Every Saturday", by: 2 }, { id: "p3", name: "Cameron Highlands", lat: 4.4718, lng: 101.3762, date: k(60), note: "Sunrise!", by: 1 }];
+  s.places = [];
   s.wish = { 1: [{ id: "w1", t: "Polaroid camera", link: "" }], 2: [{ id: "w2", t: "Concert tickets", link: "" }, { id: "w3", t: "Matching rings", link: "", got: false }] };
   s.timeline.push({ id: "t0", date: keyD(new Date(t.getFullYear() - 1, t.getMonth(), t.getDate())), title: "Our first Christmas market", text: "Hot chocolate and too many fairy lights.", photo: "d7", by: 2 }); s.song = ""; s.nudges = { [keyD()]: { 2: 3 } };
   return s; }
@@ -492,7 +492,7 @@ actions.pastQ = () => {
 // ═════════════ MEMORIES ═════════════
 views.memories = () => `
   <div class="top"><h1 class="large">Memories</h1><button class="icon-btn" data-act="${({ timeline: "addMoment", gallery: "pickPhotos", places: "addPlace" })[sub.memories]}" aria-label="Add">${ic("plus")}</button></div>
-  ${seg("memories", [["timeline", "Our Story"], ["gallery", "Photos"], ["places", "Places"]])}
+  ${seg("memories", [["timeline", "Our Story"], ["places", "Places"], ["gallery", "Photos"]])}
   ${({ timeline: timelineV, gallery: galleryV, places: placesV })[sub.memories]()}
   <input type="file" id="photoIn" accept="image/*,video/*" multiple hidden data-act="photosChosen">`;
 
@@ -502,10 +502,10 @@ function timelineV() {
   let lastY = "";
   return `<div class="story">${items.map(it => { const ph = it.photo && Store.photo(it.photo), y = it.date.slice(0, 4), d = parseD(it.date);
     const yr = y !== lastY ? `<div class="story-year">${y}</div>` : ""; lastY = y;
-    return yr + `<article class="chapter${ph ? " with-photo" : ""}${it.fixed ? " first" : ""}">
+    return yr + `<article class="chapter${ph ? " with-photo" : ""}${it.fixed ? " first" : ""}" data-chid="${it.id}">
       ${ph ? `<div class="ch-photo" data-act="openPhoto" data-id="${ph.id}"><img src="${ph.data}" loading="lazy" decoding="async" alt=""></div>` : ""}
       <div class="ch-body"><div class="ch-date">${d ? d.toLocaleDateString(LOC(), { day: "numeric", month: "long" }) : ""}</div>
-      <h3>${esc(it.title)}${it.fixed ? " ♥" : ""}</h3>${it.text ? `<p>${esc(it.text)}</p>` : ""}
+      <h3>${esc(it.title)}${it.fixed ? " ♥" : ""}</h3>${it.loc ? `<button class="loc-tag" data-act="showOnMap" data-id="${it.id}">📍 ${esc(it.loc.name || tr("On the map"))}</button>` : ""}${it.text ? `<p>${esc(it.text)}</p>` : ""}
       ${it.fixed ? "" : !mine(it) ? `<div class="ch-by">Added by ${esc(nm(it.by))}</div>` : `<div class="ch-actions"><button class="ch-del" data-act="editMoment" data-id="${it.id}">Edit</button><button class="ch-del" data-act="delMoment" data-id="${it.id}">Delete</button></div>`}</div></article>`; }).join("")}
     <button class="chapter add" data-act="addMoment"><span>＋</span> Add the next chapter</button></div>`;
 }
@@ -521,12 +521,17 @@ function galleryV() {
     <div class="gallery">${groups[k].map(p => `<button class="ph" data-act="openPhoto" data-id="${p.id}" style="--i:${i++}"><img src="${th(p)}" loading="lazy" decoding="async" alt="">${p.type === "video" ? `<span class="vbadge">${ic("play")}</span>` : ""}</button>`).join("")}</div>`).join("")
     + `<p style="color:var(--sub);font-size:13px;text-align:center;margin-top:12px">${list.length} photos</p>`;
 }
-function placesV() { const pl = [...S().places].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+function mapItems() { return [...S().timeline.filter(c => c.loc).map(c => ({ kind: "ch", id: c.id, lat: c.loc.lat, lng: c.loc.lng, name: c.loc.name, title: c.title, date: c.date, ph: c.photo && Store.photo(c.photo), by: c.by })),
+  ...S().places.map(p => ({ kind: "pl", id: p.id, lat: p.lat, lng: p.lng, name: p.name, title: p.name, date: p.date, note: p.note, by: p.by }))].sort((a, b) => (b.date || "").localeCompare(a.date || "")); }
+function placesV() { const it = mapItems();
   return `<div class="mapwrap card" style="padding:0"><div id="map" data-keep="map"></div>
-    <form class="map-search" id="mapSearch"><input class="field" name="q" placeholder="Search a place to pin…" autocomplete="off"><button class="btn small">Search</button></form></div>
-    <p class="hint">Tip: tap anywhere on the map to drop a pin.</p>
-    <div class="list">${pl.length ? pl.map(p => `<div class="row plain"><div class="dot" style="background:var(--accent)">${ic("pin")}</div><div class="grow" data-act="flyTo" data-id="${p.id}" style="cursor:pointer"><div class="t">${esc(p.name)}</div><div class="s">${p.date ? fmtD(p.date) : ""}${p.note ? " · " + esc(p.note) : ""}</div></div>${mine(p) ? `<button class="del" data-act="editPlace" data-id="${p.id}">${ic("edit")}</button><button class="del" data-act="delPlace" data-id="${p.id}">✕</button>` : `<span class="badge">${esc(nm(p.by))}</span>`}</div>`).join("") : `<div class="empty">No places yet — pin the first place you went together ♥</div>`}</div>`; }
-let MAP = null, mapLayer = null;
+    <form class="map-search" id="mapSearch"><input class="field" name="q" placeholder="Search a place…" autocomplete="off"><button class="btn small">Search</button></form></div>
+    <p class="hint">Tip: tap the map to start a new chapter right there.</p>
+    <div class="list">${it.length ? it.map(p => `<div class="row plain">${p.ph ? `<img class="row-ph" src="${th(p.ph)}" alt="">` : `<div class="dot" style="background:var(--accent)">${ic("pin")}</div>`}
+      <div class="grow" data-act="flyTo" data-id="${p.id}" style="cursor:pointer"><div class="t">${esc(p.title)}</div><div class="s">📍 ${esc(p.name || "")}${p.date ? " · " + fmtD(p.date) : ""}</div></div>
+      ${p.kind === "ch" ? `<button class="del" data-act="openCh" data-id="${p.id}" title="Open story">›</button>` : mine(p) ? `<button class="del" data-act="delPlace" data-id="${p.id}">✕</button>` : ""}</div>`).join("")
+      : `<div class="empty">No places yet. Add a chapter with a place, or a photo with location — it shows up here automatically ♥</div>`}</div>`; }
+let MAP = null, mapLayer = null, pendingFly = null;
 async function loadLeaflet() { if (window.L) return; const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"; document.head.appendChild(css);
   await loadScript("https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"); }
 async function initMap() { const el = $("#map"); if (!el) return;
@@ -535,26 +540,26 @@ async function initMap() { const el = $("#map"); if (!el) return;
   if (!MAP || MAP.getContainer() !== el) { if (MAP) try { MAP.remove(); } catch (e) {}
     MAP = L.map(el, { zoomControl: true }).setView([3.14, 101.69], 6);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(MAP);
-    MAP.on("click", e => placeSheet({ lat: e.latlng.lat, lng: e.latlng.lng }));
+    MAP.on("click", e => chapterSheet(null, { loc: { lat: e.latlng.lat, lng: e.latlng.lng, name: "" } }));
+    MAP.on("popupopen", e => { const b = e.popup.getElement().querySelector("[data-open]"); if (b) b.onclick = () => openChapter(b.dataset.open); });
     mapLayer = null; }
   const fs = $("#mapSearch"); if (fs) fs.onsubmit = async ev => { ev.preventDefault(); const q = fs.q.value.trim(); if (!q) return;
-    try { const r = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" + encodeURIComponent(q)).then(r => r.json());
-      if (!r.length) return toast("Place not found"); const lat = +r[0].lat, lng = +r[0].lon; MAP.flyTo([lat, lng], 15, { duration: 1.2 }); setTimeout(() => placeSheet({ lat, lng, name: q }), 1300); } catch (e) { toast("Search failed"); } };
+    const r = await placeSearch(q); if (!r) return toast("Search failed"); if (!r.length) return toast("Place not found");
+    MAP.flyTo([r[0].lat, r[0].lng], 15, { duration: 1.2 });
+    setTimeout(async () => { if (await choose(r[0].name, "Add a chapter at this place?", [{ label: "New chapter here", value: 1 }])) chapterSheet(null, { loc: { lat: r[0].lat, lng: r[0].lng, name: r[0].name } }); }, 1300); };
   drawPins(); }
 function drawPins(fit = true) { if (!MAP || !window.L) return; if (mapLayer) mapLayer.remove(); mapLayer = L.layerGroup().addTo(MAP);
   const icon = L.divIcon({ className: "pin-ic", html: "<span>♥</span>", iconSize: [34, 34], iconAnchor: [17, 34], popupAnchor: [0, -30] });
-  const pts = S().places.map(p => { L.marker([p.lat, p.lng], { icon }).addTo(mapLayer).bindPopup(`<b>${esc(p.name)}</b>${p.date ? "<br>" + fmtD(p.date) : ""}${p.note ? "<br>" + esc(p.note) : ""}`); return [p.lat, p.lng]; });
-  setTimeout(() => { if (!MAP) return; MAP.invalidateSize(); if (fit && pts.length && !MAP._fitted) { MAP.fitBounds(pts, { padding: [50, 50], maxZoom: 12, animate: false }); MAP._fitted = true; } }, 300); }
-function placeSheet(p) { const ed = !!p.id;
-  sheet(ed ? "Edit place" : "New place", `<form id="plf"><label class="lbl">Name</label><input class="field" name="name" value="${esc(p.name || "")}" placeholder="Our first date café" required>
-    <label class="lbl">Date (optional)</label><input class="field" type="date" name="date" value="${esc(p.date || keyD())}">
-    <label class="lbl">Note (optional)</label><input class="field" name="note" value="${esc(p.note || "")}" placeholder="What happened here…"><button class="btn">${ed ? "Save changes" : "Pin it ♥"}</button></form>`, (sh, close) => {
-    $("#plf", sh).onsubmit = e => { e.preventDefault(); const f = e.target, v = { name: f.name.value.trim(), date: f.date.value, note: f.note.value.trim() };
-      Store.update(s => { if (ed) Object.assign(s.places.find(x => x.id === p.id), v); else s.places.push(Object.assign({ id: uid(), lat: p.lat, lng: p.lng, by: me() }, v)); });
-      close(); toast(ed ? "Saved" : "Pinned ♥"); drawPins(false); }; }); }
-actions.addPlace = () => toast("Tap the map or search to pin a place");
-actions.flyTo = b => { const p = S().places.find(x => x.id === b.dataset.id); if (p && MAP) { MAP.flyTo([p.lat, p.lng], 15, { duration: 1 }); window.scrollTo({ top: 0, behavior: "smooth" }); } };
-actions.editPlace = b => { const p = S().places.find(x => x.id === b.dataset.id); if (p && mine(p)) placeSheet(p); };
+  const pts = mapItems().map(p => { L.marker([p.lat, p.lng], { icon }).addTo(mapLayer).bindPopup(`<div class="pop">${p.ph ? `<img src="${th(p.ph)}">` : ""}<b>${esc(p.title)}</b><small>📍 ${esc(p.name || "")}${p.date ? " · " + fmtD(p.date) : ""}</small>${p.note ? `<small>${esc(p.note)}</small>` : ""}${p.kind === "ch" ? `<button data-open="${p.id}">${tr("Open story")} ›</button>` : ""}</div>`, { maxWidth: 240 }); return [p.lat, p.lng]; });
+  setTimeout(() => { if (!MAP) return; MAP.invalidateSize();
+    if (pendingFly) { MAP.setView([pendingFly.lat, pendingFly.lng], 14); pendingFly = null; MAP._fitted = true; }
+    else if (fit && pts.length && !MAP._fitted) { MAP.fitBounds(pts, { padding: [50, 50], maxZoom: 12, animate: false }); MAP._fitted = true; } }, 300); }
+function openChapter(id) { if (MAP) MAP.closePopup(); sub.memories = "timeline"; tab === "memories" ? swapBelowSeg() : go("memories");
+  setTimeout(() => { const el = document.querySelector(`[data-chid="${id}"]`); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1800); } }, 450); }
+actions.openCh = b => openChapter(b.dataset.id);
+actions.showOnMap = b => { const c = S().timeline.find(x => x.id === b.dataset.id); if (!c || !c.loc) return; pendingFly = c.loc; sub.memories = "places"; swapBelowSeg(); placePills(); };
+actions.addPlace = () => chapterSheet(null);
+actions.flyTo = b => { const p = mapItems().find(x => x.id === b.dataset.id); if (p && MAP) { MAP.flyTo([p.lat, p.lng], 15, { duration: 1 }); window.scrollTo({ top: 0, behavior: "smooth" }); } };
 actions.delPlace = async b => { const p = S().places.find(x => x.id === b.dataset.id); if (!p || !mine(p)) return;
   if (await choose("Delete this place?", "This can't be undone.", [{ label: "Delete place", value: 1, danger: true }])) { Store.update(s => s.places = s.places.filter(x => x.id !== p.id)); drawPins(false); } };
 actions.album = b => { sub.album = b.dataset.a; render(false); };
@@ -597,17 +602,70 @@ actions.openPhoto = b => {
     await Store.delPhoto(p.id); toast(v === "both" ? "Photo and chapter deleted" : "Photo deleted");
   };
 };
-actions.addMoment = () => sheet("New moment", `
-  <form id="mf"><label class="lbl">Date</label><input class="field" type="date" name="date" value="${keyD()}" required>
-  <label class="lbl">Title</label><input class="field" name="title" placeholder="Our first trip to Penang" required>
-  <label class="lbl">Story</label><textarea class="field" name="text" placeholder="What happened…"></textarea>
-  <label class="lbl">Photo (optional)</label><input class="field" type="file" name="photo" accept="image/*">
-  <button class="btn">Save moment</button></form>`, (sh, close) => {
-  $("#mf", sh).onsubmit = async e => { e.preventDefault(); const f = e.target; let pid = null;
-    if (f.photo.files[0]) pid = await Store.addPhoto(await compressImage(f.photo.files[0]), f.title.value, f.date.value);
-    Store.update(s => s.timeline.push({ id: uid(), date: f.date.value, title: f.title.value.trim(), text: f.text.value.trim(), photo: pid, by: me() }));
-    close(); toast("Moment saved ♥"); };
-});
+// ── smart chapter editor: photo → auto date + place; place search; one form for story + map
+function readExif(file) { return new Promise(res => { if (!/jpe?g/i.test(file.type || file.name)) return res({});
+  const r = new FileReader(); r.onerror = () => res({}); r.onload = () => { try { res(parseExif(new DataView(r.result))); } catch (e) { res({}); } }; r.readAsArrayBuffer(file.slice(0, 256 * 1024)); }); }
+function parseExif(v) { if (v.getUint16(0) !== 0xFFD8) return {}; let o = 2;
+  while (o < v.byteLength - 4) { const m = v.getUint16(o), len = v.getUint16(o + 2);
+    if (m === 0xFFE1 && v.getUint32(o + 4) === 0x45786966) { const t = o + 10, le = v.getUint16(t) === 0x4949, u16 = p => v.getUint16(p, le), u32 = p => v.getUint32(p, le);
+      const ifd = p => { const n = u16(p), out = {}; for (let i = 0; i < n; i++) { const e = p + 2 + i * 12; out[u16(e)] = { type: u16(e + 2), count: u32(e + 4), off: e + 8 }; } return out; };
+      const val = en => { const p = en.count * ({ 2: 1, 3: 2, 4: 4, 5: 8, 10: 8 }[en.type] || 1) > 4 ? t + u32(en.off) : en.off;
+        if (en.type === 2) { let s = ""; for (let i = 0; i < en.count - 1; i++) s += String.fromCharCode(v.getUint8(p + i)); return s; }
+        if (en.type === 5) { const a = []; for (let i = 0; i < en.count; i++) a.push(u32(p + i * 8) / (u32(p + i * 8 + 4) || 1)); return a; }
+        if (en.type === 3) return u16(p); return u32(p); };
+      const i0 = ifd(t + u32(t + 4)), out = {};
+      if (i0[0x8769]) { const ex = ifd(t + val(i0[0x8769])); const d = ex[0x9003] || ex[0x9004]; if (d) { const s = val(d); const mm = s.match(/^(\d{4}):(\d{2}):(\d{2})/); if (mm) out.date = `${mm[1]}-${mm[2]}-${mm[3]}`; } }
+      if (!out.date && i0[0x0132]) { const mm = val(i0[0x0132]).match(/^(\d{4}):(\d{2}):(\d{2})/); if (mm) out.date = `${mm[1]}-${mm[2]}-${mm[3]}`; }
+      if (i0[0x8825]) { const g = ifd(t + val(i0[0x8825]));
+        if (g[2] && g[4]) { const dm = a => a[0] + a[1] / 60 + a[2] / 3600; let lat = dm(val(g[2])), lng = dm(val(g[4]));
+          if (g[1] && val(g[1]) === "S") lat = -lat; if (g[3] && val(g[3]) === "W") lng = -lng; if (lat || lng) out.gps = { lat, lng }; } }
+      return out; }
+    if ((m & 0xFF00) !== 0xFF00) break; o += 2 + len; }
+  return {}; }
+async function placeName(lat, lng) { try { const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=16&lat=${lat}&lon=${lng}&accept-language=${lang() === "zh" ? "zh" : "en"}`).then(r => r.json());
+  const a = r.address || {}; return r.name || a.attraction || a.amenity || a.leisure || a.tourism || a.suburb || a.neighbourhood || a.town || a.city || (r.display_name || "").split(",").slice(0, 2).join(",") || ""; } catch (e) { return ""; } }
+async function placeSearch(q) { try { return (await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=${lang() === "zh" ? "zh" : "en"}&q=${encodeURIComponent(q)}`).then(r => r.json()))
+  .map(x => ({ lat: +x.lat, lng: +x.lon, name: (x.name || x.display_name.split(",")[0]), full: x.display_name })); } catch (e) { return null; } }
+
+function chapterSheet(m, preset = {}) { const ed = !!(m && m.id); let loc = (m && m.loc) || preset.loc || null, photoFile = null;
+  sheet(ed ? "Edit chapter" : "New chapter", `<form id="chf">
+    <label class="ch-drop"><span class="ch-prev" id="chPrev">${m && m.photo && Store.photo(m.photo) ? `<img src="${th(Store.photo(m.photo))}">` : `<span class="ch-ic">${ic("photo")}</span><b>${tr("Add a photo")}</b><small>${tr("Date and place fill in automatically")}</small>`}</span>
+      <input type="file" name="photo" accept="image/*" hidden></label>
+    <p class="hint" id="chAuto" style="display:none"></p>
+    <label class="lbl">Title</label><input class="field" name="title" value="${esc((m && m.title) || "")}" placeholder="Our first trip to Penang" required>
+    <label class="lbl">Date</label><input class="field" type="date" name="date" value="${esc((m && m.date) || preset.date || keyD())}" required>
+    <label class="lbl">Where?</label>
+    <div id="chLoc"></div>
+    <div class="loc-search"><input class="field" name="q" placeholder="Search a place (optional)" autocomplete="off"><button type="button" class="btn small sec" id="chFind">${tr("Find")}</button></div>
+    <div id="chRes" class="loc-res"></div>
+    <label class="lbl">Story</label><textarea class="field" name="text" placeholder="What happened…">${esc((m && m.text) || "")}</textarea>
+    <button class="btn" id="chSave">${ed ? "Save changes" : "Save chapter ♥"}</button></form>`, (sh, close) => {
+    const f = $("#chf", sh), auto = $("#chAuto", sh);
+    const drawLoc = () => { $("#chLoc", sh).innerHTML = loc ? `<div class="loc-chip">📍 <span>${esc(loc.name || tr("Pinned location"))}</span><button type="button" id="chLocX">✕</button></div>` : "";
+      const x = $("#chLocX", sh); if (x) x.onclick = () => { loc = null; drawLoc(); }; };
+    drawLoc();
+    if (loc && !loc.name) placeName(loc.lat, loc.lng).then(n => { if (loc && !loc.name) { loc.name = n; drawLoc(); } });
+    const say = t => { auto.style.display = ""; auto.textContent = t; };
+    f.photo.onchange = async () => { photoFile = f.photo.files[0]; if (!photoFile) return;
+      $("#chPrev", sh).innerHTML = `<img src="${URL.createObjectURL(photoFile)}">`;
+      const ex = await readExif(photoFile), bits = [];
+      if (ex.date) { f.date.value = ex.date; bits.push(tr("date")); }
+      if (ex.gps) { loc = { lat: ex.gps.lat, lng: ex.gps.lng, name: "" }; drawLoc(); bits.push(tr("place")); placeName(ex.gps.lat, ex.gps.lng).then(n => { if (loc) { loc.name = n; drawLoc(); } }); }
+      say(bits.length ? "✨ " + tr("Filled in from your photo:") + " " + bits.join(" + ") : tr("This photo has no date/location saved — add them below.")); };
+    const find = async () => { const q = f.q.value.trim(); if (!q) return; $("#chRes", sh).innerHTML = `<div class="hint">${tr("Searching…")}</div>`;
+      const r = await placeSearch(q); if (!r) { $("#chRes", sh).innerHTML = `<div class="hint">${tr("Search failed")}</div>`; return; }
+      $("#chRes", sh).innerHTML = r.length ? r.map((x, i) => `<button type="button" data-r="${i}"><b>${esc(x.name)}</b><small>${esc(x.full)}</small></button>`).join("") : `<div class="hint">${tr("Place not found")}</div>`;
+      $$("[data-r]", sh).forEach(b => b.onclick = () => { loc = r[+b.dataset.r]; delete loc.full; f.q.value = ""; $("#chRes", sh).innerHTML = ""; drawLoc(); }); };
+    $("#chFind", sh).onclick = find; f.q.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); find(); } };
+    f.onsubmit = async e => { e.preventDefault(); const btn = $("#chSave", f); btn.disabled = true; btn.style.opacity = .6;
+      let pid = m ? m.photo : null;
+      if (photoFile) pid = await Store.addPhoto(await compressImage(photoFile), f.title.value.trim(), f.date.value);
+      const v = { date: f.date.value, title: f.title.value.trim(), text: f.text.value.trim(), photo: pid, loc: loc ? { lat: loc.lat, lng: loc.lng, name: loc.name || "" } : null };
+      Store.update(s => { if (ed) Object.assign(s.timeline.find(y => y.id === m.id), v); else s.timeline.push(Object.assign({ id: uid(), by: me() }, v)); });
+      close(); toast(ed ? "Saved" : "Chapter saved ♥"); if (MAP) { MAP._fitted = false; drawPins(); } };
+  }); }
+actions.addMoment = () => chapterSheet(null);
+actions.editMoment = b => { const m = S().timeline.find(x => x.id === b.dataset.id); if (m && mine(m)) chapterSheet(m); };
 function choose(title, msg, opts) { return new Promise(res => {
   let done = false; const fin = v => { if (done) return; done = true; res(v); };
   const close = sheet(title, `<p style="color:var(--sub);margin:0 4px 16px;line-height:1.45">${esc(tr(msg))}</p>
@@ -617,17 +675,6 @@ function choose(title, msg, opts) { return new Promise(res => {
   });
   const iv = setInterval(() => { if (!document.querySelector(".sheet.show")) { clearInterval(iv); fin(null); } }, 300);
 }); }
-actions.editMoment = b => { const m = S().timeline.find(x => x.id === b.dataset.id); if (!m || !mine(m)) return;
-  sheet("Edit chapter", `<form id="emf"><label class="lbl">Date</label><input class="field" type="date" name="date" value="${esc(m.date)}" required>
-  <label class="lbl">Title</label><input class="field" name="title" value="${esc(m.title)}" required>
-  <label class="lbl">Story</label><textarea class="field" name="text">${esc(m.text || "")}</textarea>
-  <label class="lbl">${m.photo ? "Replace photo (optional)" : "Add a photo (optional)"}</label><input class="field" type="file" name="photo" accept="image/*">
-  <button class="btn">Save changes</button></form>`, (sh, close) => {
-    $("#emf", sh).onsubmit = async e => { e.preventDefault(); const f = e.target; let pid = m.photo;
-      if (f.photo.files[0]) pid = await Store.addPhoto(await compressImage(f.photo.files[0]), f.title.value, f.date.value);
-      Store.update(s => { const x = s.timeline.find(y => y.id === m.id); Object.assign(x, { date: f.date.value, title: f.title.value.trim(), text: f.text.value.trim(), photo: pid }); });
-      close(); toast("Saved"); };
-  }); };
 actions.delMoment = async b => {
   const m = S().timeline.find(x => x.id === b.dataset.id); if (!m) return;
   const ph = m.photo && Store.photo(m.photo);
