@@ -1046,6 +1046,7 @@ function loading(on, text) { if (on) Gate.show(`<div class="setup" style="align-
   if (!ls.get("us_pin")) await new Promise(r => Gate.newPin(r));
   else await new Promise(r => Gate.lock(r));
   render(true); requestAnimationFrame(placeInd); partnerAlerts(); setTimeout(checkReminders, 3000);
-  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+  if ("serviceWorker" in navigator && location.protocol === "https:") { navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r => r.update()).catch(() => {});
+    let reloaded = false; navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded && !document.querySelector(".sheet.show") && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) { reloaded = true; location.reload(); } }); }
 })();
 })();
