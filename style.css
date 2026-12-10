@@ -440,3 +440,10 @@ body[data-wall=night] .wall{--c1:#7c3aed;--c2:#be185d;--c3:#1d4ed8;--c4:#0f766e;
 #gate.show{overflow-y:auto;display:block;scrollbar-width:none}
 #gate::-webkit-scrollbar{display:none}
 .setup{max-height:none;overflow:visible;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding-bottom:60px}
+
+/* sub-tab switch: only the content below the tabs moves */
+.swap{animation:swapIn .45s var(--spring-soft) both}
+@keyframes swapIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+/* page switch: old page leaves first, then new one comes in — no double image */
+::view-transition-old(page){animation:pageOut .16s ease-in both}
+::view-transition-new(page){animation:pageIn .5s var(--spring-soft) .12s both}

@@ -197,13 +197,19 @@ function seg(name, items) {
   const cur = sub[name];
   return `<div class="seg" data-seg="${name}"><span class="pill"></span>${items.map(([k, l]) => `<button data-segk="${k}" class="${k === cur ? "on" : ""}">${l}</button>`).join("")}</div>`;
 }
+function swapBelowSeg() {
+  const el = $("#screen"); el.innerHTML = `<div class="still">${views[tab]()}</div>`; bind(el); placePills(); placeInd();
+  $$(".widgets>*,.tiles>*,.gallery>*,.tl>*", el).forEach(c => c.style.animation = "none");
+  const s = $(".seg", el); let n = s && s.nextElementSibling;
+  while (n) { if (n.tagName !== "INPUT") n.classList.add("swap"); n = n.nextElementSibling; }
+}
 function placePills() { $$(".seg").forEach(s => { const on = $("button.on", s), p = $(".pill", s); if (on && p) { p.style.left = on.offsetLeft + "px"; p.style.width = on.offsetWidth + "px"; } }); }
 window.addEventListener("resize", () => { placePills(); placeInd(); });
 
 // generic click delegation by data-act
 const actions = {};
 function bind(root) {
-  $$("[data-segk]", root).forEach(b => b.onclick = () => { sub[b.closest(".seg").dataset.seg] = b.dataset.segk; haptic(); transition(() => render(true)); });
+  $$("[data-segk]", root).forEach(b => b.onclick = () => { const k = b.closest(".seg").dataset.seg; if (sub[k] === b.dataset.segk) return; sub[k] = b.dataset.segk; haptic(); swapBelowSeg(); });
   $$("[data-act]", root).forEach(b => { if (b._bound) return; b._bound = true;
     const ev = b.tagName === "FORM" ? "submit" : b.type === "file" ? "change" : "click";
     b.addEventListener(ev, e => { if (ev === "submit") e.preventDefault(); actions[b.dataset.act](b, e); });
