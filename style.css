@@ -436,3 +436,7 @@ body[data-wall=night] .wall{--c1:#7c3aed;--c2:#be185d;--c3:#1d4ed8;--c4:#0f766e;
 .btn{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 80%,#fff),var(--accent) 50%,color-mix(in srgb,var(--accent) 60%,#7c3aed))}
 .inline-add .btn{white-space:nowrap}.choice button.on{background:var(--accent)}
 .hero .known{font-size:14px;color:var(--sub);margin-top:8px}.hero .known b{color:var(--text)}
+/* setup: scroll the page, not a box */
+#gate.show{overflow-y:auto;display:block;scrollbar-width:none}
+#gate::-webkit-scrollbar{display:none}
+.setup{max-height:none;overflow:visible;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding-bottom:60px}
