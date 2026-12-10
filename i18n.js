@@ -62,3 +62,4 @@ window.ZH_RX = [
 window.ZH_RX.push([/^Today: (.+)$/, "今天：$1"], [/^Tomorrow: (.+)$/, "明天：$1"], [/^Adding (\d+) photos?…$/, "正在添加 $1 张照片…"]);
 window.ZH_RX.push([/^([\d,]+) days since we met · (.+)$/, "相识 $1 天 · $2"], [/^(\d+) years? since we met$/, "相识 $1 周年"]);
 window.ZH_RX.push([/^days since we met · (.+)$/, "天相识 · $1"]);
+window.ZH_RX.push([/^days together · since (.+)$/, "在一起的天数 · 从 $1 开始"], [/^([\d,]+) days since we met$/, "相识 $1 天"]);

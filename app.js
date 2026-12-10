@@ -122,10 +122,12 @@ const Store = {
     this.pcol.orderBy("ts", "desc").onSnapshot(s => { this.photos = s.docs.map(d => d.data()); refresh(); });
   },
   update(fn) {
+    const before = {}; for (const k in this.state) before[k] = JSON.stringify(this.state[k]);
     fn(this.state);
     if (this.mode === "demo") {}
     else if (this.mode === "local") { if (!ls.set("us_state", this.state)) toast("Storage full"); }
-    else this.doc.set(clean(this.state)).catch(e => toast("Save failed: " + e.code));
+    else { const ch = {}; for (const k in this.state) { const v = JSON.stringify(this.state[k]); if (v !== before[k]) ch[k] = v === undefined ? null : JSON.parse(v); }
+      if (Object.keys(ch).length) this.doc.set(ch, { merge: true }).catch(e => showErr("Save failed: " + e.code)); }
     refresh(true);
   },
   async addPhoto(dataUrl, caption = "", date = keyD(), kind = "", album = "") {
@@ -713,7 +715,7 @@ actions.settings = () => {
     <button class="row plain" id="icsBtn"><div class="grow"><div class="t">Add dates to my phone calendar</div><div class="s">Reminders 1 day before, even when the site is closed</div></div><span class="badge">📅</span></button>
   </div>
   <div class="section-h">This device</div>
-  <label class="lbl">I am</label><div class="choice"><button data-me="1" class="${me() === 1 ? "on" : ""}">${esc(p.n1)}</button><button data-me="2" class="${me() === 2 ? "on" : ""}">${esc(p.n2)}</button></div>
+  ${Store.mode === "cloud" ? "" : `<label class="lbl">I am</label>`}<div class="choice" style="${Store.mode === "cloud" ? "display:none" : ""}"><button data-me="1" class="${me() === 1 ? "on" : ""}">${esc(p.n1)}</button><button data-me="2" class="${me() === 2 ? "on" : ""}">${esc(p.n2)}</button></div>
   <div class="list">
     <button class="row plain" id="chpin" style="width:100%;text-align:left"><div class="grow t">Change passcode</div><span class="badge">›</span></button>
     <button class="row plain" id="lockNow" style="width:100%;text-align:left"><div class="grow t">Lock now</div><span class="badge">🔒</span></button>
