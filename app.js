@@ -90,7 +90,7 @@ const Store = {
         this.state = Object.assign(DEFAULT(), s.exists ? s.data() : {});
         partnerAlerts();
         if (first) { first = false; resolve(); } else refresh();
-      }, e => { toast("Sync error: " + e.code); resolve(); });
+      }, e => { showErr("Sync error: " + e.code + (e.code === "permission-denied" ? " — database rules blocked this account" : "")); resolve(); });
     });
     this.pcol.orderBy("ts", "desc").onSnapshot(s => { this.photos = s.docs.map(d => d.data()); refresh(); });
   },
@@ -174,7 +174,8 @@ function morph(from, to) {
 }
 function render(anim) {
   const el = $("#screen");
-  const html = `<div class="${anim ? "view" : "still"}">${views[tab]()}</div>`;
+  let inner; try { inner = views[tab](); } catch (e) { showErr("Render " + tab + ": " + e.message); console.error(e); inner = `<div class="card empty">Something went wrong showing this page.<br><small>${esc(e.message)}</small></div>`; }
+  const html = `<div class="${anim ? "view" : "still"}">${inner}</div>`;
   if (anim || !el.firstElementChild) { el.innerHTML = html; }
   else { const t = document.createElement("div"); t.innerHTML = html; morph(el.firstElementChild, t.firstElementChild); }
   $$(".widgets>*,.tiles>*,.gallery>*,.tl>*", el).forEach((c, i) => { c.style.setProperty("--i", i); if (!anim) c.style.animation = "none"; });
@@ -734,9 +735,19 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) hidde
 // ═════════════ boot ═════════════
 $$("[data-icon]").forEach(e => e.innerHTML = ic(e.dataset.icon));
 applyTheme(); document.documentElement.lang = lang() === "zh" ? "zh" : "en"; translateTree(document.body);
+function showErr(msg) { let b = document.getElementById("errbar"); if (!b) { b = document.createElement("div"); b.id = "errbar"; b.style.cssText = "position:fixed;left:12px;right:12px;bottom:12px;z-index:500;background:#b91c1c;color:#fff;padding:12px 16px;border-radius:16px;font-size:13px;font-family:monospace;white-space:pre-wrap;box-shadow:0 10px 30px rgba(0,0,0,.4)"; b.onclick = () => b.remove(); document.body.appendChild(b); } b.textContent = "⚠ " + msg + "  (tap to hide)"; }
+addEventListener("error", e => showErr((e.message || "Error") + (e.filename ? " @ " + e.filename.split("/").pop() + ":" + e.lineno : "")));
+addEventListener("unhandledrejection", e => showErr("Promise: " + (e.reason && (e.reason.code || e.reason.message) || e.reason)));
+function loading(on, text) { if (on) Gate.show(`<div class="setup" style="align-items:center;text-align:center"><div style="font-size:46px;animation:beat 1.4s infinite">♥</div><p class="lead" style="margin-top:14px">${esc(tr(text || "Loading…"))}</p></div>`); }
 (async function boot() {
   try { await Store.init(); } catch (e) { document.body.innerHTML = `<p style="padding:30px">Couldn't start: ${esc(e.message)}. Check firebase-config.js.</p>`; return; }
-  if (Store.mode === "cloud") { if (!Store.user) await Gate.login(); await Store.attachCloud(); }
+  if (Store.mode === "cloud") {
+    if (!Store.user) await Gate.login();
+    loading(true, "Loading your page…");
+    const t = setTimeout(() => loading(true, "Still connecting… check your internet, then refresh"), 9000);
+    try { await Store.attachCloud(); } catch (e) { showErr("Database: " + (e.code || e.message)); }
+    clearTimeout(t);
+  }
   Store.ready = true;
   if (!S().profile) { await Gate.setup(); ls.set("us_me_set", 1); }
   else if (!ls.get("us_me_set")) await Gate.pickMe();
