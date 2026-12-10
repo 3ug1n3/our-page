@@ -544,7 +544,7 @@ async function initMap() { const el = $("#map"); if (!el) return;
 function drawPins(fit = true) { if (!MAP || !window.L) return; if (mapLayer) mapLayer.remove(); mapLayer = L.layerGroup().addTo(MAP);
   const icon = L.divIcon({ className: "pin-ic", html: "<span>♥</span>", iconSize: [34, 34], iconAnchor: [17, 34], popupAnchor: [0, -30] });
   const pts = S().places.map(p => { L.marker([p.lat, p.lng], { icon }).addTo(mapLayer).bindPopup(`<b>${esc(p.name)}</b>${p.date ? "<br>" + fmtD(p.date) : ""}${p.note ? "<br>" + esc(p.note) : ""}`); return [p.lat, p.lng]; });
-  if (fit && pts.length && !MAP._fitted) { MAP.fitBounds(pts, { padding: [40, 40], maxZoom: 13 }); MAP._fitted = true; } setTimeout(() => MAP && MAP.invalidateSize(), 200); }
+  setTimeout(() => { if (!MAP) return; MAP.invalidateSize(); if (fit && pts.length && !MAP._fitted) { MAP.fitBounds(pts, { padding: [50, 50], maxZoom: 12, animate: false }); MAP._fitted = true; } }, 300); }
 function placeSheet(p) { const ed = !!p.id;
   sheet(ed ? "Edit place" : "New place", `<form id="plf"><label class="lbl">Name</label><input class="field" name="name" value="${esc(p.name || "")}" placeholder="Our first date café" required>
     <label class="lbl">Date (optional)</label><input class="field" type="date" name="date" value="${esc(p.date || keyD())}">
