@@ -493,7 +493,15 @@ actions.openPhoto = b => {
     shut(); if (c !== (p.caption || "") || al !== (p.album || "")) await updatePhoto(p, { caption: c, album: al }); };
   lb.onclick = e => { if (e.target === lb) close(); };
   $("[data-c]", lb).onclick = close;
-  $("[data-d]", lb).onclick = async () => { if (confirm("Delete this photo?")) { await Store.delPhoto(p.id); shut(); } };
+  $("[data-d]", lb).onclick = async () => {
+    const chs = S().timeline.filter(x => x.photo === p.id); lb.remove();
+    const v = chs.length ? await choose("Delete this photo?", `This photo is used in your story ("${chs.map(c => c.title).join('", "')}"). What should happen to the chapter?`,
+        [{ label: "Delete photo and chapter", value: "both", danger: true }, { label: "Delete photo, keep chapter", value: "photo" }])
+      : await choose("Delete this photo?", "This can't be undone.", [{ label: "Delete photo", value: "photo", danger: true }]);
+    if (!v) return;
+    Store.update(s => s.timeline = v === "both" ? s.timeline.filter(x => x.photo !== p.id) : s.timeline.map(x => x.photo === p.id ? Object.assign(x, { photo: null }) : x));
+    await Store.delPhoto(p.id); toast(v === "both" ? "Photo and chapter deleted" : "Photo deleted");
+  };
 };
 actions.addMoment = () => sheet("New moment", `
   <form id="mf"><label class="lbl">Date</label><input class="field" type="date" name="date" value="${keyD()}" required>
@@ -506,7 +514,26 @@ actions.addMoment = () => sheet("New moment", `
     Store.update(s => s.timeline.push({ id: uid(), date: f.date.value, title: f.title.value.trim(), text: f.text.value.trim(), photo: pid }));
     close(); toast("Moment saved ♥"); };
 });
-actions.delMoment = b => { if (confirm("Delete this moment?")) Store.update(s => s.timeline = s.timeline.filter(x => x.id !== b.dataset.id)); };
+function choose(title, msg, opts) { return new Promise(res => {
+  let done = false; const fin = v => { if (done) return; done = true; res(v); };
+  const close = sheet(title, `<p style="color:var(--sub);margin:0 4px 16px;line-height:1.45">${esc(tr(msg))}</p>
+    ${opts.map((o, i) => `<button class="btn${o.danger ? " danger" : " sec"}" data-ch="${i}" style="margin-bottom:10px">${esc(tr(o.label))}</button>`).join("")}
+    <button class="btn sec" data-ch="-1" style="background:transparent!important;border:0!important">${tr("Cancel")}</button>`, sh => {
+    $$("[data-ch]", sh).forEach(b => b.onclick = () => { const v = +b.dataset.ch; fin(v < 0 ? null : opts[v].value); close(); });
+  });
+  const iv = setInterval(() => { if (!document.querySelector(".sheet.show")) { clearInterval(iv); fin(null); } }, 300);
+}); }
+actions.delMoment = async b => {
+  const m = S().timeline.find(x => x.id === b.dataset.id); if (!m) return;
+  const ph = m.photo && Store.photo(m.photo);
+  const v = ph ? await choose("Delete this chapter?", "This chapter has a photo. Do you also want to remove the photo from Photos?",
+      [{ label: "Delete chapter and photo", value: "both", danger: true }, { label: "Delete chapter, keep photo", value: "chapter" }])
+    : await choose("Delete this chapter?", "This can't be undone.", [{ label: "Delete chapter", value: "chapter", danger: true }]);
+  if (!v) return;
+  Store.update(s => s.timeline = s.timeline.filter(x => x.id !== m.id));
+  if (v === "both") { const used = S().timeline.some(x => x.photo === m.photo); if (!used) await Store.delPhoto(m.photo); }
+  toast(v === "both" ? "Chapter and photo deleted" : "Chapter deleted");
+};
 
 // ═════════════ TOGETHER ═════════════
 views.together = () => `

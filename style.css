@@ -517,3 +517,4 @@ body[data-wall=night] .wall{--c1:#7c3aed;--c2:#be185d;--c3:#1d4ed8;--c4:#0f766e;
   background:var(--g-bg2);border:1px solid var(--g-bd);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:var(--shadow-s);white-space:nowrap}
 .demo-bar button{background:var(--accent);color:#fff;border-radius:16px;padding:6px 12px;font-weight:600}
 body.is-demo #screen{padding-top:calc(var(--safe-t) + 62px)}
+.btn.danger{background:#ff3b30!important;box-shadow:0 8px 20px rgba(255,59,48,.3)!important}
