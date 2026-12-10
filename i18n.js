@@ -20,7 +20,7 @@ window.ZH = {
   "Theme":"主题","Accent colour":"强调色","Background":"背景","Language":"语言","Notifications":"通知","Reminders":"提醒","Add dates to my phone calendar":"把纪念日加入手机日历",
   "Get alerts on this device":"在这台设备上接收提醒","Forgot?":"忘记了？","Forgot passcode":"忘记密码","Reset passcode":"重设密码","Albums":"相册","All":"全部","New album":"新相册",
   "Album":"相册","No album":"无相册","Remove wallpaper photo":"移除壁纸照片","Pick your name for this phone.":"选择你在这台设备上的名字。","Who's this?":"你是谁？",
-  "Welcome back":"欢迎回来","Sign in":"登录","Sign in with your shared couple account.":"用你们共用的情侣账号登录。","Answer first to unlock their reply ♥":"先回答才能看到对方的答案 ♥",
+  "Welcome back":"欢迎回来","Sign in":"登录","Sign in with your shared couple account.":"登录你的账号。","Answer first to unlock their reply ♥":"先回答才能看到对方的答案 ♥",
   "Answer first to see their reply ♥":"先回答才能看到对方的答案 ♥","Draw something first ✏️":"先画点什么 ✏️","No reasons yet — add the first one below ♥":"还没有理由——在下面添加第一个 ♥",
   "Sealed. Even you can't peek ♥":"已封存。连你也不能偷看 ♥","No letters yet":"还没有信","No answers yet":"还没有回答","No notes yet":"还没有便签","Today 🎉":"今天 🎉","Tomorrow":"明天",
   "Today! 🎉":"今天！🎉","Monthsary":"月纪念","Retake the quiz":"重新测试","Take the quiz ":"去测试","Think of your guess, then reveal":"先想好答案，再揭晓",
@@ -39,7 +39,12 @@ window.ZH = {
   "Reset link sent — check your email":"重设链接已发送，请查看邮箱","Passwords don't match":"两次密码不一致","Wrong email or password":"邮箱或密码错误",
   "No account with this email yet — tap Create account":"这个邮箱还没有账号——请点创建账号","This email already has an account — sign in instead":"这个邮箱已有账号——请直接登录",
   "Password needs at least 6 characters":"密码至少需要6个字符","That email doesn't look right":"邮箱格式不对","Too many tries — wait a few minutes and try again":"尝试次数太多——请等几分钟再试",
-  "New accounts are turned off — sign in with your existing account":"已关闭注册——请用现有账号登录","Email":"邮箱","Password":"密码","Album name":"相册名字","Date you got together":"你们在一起的日子"
+  "New accounts are turned off — sign in with your existing account":"已关闭注册——请用现有账号登录","Link with your partner":"和另一半连接","Each of you has your own login. One of you starts the page, the other joins with a code.":"你们各自有自己的账号。一个人创建页面，另一个人用代码加入。",
+  "Starting fresh?":"第一次使用？","Create your page and get a code to send your partner.":"创建你们的页面，然后把代码发给另一半。","Start our page":"创建我们的页面",
+  "Got a code from your partner?":"收到另一半的代码了吗？","6-letter code":"6位代码","Join":"加入","Sign out":"退出登录","Creating your page…":"正在创建页面…","Joining…":"正在加入…",
+  "No page with that code — check the letters":"找不到这个代码——请检查字母","That page already has two people":"这个页面已经有两个人了","Pairing code":"配对代码",
+  "Your partner uses this to join · only 2 people can ever join":"另一半用它来加入 · 最多只能有2个人","Signed in as":"登录账号","Send this code to your partner so they can join":"把这个代码发给另一半，让TA加入",
+  "Copy code":"复制代码","Copied — send it to your partner ♥":"已复制——发给另一半吧 ♥","Your name":"你的名字","Partner's name":"另一半的名字","Loading your page…":"正在加载你们的页面…","Loading…":"加载中…","Sign in to your account.":"登录你的账号。","Each of you makes your own account — you'll link them next.":"你们各自创建自己的账号——下一步再连接。","Email":"邮箱","Password":"密码","Album name":"相册名字","Date you got together":"你们在一起的日子"
 };
 window.ZH_RX = [
   [/^in (\d+) days$/, "$1 天后"], [/^(\d+) days ago$/, "$1 天前"], [/^Hi, (.+)$/, "嗨，$1"], [/^(\d+) of (\d+) done$/, "已完成 $1/$2"], [/^(\d+)\/(\d+) done$/, "已完成 $1/$2"],

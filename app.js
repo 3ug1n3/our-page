@@ -79,9 +79,35 @@ const Store = {
     this.state = DEFAULT();
     await new Promise(r => { const t = setTimeout(r, 8000); const un = this.auth.onAuthStateChanged(u => { clearTimeout(t); this.user = u; un(); r(); }); });
   },
-  async attachCloud() {
-    this.doc = this.fs.collection("couples").doc("main");
-    this.pcol = this.doc.collection("photos");
+  async myLink() { const u = await this.fs.collection("users").doc(this.user.uid).get(); return u.exists ? u.data() : null; },
+  async createCouple() {
+    const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    for (let t = 0; t < 5; t++) {
+      const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), x => A[x % A.length]).join("");
+      const ref = this.fs.collection("couples").doc(code);
+      try { await ref.set({ members: [this.user.uid], created: Date.now() }); }
+      catch (e) { if (e.code === "permission-denied") continue; throw e; }
+      await this.fs.collection("users").doc(this.user.uid).set({ couple: code, slot: 1 });
+      return code;
+    }
+    throw new Error("Couldn't make a code, try again");
+  },
+  async joinCouple(code) {
+    code = code.trim().toUpperCase();
+    const ref = this.fs.collection("couples").doc(code);
+    const s = await ref.get().catch(() => null);
+    if (!s || !s.exists) throw new Error("No page with that code — check the letters");
+    const m = s.data().members || [];
+    if (m.includes(this.user.uid)) { await this.fs.collection("users").doc(this.user.uid).set({ couple: code, slot: m.indexOf(this.user.uid) + 1 }); return; }
+    if (m.length >= 2) throw new Error("That page already has two people");
+    await ref.update({ members: m.concat([this.user.uid]) });
+    await this.fs.collection("users").doc(this.user.uid).set({ couple: code, slot: 2 });
+  },
+  async attachCloud(code) {
+    this.code = code;
+    const base = this.fs.collection("couples").doc(code);
+    this.doc = base.collection("data").doc("main");
+    this.pcol = base.collection("photos");
     await new Promise(resolve => {
       let first = true;
       this.doc.onSnapshot(s => {
@@ -91,6 +117,7 @@ const Store = {
         if (first) { first = false; resolve(); } else refresh();
       }, e => { showErr("Sync error: " + e.code + (e.code === "permission-denied" ? " — database rules blocked this account" : "")); resolve(); });
     });
+    base.onSnapshot(s => { this.members = (s.data() || {}).members || []; refresh(); }, () => {});
     this.pcol.orderBy("ts", "desc").onSnapshot(s => { this.photos = s.docs.map(d => d.data()); refresh(); });
   },
   update(fn) {
@@ -257,6 +284,9 @@ views.home = () => {
   return `
   <div class="top"><div><div class="date-sub">${now.toLocaleDateString(LOC(), { weekday: "long", day: "numeric", month: "long" })}</div><h1 class="large">Hi, ${esc(nm(me()))}</h1></div>
   <button class="icon-btn" data-act="settings" aria-label="Settings">${ic("gear")}</button></div>
+  ${Store.mode === "cloud" && Store.members && Store.members.length < 2 ? `<div class="card" style="text-align:center;margin-bottom:16px"><div style="font-size:15px;color:var(--sub)">Send this code to your partner so they can join</div>
+    <div style="font-size:38px;font-weight:800;letter-spacing:10px;margin:8px 0" class="grad">${esc(Store.code)}</div>
+    <button class="btn small" data-act="copyCode">Copy code</button></div>` : ""}
   ${(() => { const s = up.filter(u => u.n <= 1); return s.length ? `<div class="banner">${s.map(u => `<span>${u.e} <b>${esc(u.t)}</b> · ${inDays(u.n)}</span>`).join("")}</div>` : ""; })()}
   <div class="widgets">
     <div class="w w-m hero" data-act="heroLove">
@@ -362,6 +392,7 @@ function icsExport() { const p = S().profile, L = []; const d8 = s => s.replace(
   const st = parseD(p.start); [100, 200, 300, 500, 1000, 1500, 2000, 3000].forEach(n => { const d = new Date(st.getTime() + n * DAY); if (d >= today0()) ev("💯 " + n + " days together", keyD(d), 0, "d" + n); });
   const txt = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Us//EN", ...L.filter(Boolean), "END:VCALENDAR"].join("\r\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/calendar" })); a.download = "our-dates.ics"; a.click(); toast("Open the file to add to your calendar 📅"); }
+actions.copyCode = () => { const t = `Join our page ♥ ${location.origin + location.pathname} — create your account, tap "Join with code" and enter: ${Store.code}`; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Copied — send it to your partner ♥"), () => toast(Store.code)); };
 actions.goBucket = () => { sub.together = "bucket"; go("together"); };
 actions.goNotes = () => { sub.together = "notes"; go("together"); };
 actions.addPhotosHome = () => { sub.memories = "gallery"; go("memories"); setTimeout(() => $("#photoIn") && $("#photoIn").click(), 100); };
@@ -627,6 +658,8 @@ actions.settings = () => {
   </div>
   <div class="section-h">Data</div>
   <div class="list">
+    ${Store.mode === "cloud" ? `<div class="row plain"><div class="grow"><div class="t">Pairing code</div><div class="s">Your partner uses this to join · only 2 people can ever join</div></div><span class="badge" style="font-size:18px;letter-spacing:3px;color:var(--text);font-weight:800">${esc(Store.code || "")}</span></div>
+    <div class="row plain"><div class="grow"><div class="t">Signed in as</div><div class="s">${esc(Store.user ? Store.user.email : "")}</div></div></div>` : ""}
     <div class="row plain"><div class="grow"><div class="t">Sync</div><div class="s">${Store.mode === "cloud" ? "On — both phones share everything" : "Off — saved on this device only (see README to turn on)"}</div></div><span class="badge">${Store.mode === "cloud" ? "☁︎" : "📱"}</span></div>
     <button class="row plain" id="exp" style="width:100%;text-align:left"><div class="grow t">Export backup</div><span class="badge">⬇︎</span></button>
     <label class="row plain" style="cursor:pointer"><div class="grow t">Import backup</div><span class="badge">⬆︎</span><input type="file" id="imp" accept=".json" hidden></label>
@@ -667,7 +700,7 @@ const Gate = {
       "auth/admin-restricted-operation": "New accounts are turned off — sign in with your existing account" };
     const draw = () => {
       this.show(`<div class="setup"><div style="font-size:48px">♥</div><h1>${mode === "in" ? "Welcome back" : "Create your account"}</h1>
-      <p class="lead">${mode === "in" ? "Sign in with your shared couple account." : "Make one account that you both use to sign in."}</p>
+      <p class="lead">${mode === "in" ? "Sign in to your account." : "Each of you makes your own account — you'll link them next."}</p>
       <form id="lg"><input class="field" type="email" name="e" placeholder="Email" autocomplete="username" required>
       <input class="field" type="password" name="p" placeholder="Password" autocomplete="${mode === "in" ? "current-password" : "new-password"}" minlength="6" required>
       ${mode === "up" ? `<input class="field" type="password" name="p2" placeholder="Password again" autocomplete="new-password" minlength="6" required>` : ""}
@@ -685,6 +718,23 @@ const Gate = {
     };
     draw();
   }); },
+  link() { return new Promise(res => {
+    const draw = (err = "") => {
+      this.show(`<div class="setup"><div style="font-size:50px">🔗</div><h1>Link with your partner</h1>
+        <p class="lead">Each of you has your own login. One of you starts the page, the other joins with a code.</p>
+        <div class="card"><div class="t" style="font-weight:700;font-size:17px">Starting fresh?</div><p style="color:var(--sub);font-size:14px;margin:6px 0 14px">Create your page and get a code to send your partner.</p>
+          <button class="btn" id="lkNew">Start our page</button></div>
+        <div class="card"><div class="t" style="font-weight:700;font-size:17px">Got a code from your partner?</div>
+          <form id="lkJoin" style="margin-top:12px"><input class="field" name="c" placeholder="6-letter code" maxlength="6" autocomplete="off" style="text-transform:uppercase;letter-spacing:6px;font-size:22px;text-align:center;font-weight:700" required>
+          <button class="btn sec">Join</button></form></div>
+        <p id="lkErr" style="color:var(--accent);font-size:14px;min-height:20px">${esc(tr(err))}</p>
+        <button class="link" id="lkOut" style="color:var(--sub)">Sign out</button></div>`);
+      $("#lkOut").onclick = () => Store.auth.signOut().then(() => location.reload());
+      $("#lkNew").onclick = async () => { loading(true, "Creating your page…"); try { const c = await Store.createCouple(); res({ couple: c, slot: 1, fresh: true }); } catch (e) { draw(e.message || e.code); } };
+      $("#lkJoin").onsubmit = async e => { e.preventDefault(); const c = e.target.c.value; loading(true, "Joining…"); try { await Store.joinCouple(c); const l = await Store.myLink(); res(l); } catch (er) { draw(er.code === "permission-denied" ? "That page already has two people" : (er.message || er.code)); } };
+    };
+    draw();
+  }); },
   setup() { return new Promise(res => {
     let who = 1;
     this.show(`<div class="setup"><div style="font-size:54px">💞</div><h1>Make it yours</h1><p class="lead">Tell us about you two. You can change all of this later.</p>
@@ -693,11 +743,12 @@ const Gate = {
       <label class="lbl">Together since</label><input class="field" type="date" name="start" max="${keyD()}" required>
       <label class="lbl">Birthday 1 (optional)</label><input class="field" type="date" name="b1">
       <label class="lbl">Birthday 2 (optional)</label><input class="field" type="date" name="b2">
-      <label class="lbl">Who is using this phone?</label><div class="choice"><button type="button" data-w="1" class="on">Name 1</button><button type="button" data-w="2">Name 2</button></div>
+      ${Store.mode === "cloud" ? "" : `<label class="lbl">Who is using this phone?</label><div class="choice"><button type="button" data-w="1" class="on">Name 1</button><button type="button" data-w="2">Name 2</button></div>`}
       <button class="btn">Continue</button></form></div>`);
     const f = $("#su");
     const lab = () => { $$("[data-w]").forEach(b => { b.textContent = f["n" + b.dataset.w].value || "Name " + b.dataset.w; b.classList.toggle("on", +b.dataset.w === who); }); };
     f.n1.oninput = f.n2.oninput = lab; $$("[data-w]").forEach(b => b.onclick = () => { who = +b.dataset.w; lab(); });
+    if (Store.mode === "cloud") { who = me(); f.n1.placeholder = tr("Your name"); f.n2.placeholder = tr("Partner's name"); }
     f.onsubmit = e => { e.preventDefault(); ls.set("us_me", who);
       Store.update(s => s.profile = { n1: f.n1.value.trim(), n2: f.n2.value.trim(), met: f.met.value, start: f.start.value, b1: f.b1.value, b2: f.b2.value }); res(); };
   }); },
@@ -751,8 +802,13 @@ function loading(on, text) { if (on) Gate.show(`<div class="setup" style="align-
     if (!Store.user) await Gate.login();
     loading(true, "Loading your page…");
     const t = setTimeout(() => loading(true, "Still connecting… check your internet, then refresh"), 9000);
-    try { await Store.attachCloud(); } catch (e) { showErr("Database: " + (e.code || e.message)); }
+    let link = null;
+    try { link = await Store.myLink(); } catch (e) { showErr("Database: " + (e.code || e.message)); }
     clearTimeout(t);
+    if (!link) link = await Gate.link();
+    ls.set("us_me", link.slot); ls.set("us_me_set", 1);
+    loading(true, "Loading your page…");
+    try { await Store.attachCloud(link.couple); } catch (e) { showErr("Database: " + (e.code || e.message)); }
   }
   Store.ready = true;
   if (!S().profile) { await Gate.setup(); ls.set("us_me_set", 1); }
