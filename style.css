@@ -589,3 +589,24 @@ body.is-demo #screen{padding-top:calc(var(--safe-t) + 62px)}
 .leaflet-popup-content-wrapper{border-radius:16px}
 .chapter.flash{animation:flash 1.6s var(--ease)}
 @keyframes flash{0%,100%{box-shadow:var(--shadow-s)}30%{box-shadow:0 0 0 4px var(--accent),var(--shadow-s)}}
+
+/* ═══ v16 Apple design system (DESIGN.md) — calm canvas, one accent, flat cards, editorial type ═══ */
+:root{--accent:#ff2d6f;--accent2:#ff2d6f;--ink:#1d1d1f;--sub:#6e6e73;--canvas:#f5f5f7;--surface:#fff;--surface2:#fafafc;--line:rgba(0,0,0,.08);--shadow-s:none}
+@media (prefers-color-scheme:dark){:root{--ink:#f5f5f7;--sub:#a1a1a6;--canvas:#000;--surface:#1c1c1e;--surface2:#2c2c2e;--line:rgba(255,255,255,.1)}}
+html,body{background:var(--canvas)!important;color:var(--ink)}
+.wall,.blob,.edge{display:none!important}
+body{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;font-size:17px;line-height:1.47;letter-spacing:-.022em}
+h1,h2,h3,.large{font-weight:600!important;letter-spacing:-.02em}
+h1.large{font-size:44px;line-height:1.08}
+.card,.list,.tile,.w,.spin-box,.chapter,.otd-card{background:var(--surface)!important;border:1px solid var(--line)!important;box-shadow:none!important;border-radius:18px!important}
+.ans,.pair>div,.field,.btn.sec,.icon-btn,.seg,.bub.them,.loc-res button{background:var(--surface2)!important;box-shadow:none!important}
+.field{border-radius:12px!important}
+.btn{background:var(--accent)!important;color:#fff!important;box-shadow:none!important;border-radius:999px!important;font-weight:600}
+.btn.sec{background:transparent!important;color:var(--accent)!important;border:1px solid var(--accent)!important}
+.btn.danger{background:#ff3b30!important}
+.btn:active,.icon-btn:active,.ch-del:active{transform:scale(.95)}
+a,.link{color:var(--accent)}
+.ch-photo img,.phero img,.otd-card img,.gal img{box-shadow:none}
+.phero{box-shadow:0 5px 30px rgba(0,0,0,.18)!important;border-radius:22px}
+.sub,.s,.l,small{color:var(--sub)}
+.phero .l,.phero small,.phero .s,.otd-card small{color:rgba(255,255,255,.85)!important}
