@@ -267,6 +267,8 @@ function morph(from, to) {
 }
 function render(anim) {
   const el = $("#screen");
+  if (S() && !S().profile) { el.innerHTML = `<div class="still"><div class="card empty">Setting up your page…</div></div>`;
+    if (!render._setup) { render._setup = 1; Gate.setup().then(() => { render._setup = 0; render(true); }); } return; }
   let inner; try { inner = views[tab](); } catch (e) { showErr("Render " + tab + ": " + e.message); console.error(e); inner = `<div class="card empty">Something went wrong showing this page.<br><small>${esc(e.message)}</small></div>`; }
   const html = `<div class="${anim ? "view" : "still"}">${inner}</div>`;
   if (anim || !el.firstElementChild) { el.innerHTML = html; }
@@ -338,7 +340,7 @@ function sheet(title, html, mount, opts = {}) {
 // ═════════════ HOME ═════════════
 views.home = () => {
   const alb = Store.album;
-  const p = S().profile, start = parseD(p.start), now = new Date();
+  const p = S().profile, start = parseD(p.start || keyD()), now = new Date();
   const d = Math.max(0, daysBetween(start, today0()));
   const tk = keyD(), mood = S().moods[tk] || {}, ans = S().answers[tk] || {};
   const av = i => { const ph = p["av" + i] && Store.photo(p["av" + i]); return `<div class="avatar" style="${ph ? `background-image:url(${ph.data})` : ""}">${ph ? "" : esc((nm(i)[0] || "?").toUpperCase())}</div>`; };
