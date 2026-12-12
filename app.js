@@ -19,7 +19,7 @@ const haptic = () => { try { navigator.vibrate && navigator.vibrate(8); } catch 
 const sha = async t => { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("us-love::" + t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); };
 const ls = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
 
-const ICONS = {
+const ICONS = { search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
   photo:'<rect x="3" y="4" width="18" height="16" rx="4"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', pin:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', send:'<path d="M5 12h14M13 6l6 6-6 6"/>', edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>', play:'<path d="M8 5v14l11-7z" fill="currentColor"/>',
@@ -323,7 +323,8 @@ function sheet(title, html, mount, opts = {}) {
   root.append(bd, sh);
   const vw = innerWidth, vh = innerHeight; sh.style.setProperty("--ox", (lastClick.x - (vw - Math.min(620, vw)) / 2) + "px"); sh.style.setProperty("--oy", (lastClick.y - vh * .08) + "px");
   sh.getBoundingClientRect(); requestAnimationFrame(() => { bd.classList.add("show"); sh.classList.add("show"); });
-  const close = () => { bd.classList.remove("show"); sh.classList.add("closing"); sh.classList.remove("show"); setTimeout(() => { bd.remove(); sh.remove(); }, 380); };
+  const esc_ = e => { if (e.key === "Escape" && sh === [...document.querySelectorAll(".sheet.show")].pop()) close(); }; document.addEventListener("keydown", esc_);
+  const close = () => { document.removeEventListener("keydown", esc_); bd.classList.remove("show"); sh.classList.add("closing"); sh.classList.remove("show"); setTimeout(() => { bd.remove(); sh.remove(); }, 380); };
   bd.onclick = close; $("[data-x]", sh).onclick = close;
   // swipe down to close
   let y0 = null; const grab = $(".grab", sh), head = $(".sh", sh);
@@ -355,7 +356,7 @@ views.home = () => {
   const ring = (pct, label) => { const C = 2 * Math.PI * 38; return `<div class="ring"><svg viewBox="0 0 86 86"><circle class="bg" cx="43" cy="43" r="38"/><circle class="fg" cx="43" cy="43" r="38" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}"/></svg><div class="c">${label}</div></div>`; };
   return `
   <div class="top"><div><div class="date-sub">${now.toLocaleDateString(LOC(), { weekday: "long", day: "numeric", month: "long" })}</div><h1 class="large">Hi, ${esc(nm(me()))}</h1></div>
-  <button class="icon-btn" data-act="settings" aria-label="Settings">${ic("gear")}</button></div>
+  <div class="top-btns"><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button><button class="icon-btn" data-act="settings" aria-label="Settings">${ic("gear")}</button></div></div>
   ${Store.mode === "cloud" && Store.members && Store.members.length < 2 ? `<div class="card" style="text-align:center;margin-bottom:16px"><div style="font-size:15px;color:var(--sub)">Send this code to your partner so they can join</div>
     <div style="font-size:38px;font-weight:800;letter-spacing:10px;margin:8px 0" class="grad">${esc(Store.code)}</div>
     <button class="btn small" data-act="copyCode">Copy code</button></div>` : ""}
@@ -493,7 +494,7 @@ actions.pastQ = () => {
 
 // ═════════════ MEMORIES ═════════════
 views.memories = () => `
-  <div class="top"><h1 class="large">Memories</h1><button class="icon-btn" data-act="${({ timeline: "addMoment", gallery: "pickPhotos", places: "addPlace" })[sub.memories]}" aria-label="Add">${ic("plus")}</button></div>
+  <div class="top"><h1 class="large">Memories</h1><div class="top-btns"><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button><button class="icon-btn" data-act="${({ timeline: "addMoment", gallery: "pickPhotos", places: "addPlace" })[sub.memories]}" aria-label="Add">${ic("plus")}</button></div></div>
   ${seg("memories", [["timeline", "Our Story"], ["places", "Places"], ["gallery", "Photos"]])}
   ${({ timeline: timelineV, gallery: galleryV, places: placesV })[sub.memories]()}
   <input type="file" id="photoIn" accept="image/*,video/*" multiple hidden data-act="photosChosen">`;
@@ -1098,4 +1099,26 @@ function loading(on, text) { if (on) Gate.show(`<div class="setup" style="align-
   if ("serviceWorker" in navigator && location.protocol === "https:") { navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r => r.update()).catch(() => {});
     let reloaded = false; navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded && !document.querySelector(".sheet.show") && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) { reloaded = true; location.reload(); } }); }
 })();
+const nav = t => { if (t === tab) render(true); else go(t); };
+// ═════════════ SEARCH ═════════════
+function searchAll(q) { q = q.trim().toLowerCase(); if (q.length < 2) return [];
+  const has = (...xs) => xs.some(x => x && String(x).toLowerCase().includes(q)), s = S(), out = [];
+  s.timeline.forEach(c => { if (has(c.title, c.text, c.loc && c.loc.name)) out.push({ k: "Story", ic: "📖", t: c.title, d: c.date, sn: c.text || (c.loc && c.loc.name), ph: c.photo && Store.photo(c.photo), go: () => openChapter(c.id) }); });
+  s.places.forEach(p => { if (has(p.name, p.note)) out.push({ k: "Place", ic: "📍", t: p.name, d: p.date, sn: p.note, go: () => { pendingFly = p; sub.memories = "places"; nav("memories"); } }); });
+  Store.album.forEach(p => { if (has(p.caption, p.album)) out.push({ k: "Photo", ic: "🖼", t: p.caption || p.album, d: p.date, ph: p, go: () => { sub.memories = "gallery"; nav("memories"); setTimeout(() => actions.openPhoto({ dataset: { id: p.id } }), 450); } }); });
+  Store.msgs.forEach(m => { if (has(m.t)) out.push({ k: "Chat", ic: "💬", t: m.t, d: m.ts ? keyD(new Date(m.ts)) : "", sn: nm(m.by), go: () => nav("chat") }); });
+  s.events.forEach(e => { if (has(e.title)) out.push({ k: "Date", ic: "📅", t: e.title, d: e.date, go: () => { sub.together = "calendar"; nav("together"); } }); });
+  s.bucket.forEach(e => { if (has(e.t)) out.push({ k: "Bucket list", ic: "✨", t: e.t, go: () => { sub.together = "bucket"; nav("together"); } }); });
+  s.notes.forEach(e => { if (has(e.t)) out.push({ k: "Note", ic: "💌", t: e.t, d: e.d, go: () => { sub.together = "notes"; nav("together"); } }); });
+  ((Store.priv || {}).diary || []).forEach(e => { if (has(e.t)) out.push({ k: "My diary", ic: "📔", t: e.t, d: e.date, go: () => { sub.me = "diary"; nav("me"); } }); });
+  return out.sort((a, b) => (b.d || "").localeCompare(a.d || "")).slice(0, 60); }
+function hl(t, q) { t = esc(String(t || "")); const i = t.toLowerCase().indexOf(esc(q).toLowerCase()); return i < 0 || !q ? t : t.slice(0, i) + "<mark>" + t.slice(i, i + esc(q).length) + "</mark>" + t.slice(i + esc(q).length); }
+actions.search = () => sheet("Search", `<input class="field" id="sq" placeholder="Search stories, photos, places, chat…" autocomplete="off"><div id="sr" class="sr"><div class="hint">Type at least 2 letters</div></div>`, (sh, close) => {
+  const inp = $("#sq", sh), box = $("#sr", sh); let res = []; setTimeout(() => inp.focus(), 250);
+  inp.oninput = () => { const q = inp.value.trim(); res = searchAll(q);
+    box.innerHTML = q.length < 2 ? `<div class="hint">${tr("Type at least 2 letters")}</div>` : !res.length ? `<div class="hint">${tr("Nothing found")}</div>` :
+      res.map((r, i) => `<button type="button" class="sr-row" data-i="${i}">${r.ph ? `<img src="${th(r.ph)}" alt="">` : `<span class="sr-ic">${r.ic}</span>`}<span class="grow"><b>${hl(r.t, q)}</b><small>${tr(r.k)}${r.d ? " · " + fmtD(r.d) : ""}${r.sn && r.sn !== r.t ? " · " + hl(String(r.sn).slice(0, 80), q) : ""}</small></span></button>`).join("");
+    $$(".sr-row", box).forEach(b => b.onclick = () => { const r = res[+b.dataset.i]; close(); setTimeout(r.go, 200); }); };
+});
+
 })();

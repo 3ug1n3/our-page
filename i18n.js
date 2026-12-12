@@ -57,7 +57,7 @@ window.ZH = {
   "Couldn't load video":"视频加载失败","Couldn't read a file":"无法读取文件","Saved 📔":"已保存 📔","Added 💝":"已添加 💝","Add a photo":"添加照片","Date and place fill in automatically":"日期和地点会自动填写","Where?":"在哪里？","Search a place (optional)":"搜索地点（可选）","Find":"查找","Searching…":"搜索中…",
   "Pinned location":"已标记的位置","date":"日期","place":"地点","Filled in from your photo:":"已从照片自动填写：","This photo has no date/location saved — add them below.":"这张照片没有保存日期/地点——请在下面填写。",
   "New chapter":"新章节","Save chapter ♥":"保存章节 ♥","Chapter saved ♥":"章节已保存 ♥","Open story":"打开故事","On the map":"在地图上","Search a place…":"搜索地点…","Tip: tap the map to start a new chapter right there.":"提示：点地图就能在那里新增一章。",
-  "No places yet. Add a chapter with a place, or a photo with location — it shows up here automatically ♥":"还没有地点。添加带地点的章节，或带位置的照片——会自动出现在这里 ♥","Add a chapter at this place?":"在这里添加一章？","New chapter here":"在这里新增章节","Email":"邮箱","Password":"密码","Album name":"相册名字","Date you got together":"你们在一起的日子"
+  "No places yet. Add a chapter with a place, or a photo with location — it shows up here automatically ♥":"还没有地点。添加带地点的章节，或带位置的照片——会自动出现在这里 ♥","Add a chapter at this place?":"在这里添加一章？","New chapter here":"在这里新增章节","Search":"搜索","Search stories, photos, places, chat…":"搜索故事、照片、地点、聊天…","Type at least 2 letters":"至少输入2个字","Nothing found":"没有找到","Story":"故事","Place":"地点","Photo":"照片","Date":"日期","Bucket list":"心愿清单","Note":"便条","My diary":"我的日记","Email":"邮箱","Password":"密码","Album name":"相册名字","Date you got together":"你们在一起的日子"
 };
 window.ZH_RX = [
   [/^in (\d+) days$/, "$1 天后"], [/^(\d+) days ago$/, "$1 天前"], [/^Hi, (.+)$/, "嗨，$1"], [/^(\d+) of (\d+) done$/, "已完成 $1/$2"], [/^(\d+)\/(\d+) done$/, "已完成 $1/$2"],
