@@ -662,11 +662,13 @@ function chapterSheet(m, preset = {}) { const ed = !!(m && m.id); let loc = (m &
     const say = t => { auto.style.display = ""; auto.textContent = t; };
     const drawPics = () => { const box = $("#chPics", sh);
       box.innerHTML = !pics.length ? `<button type="button" class="ch-drop" data-add><span class="ch-prev"><span class="ch-ic">${ic("photo")}</span><b>${tr("Add photos")}</b><small>${tr("Pick one or many — date and place fill in automatically")}</small></span></button>`
-        : `<div class="pic-grid">${pics.map((p, i) => `<div class="pic${i === 0 ? " cover" : ""}"><img src="${p.src}" alt="">${i === 0 ? `<span class="pic-tag">${tr("Cover")}</span>` : `<button type="button" class="pic-star" data-cover="${i}" title="${tr("Make cover")}">★</button>`}<button type="button" class="pic-x" data-x="${i}" aria-label="Remove">✕</button></div>`).join("")}<button type="button" class="pic add" data-add><span>＋</span><small>${tr("Add more")}</small></button></div>
-          <p class="hint">${pics.length} ${tr(pics.length > 1 ? "photos" : "photo")} · ${tr("tap ★ to choose the cover")}</p>`;
+        : `<div class="pic-grid">${pics.map((p, i) => `<div class="pic${i === 0 ? " cover" : ""}"><img src="${p.src}" alt="">${i === 0 ? `<span class="pic-tag">${tr("Cover")}</span>` : `<button type="button" class="pic-set" data-cover="${i}">★ ${tr("Set as cover")}</button>`}<button type="button" class="pic-x" data-x="${i}" aria-label="Remove">✕</button></div>`).join("")}<button type="button" class="pic add" data-add><span>＋</span><small>${tr("Add more")}</small></button></div>
+          <p class="hint">${pics.length} ${tr(pics.length > 1 ? "photos" : "photo")} · ${tr("tap a photo to make it the cover")}</p>`;
       $$("[data-add]", box).forEach(b => b.onclick = () => f.photo.click());
       $$("[data-x]", box).forEach(b => b.onclick = () => { const p = pics.splice(+b.dataset.x, 1)[0]; if (p && p.file) URL.revokeObjectURL(p.src); drawPics(); });
-      $$("[data-cover]", box).forEach(b => b.onclick = () => { const i = +b.dataset.cover; pics.unshift(pics.splice(i, 1)[0]); drawPics(); }); };
+      const setCover = i => { if (i > 0) { pics.unshift(pics.splice(i, 1)[0]); drawPics(); toast(tr("Cover changed ★")); } };
+      $$("[data-cover]", box).forEach(b => b.onclick = e => { e.stopPropagation(); setCover(+b.dataset.cover); });
+      $$(".pic:not(.add)", box).forEach((el, i) => el.onclick = e => { if (!e.target.closest("[data-x]")) setCover(i); }); };
     drawPics();
     f.photo.onchange = async () => { const files = [...f.photo.files]; f.photo.value = ""; if (!files.length) return;
       files.forEach(file => pics.push({ file, src: URL.createObjectURL(file) })); drawPics();

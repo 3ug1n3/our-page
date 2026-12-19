@@ -688,3 +688,8 @@ button.ch-drop{width:100%;color:inherit;font:inherit;padding:0}
 .sheet ::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--sub) 45%,transparent);border-radius:8px}
 .pic-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 .ch-more{grid-template-columns:repeat(auto-fill,76px);gap:8px;padding:10px 16px 0}
+.pic:not(.add):not(.cover){cursor:pointer}
+.pic:not(.add):not(.cover):hover img{opacity:.85}
+.pic-set{position:absolute;left:6px;right:6px;bottom:6px;padding:5px 6px;border-radius:10px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;font-weight:700;backdrop-filter:blur(6px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pic-set:hover{background:var(--accent)}
+.pic.cover{box-shadow:0 0 0 3px var(--accent)}
