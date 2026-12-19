@@ -19,7 +19,7 @@ const haptic = () => { try { navigator.vibrate && navigator.vibrate(8); } catch 
 const sha = async t => { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("us-love::" + t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); };
 const ls = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
 
-const ICONS = { search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+const ICONS = { bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>', search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
   photo:'<rect x="3" y="4" width="18" height="16" rx="4"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', pin:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', send:'<path d="M5 12h14M13 6l6 6-6 6"/>', edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>', play:'<path d="M8 5v14l11-7z" fill="currentColor"/>',
@@ -69,7 +69,7 @@ const clean = o => JSON.parse(JSON.stringify(o));
 const Store = {
   mode: "local", state: null, photos: [], ready: false, user: null,
   async init() {
-    if (sessionStorage.getItem("us_demo")) { this.mode = "demo"; this.state = demoState(); this.photos = demoPhotos(); this.msgs = demoMsgs(); this.priv = { gifts: [{ id: "g1", t: "That ceramic mug from the night market", done: false }], diary: [{ id: "y1", date: keyD(new Date(Date.now() - 2 * DAY)), t: "Long day, but our call at night made it better." }] }; return; }
+    if (sessionStorage.getItem("us_demo")) { this.mode = "demo"; this.state = demoState(); this.photos = demoPhotos(); this.msgs = demoMsgs(); this.priv = { her: [{ id: "h1", cat: "food", t: "Bubble tea, 25% sugar, no pearls", date: keyD(new Date(Date.now() - 20 * DAY)) }, { id: "h2", cat: "dislike", t: "Hates when I reply late without saying why", date: keyD(new Date(Date.now() - 9 * DAY)) }, { id: "h3", cat: "mood", t: "Stressed before exams, happier after a walk", date: keyD(new Date(Date.now() - 3 * DAY)) }], gifts: [{ id: "g1", t: "That ceramic mug from the night market", done: false }], diary: [{ id: "y1", date: keyD(new Date(Date.now() - 2 * DAY)), t: "Long day, but our call at night made it better." }] }; return; }
     const cfg = window.FIREBASE_CONFIG;
     if (cfg && cfg.apiKey) { this.mode = "cloud"; await this.initCloud(cfg); }
     else { this.state = Object.assign(DEFAULT(), ls.get("us_state", {})); this.photos = ls.get("us_photos", []); this.msgs = ls.get("us_msgs", []); this.priv = ls.get("us_priv_" + ls.get("us_me", 1), { gifts: [], diary: [] }); }
@@ -220,15 +220,15 @@ const nm = i => (S().profile ? (i === 1 ? S().profile.n1 : S().profile.n2) : "")
 let tab = "home";
 const sub = { memories: "timeline", together: "bucket" };
 const views = {};
-const ORDER = ["home", "memories", "chat", "us"];
-const US_PAGES = ["together", "fun", "me"]; let usPage = null;
+const ORDER = ["home", "memories", "plans", "chat", "her", "us"];
+const US_PAGES = ["fun", "me"]; let usPage = null;
 function transition(fn, back) {
   document.documentElement.classList.toggle("back", !!back);
   if (document.startViewTransition) {
     $("#screen").classList.add("vt"); const vt = document.startViewTransition(fn); return vt.finished;
   } fn();
 }
-function go(t) { if (US_PAGES.includes(t)) { const same = tab === "us" && usPage === t; usPage = t; if (tab === "us") { if (!same) transition(() => { window.scrollTo({ top: 0 }); render(true); }); return; } t = "us"; }
+function go(t) { if (t === "together") t = "plans"; if (US_PAGES.includes(t)) { const same = tab === "us" && usPage === t; usPage = t; if (tab === "us") { if (!same) transition(() => { window.scrollTo({ top: 0 }); render(true); }); return; } t = "us"; }
   else if (t === "us" && tab === "us" && usPage) { usPage = null; transition(() => { window.scrollTo({ top: 0 }); render(true); }, true); return; }
   if (t === tab) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
   const back = ORDER.indexOf(t) < ORDER.indexOf(tab); tab = t;
@@ -323,7 +323,7 @@ function bind(root) {
 function sheet(title, html, mount, opts = {}) {
   const root = $("#sheet-root");
   const bd = document.createElement("div"); bd.className = "backdrop";
-  const sh = document.createElement("div"); sh.className = "sheet";
+  const sh = document.createElement("div"); sh.className = "sheet" + (opts.cls ? " " + opts.cls : "");
   sh.innerHTML = `<div class="grab"></div><div class="sh"><span style="width:34px"></span><h3>${esc(title)}</h3><button data-x aria-label="Close">${ic("x")}</button></div><div class="sb">${html}</div>`;
   root.append(bd, sh);
   const vw = innerWidth, vh = innerHeight; sh.style.setProperty("--ox", (lastClick.x - (vw - Math.min(620, vw)) / 2) + "px"); sh.style.setProperty("--oy", (lastClick.y - vh * .08) + "px");
@@ -361,7 +361,7 @@ views.home = () => {
   const ring = (pct, label) => { const C = 2 * Math.PI * 38; return `<div class="ring"><svg viewBox="0 0 86 86"><circle class="bg" cx="43" cy="43" r="38"/><circle class="fg" cx="43" cy="43" r="38" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}"/></svg><div class="c">${label}</div></div>`; };
   return `
   <div class="top"><div><div class="date-sub">${now.toLocaleDateString(LOC(), { weekday: "long", day: "numeric", month: "long" })}</div><h1 class="large">Hi, ${esc(nm(me()))}</h1></div>
-  <div class="top-btns"><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button><button class="icon-btn" data-act="settings" aria-label="Settings">${ic("gear")}</button></div></div>
+  <div class="top-btns"><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button></div></div>
   ${Store.mode === "cloud" && Store.members && Store.members.length < 2 ? `<div class="card" style="text-align:center;margin-bottom:16px"><div style="font-size:15px;color:var(--sub)">Send this code to your partner so they can join</div>
     <div style="font-size:38px;font-weight:800;letter-spacing:10px;margin:8px 0" class="grad">${esc(Store.code)}</div>
     <button class="btn small" data-act="copyCode">Copy code</button></div>` : ""}
@@ -740,7 +740,7 @@ views.us = () => { if (usPage && views[usPage]) return `<button class="back-btn"
   return `<div class="top"><h1 class="large">Us</h1></div>
   <div class="hub-head card"><div class="hub-names">${esc(nm(1))} &amp; ${esc(nm(2))}</div><small>${tr("together since")} ${P.start ? fmtD(P.start) : ""}</small></div>
   <div class="section-h">${tr("Together")}</div>
-  <div class="hub">${row("usPlans", "📅", "Plans", "Calendar, date ideas, bucket list, notes")}${row("usFun", "🎲", "Fun", "Questions, quizzes and games")}</div>
+  <div class="hub">${row("usFun", "🎲", "Fun", "Questions, quizzes and games")}</div>
   <div class="section-h">${tr("Just for me")}</div>
   <div class="hub">${row("usMe", "🎁", "Me", "My wishlist, gift ideas, diary")}</div>
   <div class="section-h">${tr("More")}</div>
@@ -748,13 +748,19 @@ views.us = () => { if (usPage && views[usPage]) return `<button class="back-btn"
 actions.usBack = () => go("us");
 actions.usPlans = () => go("together"); actions.usFun = () => go("fun"); actions.usMe = () => go("me");
 // one big + button
-actions.fab = () => choose("Add something", "", [{ label: "📖 New chapter", value: "ch" }, { label: "🖼 Photos or videos", value: "ph" }, { label: "📅 Plan a date", value: "dt" }, { label: "💌 Leave a note", value: "nt" }, { label: "✨ Bucket list idea", value: "bk" }]).then(v => {
+const FAB_ITEMS = [["ch", "📖", "New chapter", "A story with photo & place", "#ff2d6f"], ["ph", "🖼", "Photos", "Add photos or videos", "#ff9500"], ["dt", "📅", "Plan a date", "Put it on our calendar", "#5856d6"],
+  ["nt", "💌", "Love note", "Stick a note for them", "#ff6b9a"], ["bk", "✨", "Bucket list", "Something to do together", "#34c759"], ["hr", "💡", "About her", "Save something you noticed", "#af52de"]];
+actions.fab = () => sheet("Add something", `<div class="fab-grid">${FAB_ITEMS.map(([k, e, t, s, c]) => `<button class="fab-tile" data-k="${k}" style="--c:${c}"><span class="fab-ic">${e}</span><b>${tr(t)}</b><small>${tr(s)}</small></button>`).join("")}</div>`, (sh, close) => {
+  $$(".fab-tile", sh).forEach((b, i) => { b.style.setProperty("--i", i); b.onclick = () => { close(); setTimeout(() => fabGo(b.dataset.k), 220); }; }); }, { cls: "fab-sheet" });
+function fabGo(v) {
   if (v === "ch") actions.addMoment();
   else if (v === "ph") { sub.memories = "gallery"; if (tab === "memories") swapBelowSeg(); else go("memories"); setTimeout(() => { const i = $("#photoIn"); if (i) i.click(); }, 500); }
   else if (v === "dt") actions.addEvent();
-  else if (v === "nt" || v === "bk") { sub.together = v === "nt" ? "notes" : "bucket"; usPage = null; go("together"); if (tab === "us") render(true); setTimeout(() => { const f = $(".inline-add .field, #screen textarea.field"); if (f) f.focus(); }, 500); } });
+  else if (v === "hr") actions.herAdd();
+  else { sub.together = v === "nt" ? "notes" : "bucket"; if (tab === "plans") render(true); else go("plans"); setTimeout(() => { const f = $(".inline-add .field, #screen textarea.field"); if (f) f.focus(); }, 500); } }
+views.plans = () => views.together();
 views.together = () => `
-  <div class="top"><h1 class="large">Together</h1></div>
+  <div class="top"><h1 class="large">Plans</h1></div>
   ${seg("together", [["bucket", "Bucket"], ["dates", "Dates"], ["calendar", "Calendar"], ["notes", "Notes"]])}
   ${({ bucket: bucketV, dates: datesV, calendar: calV, notes: notesV })[sub.together]()}`;
 
@@ -1136,4 +1142,86 @@ actions.search = () => sheet("Search", `<input class="field" id="sq" placeholder
     $$(".sr-row", box).forEach(b => b.onclick = () => { const r = res[+b.dataset.i]; close(); setTimeout(r.go, 200); }); };
 });
 
+
+// ═════════════ HER — private notebook + AI coach (only you can see this) ═════════════
+const HER_CATS = [["like", "💗", "Likes"], ["dislike", "🙅", "Dislikes"], ["food", "🍜", "Food"], ["habit", "🔁", "Habits"], ["mood", "🌦", "Moods & days"], ["gift", "🎁", "Wants / gift hints"], ["size", "📏", "Sizes"], ["other", "📝", "Other"]];
+const herCat = k => HER_CATS.find(c => c[0] === k) || HER_CATS[7];
+const HP = () => { const p = Store.priv; p.her = p.her || []; p.coach = p.coach || []; p.insights = p.insights || {}; return p; };
+sub.her = sub.her || "notes"; let herFilter = "all";
+views.her = () => { const P = HP(), who = esc(nm(other()));
+  const body = sub.her === "notes" ? herNotesV() : sub.her === "coach" ? herCoachV() : herInsightsV();
+  return `<div class="top"><div><div class="date-sub">🔒 ${tr("Only you can see this")}</div><h1 class="large">${tr("Know")} ${who}</h1></div><button class="icon-btn" data-act="herAdd" aria-label="Add">${ic("plus")}</button></div>
+  ${seg("her", [["notes", "Notebook"], ["coach", "AI coach"], ["insights", "Insights"]])}${body}`; };
+function herNotesV() { const P = HP(), list = P.her.filter(x => herFilter === "all" || x.cat === herFilter).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  const count = k => P.her.filter(x => x.cat === k).length;
+  return `<div class="chips her-chips"><button class="chip${herFilter === "all" ? " on" : ""}" data-act="herF" data-k="all">${tr("All")} ${P.her.length}</button>${HER_CATS.map(([k, e, t]) => count(k) ? `<button class="chip${herFilter === k ? " on" : ""}" data-act="herF" data-k="${k}">${e} ${tr(t)} ${count(k)}</button>` : "").join("")}</div>
+  ${list.length ? `<div class="list">${list.map(x => { const c = herCat(x.cat); return `<div class="row plain her-row"><span class="her-ic">${c[1]}</span><div class="grow" data-act="herEdit" data-id="${x.id}" style="cursor:pointer"><div class="t">${esc(x.t)}</div><div class="s">${tr(c[2])} · ${fmtD(x.date)}</div></div><button class="del" data-act="herDel" data-id="${x.id}">✕</button></div>`; }).join("")}</div>`
+   : `<div class="card empty her-empty"><div style="font-size:44px">💡</div><b>${tr("Start your notebook")}</b><p>${tr("Write down anything you notice — what she loves, hates, her habits, how her day went. The AI coach learns from it.")}</p><button class="btn" data-act="herAdd">${tr("Add the first note")}</button></div>`}`; }
+function herCoachV() { const P = HP();
+  return `<div class="coach card">${P.coach.length ? P.coach.map(m => `<div class="bub ${m.r === "u" ? "me" : "them"}">${m.r === "u" ? esc(m.t) : md(m.t)}</div>`).join("") : `<div class="coach-hi"><div style="font-size:40px">🤖💗</div><b>${tr("Your relationship coach")}</b><p>${tr("Tell it what's happening, like \"she's upset that I forgot to reply\". It answers using your notebook.")}</p>
+    <div class="coach-sugg">${["She seems upset today, what should I do?", "What small thing would make her happy this week?", "How do I apologise for being late?"].map(q => `<button class="chip" data-act="coachAsk" data-q="${esc(q)}">${tr(q)}</button>`).join("")}</div></div>`}
+    <div id="coachWait" class="bub them typing" hidden><i></i><i></i><i></i></div></div>
+  <form class="chat-bar coach-bar" data-act="coachSend"><input class="field" name="t" placeholder="${tr("Ask the coach…")}" autocomplete="off"><button class="send" aria-label="Send">${ic("send") || "➤"}</button></form>
+  ${P.coach.length ? `<button class="btn sec small" data-act="coachClear" style="margin-top:10px">${tr("Clear conversation")}</button>` : ""}`; }
+function herInsightsV() { const P = HP(), I = P.insights;
+  const card = (k, e, t, s) => `<div class="card ins"><div class="ins-h"><span class="ins-ic">${e}</span><div class="grow"><b>${tr(t)}</b><small>${I[k] ? tr("Updated") + " " + fmtD(I[k].d) : tr(s)}</small></div><button class="btn small${I[k] ? " sec" : ""}" data-act="insRun" data-k="${k}">${I[k] ? tr("Refresh") : tr("Create")}</button></div>${I[k] ? `<div class="ins-b">${md(I[k].t)}</div>` : ""}</div>`;
+  return `${P.her.length < 3 ? `<p class="hint">${tr("Tip: add at least a few notes first — the more you write, the better the AI understands her.")}</p>` : ""}
+  ${card("sum", "🪞", "Summary of her", "What she loves, in a short report")}${card("mood", "🌦", "Mood patterns", "When she's happy or stressed, and why")}${card("ideas", "🎁", "Gift & date ideas", "Ideas she would love")}`; }
+function md(t) { return esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/^#{1,3} (.+)$/gm, "<b class='mdh'>$1</b>").replace(/^[-*] (.+)$/gm, "• $1").replace(/\n/g, "<br>"); }
+actions.herF = b => { herFilter = b.dataset.k; render(); };
+actions.herAdd = (pre = {}) => { if (pre instanceof Element) pre = {}; const ed = pre && pre.id; let cat = (pre && pre.cat) || "like";
+  sheet(ed ? tr("Edit note") : `${tr("About")} ${nm(other())}`, `<form id="hf"><div class="cat-grid">${HER_CATS.map(([k, e, t]) => `<button type="button" class="cat${k === cat ? " on" : ""}" data-c="${k}"><span>${e}</span>${tr(t)}</button>`).join("")}</div>
+    <textarea class="field" name="t" placeholder="${tr("e.g. Loves bubble tea with less sugar, hates when I'm late")}" required>${esc((pre && pre.t) || "")}</textarea>
+    <label class="lbl">${tr("Date")}</label><input class="field" type="date" name="date" value="${(pre && pre.date) || keyD()}">
+    <button class="btn">${ed ? tr("Save changes") : tr("Save note")}</button></form>`, (sh, close) => {
+    $$(".cat", sh).forEach(b => b.onclick = () => { cat = b.dataset.c; $$(".cat", sh).forEach(x => x.classList.toggle("on", x === b)); });
+    setTimeout(() => $("#hf textarea", sh).focus(), 250);
+    $("#hf", sh).onsubmit = e => { e.preventDefault(); const f = e.target, P = HP(), v = { t: f.t.value.trim(), cat, date: f.date.value || keyD() }; if (!v.t) return;
+      if (ed) Object.assign(P.her.find(x => x.id === pre.id), v); else P.her.push(Object.assign({ id: uid() }, v));
+      Store.savePriv(); close(); toast(tr("Saved") + " 💡"); if (tab === "her") render(); }; }); };
+actions.herEdit = b => { const x = HP().her.find(y => y.id === b.dataset.id); if (x) actions.herAdd(x); };
+actions.herDel = async b => { if (await choose("Delete this note?", "This can't be undone.", [{ label: "Delete", value: 1, danger: true }])) { const P = HP(); P.her = P.her.filter(x => x.id !== b.dataset.id); Store.savePriv(); render(); } };
+// ── AI (Firebase AI Logic, Gemini free tier) ──
+const AI_VER = "12.7.0", AI_MODELS = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.0-flash"];
+let aiModel = null;
+async function getAI() { if (aiModel) return aiModel;
+  if (Store.mode === "demo") throw new Error("demo");
+  if (!window.FIREBASE_CONFIG) throw new Error("noconfig");
+  const base = `https://www.gstatic.com/firebasejs/${AI_VER}/`;
+  const appM = await import(base + "firebase-app.js"), aiM = await import(base + "firebase-ai.js");
+  const app = appM.getApps().find(x => x.name === "ai") || appM.initializeApp(window.FIREBASE_CONFIG, "ai");
+  const ai = aiM.getAI(app, { backend: new aiM.GoogleAIBackend() });
+  aiModel = { gen: async (sys, prompt) => { let last;
+    for (const m of AI_MODELS) { try { const r = await aiM.getGenerativeModel(ai, { model: m, systemInstruction: sys }).generateContent(prompt); return r.response.text(); }
+      catch (e) { last = e; if (!/not found|404|unsupported|deprecated/i.test(e.message || "")) break; } }
+    throw last; } };
+  return aiModel; }
+function herContext() { const P = HP(), o = other(), her = nm(o);
+  const notes = P.her.map(x => `- [${herCat(x.cat)[2]}, ${x.date}] ${x.t}`).join("\n") || "(no notes yet)";
+  const moods = Object.entries(S().moods || {}).filter(([, v]) => v[o]).slice(-60).map(([d, v]) => `${d}: ${v[o]}`).join(", ") || "(none)";
+  const chat = Store.msgs.slice(-40).map(m => `${m.by === o ? her : "Me"}: ${m.t}`).join("\n");
+  const ev = upcoming().slice(0, 5).map(u => `${u.t} in ${u.n} days`).join(", ");
+  return `Partner's name: ${her}. Together since ${(S().profile || {}).start}.\nMY NOTES ABOUT ${her.toUpperCase()}:\n${notes}\nHER MOOD EMOJIS BY DAY: ${moods}\nUPCOMING: ${ev || "(none)"}\nRECENT CHAT:\n${chat || "(none)"}`; }
+const COACH_SYS = () => `You are a warm, practical relationship coach helping a young man in Malaysia understand and care for his girlfriend ${nm(other())}. Use ONLY the notes and data given as facts about her; do not invent facts. Be kind, specific and short (under 180 words), with clear steps. Encourage honest, respectful communication; never suggest manipulation, jealousy tricks or tracking her. If something sounds serious (safety, mental health), gently suggest talking to her directly or a professional. Reply in the language the user writes in (English or Chinese).`;
+function aiErr(e) { const m = (e && e.message) || "";
+  if (m === "demo") return tr("The AI coach works after you sign in (not in the demo).");
+  if (/not.*enabled|PERMISSION_DENIED|api-not-enabled|403/i.test(m)) return tr("AI isn't switched on yet in Firebase.");
+  if (/quota|429|RESOURCE_EXHAUSTED/i.test(m)) return tr("Free AI limit reached for now — try again in a minute.");
+  return tr("AI couldn't answer: ") + m.slice(0, 120); }
+async function coachAsk(q) { const P = HP(); q = q.trim(); if (!q) return; P.coach.push({ r: "u", t: q }); render(); const w = $("#coachWait"); if (w) w.hidden = false; scrollCoach();
+  try { const ai = await getAI(); const hist = P.coach.slice(-10).map(m => `${m.r === "u" ? "Me" : "Coach"}: ${m.t}`).join("\n");
+    const a = await ai.gen(COACH_SYS(), `${herContext()}\n\nCONVERSATION SO FAR:\n${hist}\n\nAnswer my last message.`); P.coach.push({ r: "a", t: a.trim() }); Store.savePriv(); }
+  catch (e) { P.coach.push({ r: "a", t: "⚠️ " + aiErr(e) }); }
+  render(); scrollCoach(); }
+function scrollCoach() { setTimeout(() => { const c = $(".coach"); if (c) c.scrollTop = c.scrollHeight; const b = $(".coach-bar"); if (b) b.scrollIntoView({ block: "end", behavior: "smooth" }); }, 50); }
+actions.coachSend = f => { const q = f.t.value; f.t.value = ""; coachAsk(q); };
+actions.coachAsk = b => coachAsk(b.dataset.q);
+actions.coachClear = async () => { if (await choose("Clear the conversation?", "Your notebook stays.", [{ label: "Clear", value: 1, danger: true }])) { HP().coach = []; Store.savePriv(); render(); } };
+const INS_PROMPTS = { sum: "Write a short, warm summary of who she is and what she loves, based on my notes: sections **Loves**, **Dislikes**, **Habits**, **Little things that matter**. Bullet points, max 160 words.",
+  mood: "Look at her mood emojis by day and my 'Moods & days' notes. Describe patterns (days/times she is happier or stressed, likely triggers) and 3 concrete ways I can support her. If data is too little, say what to record. Max 160 words.",
+  ideas: "Suggest 5 gift ideas and 5 date ideas she would love, each one line with a short reason linked to my notes. Keep them realistic for a student budget in Malaysia. Use headings **Gifts** and **Dates**." };
+actions.insRun = async b => { const k = b.dataset.k; b.disabled = true; b.textContent = tr("Thinking…");
+  try { const ai = await getAI(); const t = await ai.gen(COACH_SYS(), `${herContext()}\n\nTASK: ${INS_PROMPTS[k]}`); HP().insights[k] = { t: t.trim(), d: keyD() }; Store.savePriv(); }
+  catch (e) { toast(aiErr(e)); }
+  render(); };
 })();
