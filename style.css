@@ -618,3 +618,16 @@ a,.link{color:var(--accent)}
 .sr-row small{display:block;color:var(--sub);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sr-row .grow{min-width:0;flex:1}
 .sr mark{background:color-mix(in srgb,var(--accent) 25%,transparent);color:inherit;border-radius:3px}
+
+/* v19 restructure: Us hub, back button, floating + */
+#fab{position:fixed;right:22px;bottom:calc(96px + var(--safe-b));width:60px;height:60px;border-radius:50%;background:var(--accent);color:#fff;font-size:34px;font-weight:300;line-height:1;display:grid;place-items:center;z-index:40;box-shadow:0 8px 24px color-mix(in srgb,var(--accent) 45%,transparent);transition:transform .25s var(--spring)}
+#fab:hover{transform:scale(1.06)}#fab:active{transform:scale(.92)}#fab[hidden]{display:none}
+@media (min-width:900px){#fab{right:40px;bottom:40px}}
+.back-btn{color:var(--accent);font-weight:600;font-size:17px;padding:6px 2px;margin-bottom:4px;background:none}
+.hub{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:22px}
+.hub-row{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 16px;background:none;border-bottom:1px solid var(--line)}
+.hub-row:last-child{border-bottom:0}.hub-row:hover{background:var(--surface2)}
+.hub-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:21px;background:color-mix(in srgb,var(--accent) 12%,transparent);flex:none}
+.hub-row b{display:block;font-weight:600}.hub-row small{display:block;color:var(--sub);font-size:13px}
+.hub-row .grow{flex:1;min-width:0}.chev{color:var(--sub);font-size:22px}
+.hub-head{text-align:center;padding:22px;margin-bottom:22px}.hub-names{font-size:24px;font-weight:600}

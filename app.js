@@ -220,14 +220,17 @@ const nm = i => (S().profile ? (i === 1 ? S().profile.n1 : S().profile.n2) : "")
 let tab = "home";
 const sub = { memories: "timeline", together: "bucket" };
 const views = {};
-const ORDER = ["home", "memories", "chat", "together", "fun", "me"];
+const ORDER = ["home", "memories", "chat", "us"];
+const US_PAGES = ["together", "fun", "me"]; let usPage = null;
 function transition(fn, back) {
   document.documentElement.classList.toggle("back", !!back);
   if (document.startViewTransition) {
     $("#screen").classList.add("vt"); const vt = document.startViewTransition(fn); return vt.finished;
   } fn();
 }
-function go(t) { if (t === tab) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+function go(t) { if (US_PAGES.includes(t)) { const same = tab === "us" && usPage === t; usPage = t; if (tab === "us") { if (!same) transition(() => { window.scrollTo({ top: 0 }); render(true); }); return; } t = "us"; }
+  else if (t === "us" && tab === "us" && usPage) { usPage = null; transition(() => { window.scrollTo({ top: 0 }); render(true); }, true); return; }
+  if (t === tab) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
   const back = ORDER.indexOf(t) < ORDER.indexOf(tab); tab = t;
   $$("#tabbar button").forEach(b => b.classList.toggle("active", b.dataset.tab === t)); placeInd(); haptic();
   transition(() => { window.scrollTo({ top: 0 }); render(true); }, back); }
@@ -267,6 +270,7 @@ function morph(from, to) {
 }
 function render(anim) {
   const el = $("#screen");
+  { const f = $("#fab"); if (f) f.hidden = tab === "chat"; }
   if (S() && !S().profile) { el.innerHTML = `<div class="still"><div class="card empty">Setting up your page…</div></div>`;
     if (!render._setup) { render._setup = 1; Gate.setup().then(() => { render._setup = 0; render(true); }); } return; }
   let inner; try { inner = views[tab](); } catch (e) { showErr("Render " + tab + ": " + e.message); console.error(e); inner = `<div class="card empty">Something went wrong showing this page.<br><small>${esc(e.message)}</small></div>`; }
@@ -289,6 +293,7 @@ function refresh(force) {
   refreshQueued = true; requestAnimationFrame(() => { refreshQueued = false; render(false); });
 }
 $$("#tabbar button").forEach(b => b.addEventListener("click", () => go(b.dataset.tab)));
+$("#fab").addEventListener("click", () => { haptic(); actions.fab(); });
 
 function seg(name, items) {
   const cur = sub[name];
@@ -379,21 +384,11 @@ views.home = () => {
       <div class="wb" style="justify-content:center"><button class="nudge-btn" data-act="nudge" aria-label="Send love">♥</button>
       <div class="cap" style="text-align:center;margin-top:8px">${nud[other()] ? `${esc(nm(other()))} sent ${nud[other()]} ♥ today` : `Tap to send love`}</div></div></div>
 
-    ${rnd ? `<button class="w w-m w-photo" data-act="openPhoto" data-id="${rnd.id}" style="background-image:url(${th(rnd)});min-height:220px"><div class="ov"><div class="wl">${ic("photo")} Memory</div><div class="txt" style="margin-top:4px">${esc(rnd.caption || "Us ♥")}</div><div style="font-size:13px;opacity:.8">${fmtD(rnd.date)}</div></div></button>`
-      : `<button class="w w-m" data-act="addPhotosHome"><div class="wl">${ic("photo")} Memory</div><div class="wb"><div class="txt">Add your first photo together</div><div class="cap">It'll show up here, a different one every hour</div></div></button>`}
-
     <button class="w w-s" data-act="goCal"><div class="wl">${ic("cal")} ${ann ? (ann.e === "💍" ? "Anniversary" : esc(ann.t)) : "Next"}</div>${ann ? ring(annPct, ann.n) : ""}<div class="cap" style="text-align:center">${ann ? (ann.n === 0 ? "Today! 🎉" : "days to go") : ""}</div></button>
 
     <button class="w w-s" data-act="qSheet"><div class="wl">${ic("flame")} Daily question</div>
       <div class="wb"><div class="big">${streak()}<span style="font-size:22px">🔥</span></div><div class="cap">${ans[me()] ? (ans[other()] ? "Both answered — tap to read" : `Waiting for ${esc(nm(other()))}`) : "Answer today's question"}</div></div></button>
 
-    <button class="w w-m" data-act="goCal"><div class="wl">${ic("cal")} Up next</div>
-      <div class="mini-list" style="margin-top:8px">${up.slice(0, 3).map(u => `<div class="row"><div class="dot" style="background:${u.c};width:30px;height:30px;font-size:15px">${u.e}</div><div class="grow"><div class="t" style="font-size:15px">${esc(u.t)}</div></div><div class="badge">${inDays(u.n)}</div></div>`).join("")}</div></button>
-
-    <button class="w w-s w-wide" data-act="goBucket"><div class="wl">${ic("target")} Bucket list</div>${ring(bpct || .001, bk.length ? Math.round(bpct * 100) + "%" : "0")}<div class="cap" style="text-align:center">${bdone}/${bk.length} done</div></button>
-
-    <button class="w w-s w-wide" data-act="goNotes" style="${lastNote ? `background:${NOTE_COLORS[lastNote.c % 6]};color:#2b1d00` : ""}"><div class="wl" style="${lastNote ? "color:rgba(43,29,0,.6)" : ""}">${ic("note")} Love note</div>
-      <div class="wb">${lastNote ? (noteImg(lastNote) ? `<img src="${noteImg(lastNote)}" style="width:100%;border-radius:12px;max-height:110px;object-fit:contain;background:#fff">` : `<div class="txt">${esc(lastNote.t)}</div>`) + `<div class="cap" style="color:rgba(43,29,0,.6)">— ${esc(nm(lastNote.by))}</div>` : `<div class="txt">Leave a note</div>`}</div></button>
   </div>`;
 };
 function onThisDay() { const t = new Date(), md = keyD(t).slice(5), y = t.getFullYear(), out = [];
@@ -738,6 +733,26 @@ actions.editDiary = b => { const d = Store.priv.diary.find(x => x.id === b.datas
 actions.delDiary = async b => { if (await choose("Delete this entry?", "This can't be undone.", [{ label: "Delete entry", value: 1, danger: true }])) { Store.priv.diary = Store.priv.diary.filter(x => x.id !== b.dataset.id); Store.savePriv(); } };
 
 // ═════════════ TOGETHER ═════════════
+
+views.us = () => { if (usPage && views[usPage]) return `<button class="back-btn" data-act="usBack">‹ ${tr("Us")}</button>` + views[usPage]();
+  const row = (act, e, t, s) => `<button class="hub-row" data-act="${act}"><span class="hub-ic">${e}</span><span class="grow"><b>${tr(t)}</b><small>${tr(s)}</small></span><span class="chev">›</span></button>`;
+  const P = S().profile || {};
+  return `<div class="top"><h1 class="large">Us</h1></div>
+  <div class="hub-head card"><div class="hub-names">${esc(nm(1))} &amp; ${esc(nm(2))}</div><small>${tr("together since")} ${P.start ? fmtD(P.start) : ""}</small></div>
+  <div class="section-h">${tr("Together")}</div>
+  <div class="hub">${row("usPlans", "📅", "Plans", "Calendar, date ideas, bucket list, notes")}${row("usFun", "🎲", "Fun", "Questions, quizzes and games")}</div>
+  <div class="section-h">${tr("Just for me")}</div>
+  <div class="hub">${row("usMe", "🎁", "Me", "My wishlist, gift ideas, diary")}</div>
+  <div class="section-h">${tr("More")}</div>
+  <div class="hub">${row("search", "🔍", "Search", "Find any memory")}${row("settings", "⚙️", "Settings", "Names, dates, theme, passcode, language")}</div>`; };
+actions.usBack = () => go("us");
+actions.usPlans = () => go("together"); actions.usFun = () => go("fun"); actions.usMe = () => go("me");
+// one big + button
+actions.fab = () => choose("Add something", "", [{ label: "📖 New chapter", value: "ch" }, { label: "🖼 Photos or videos", value: "ph" }, { label: "📅 Plan a date", value: "dt" }, { label: "💌 Leave a note", value: "nt" }, { label: "✨ Bucket list idea", value: "bk" }]).then(v => {
+  if (v === "ch") actions.addMoment();
+  else if (v === "ph") { sub.memories = "gallery"; if (tab === "memories") swapBelowSeg(); else go("memories"); setTimeout(() => { const i = $("#photoIn"); if (i) i.click(); }, 500); }
+  else if (v === "dt") actions.addEvent();
+  else if (v === "nt" || v === "bk") { sub.together = v === "nt" ? "notes" : "bucket"; usPage = null; go("together"); if (tab === "us") render(true); setTimeout(() => { const f = $(".inline-add .field, #screen textarea.field"); if (f) f.focus(); }, 500); } });
 views.together = () => `
   <div class="top"><h1 class="large">Together</h1></div>
   ${seg("together", [["bucket", "Bucket"], ["dates", "Dates"], ["calendar", "Calendar"], ["notes", "Notes"]])}
