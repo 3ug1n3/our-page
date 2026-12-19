@@ -664,3 +664,27 @@ a,.link{color:var(--accent)}
 .install img{width:52px;height:52px;border-radius:14px;flex:none}.install b{display:block}.install small{color:var(--sub);font-size:13px}.install .grow{flex:1;min-width:0}
 .inst-steps{display:flex;flex-direction:column;gap:12px;margin-bottom:18px}
 .inst-row{display:flex;align-items:center;gap:14px}.inst-row span{width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;display:grid;place-items:center;flex:none}.inst-row p{margin:0}
+/* v23 multi-photo chapters */
+button.ch-drop{width:100%;color:inherit;font:inherit;padding:0}
+.pic-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.pic{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:var(--surface2)}
+.pic.cover{grid-column:span 2;grid-row:span 2}
+.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.pic-x,.pic-star{position:absolute;top:6px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:12px;display:grid;place-items:center;backdrop-filter:blur(6px)}
+.pic-x{right:6px}.pic-star{left:6px;font-size:13px}
+.pic-tag{position:absolute;left:8px;bottom:8px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:10px}
+.pic.add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:2px dashed color-mix(in srgb,var(--accent) 45%,transparent);color:var(--accent)}
+.pic.add span{font-size:26px;line-height:1}.pic.add small{font-size:12px;font-weight:600}
+.ch-photo{position:relative}
+.ch-count{position:absolute;right:10px;bottom:10px;display:flex;align-items:center;gap:4px;background:rgba(0,0,0,.5);color:#fff;font-size:12px;font-weight:600;padding:4px 9px;border-radius:12px;backdrop-filter:blur(8px)}
+.ch-count svg{width:14px;height:14px}
+.ch-more{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px 8px 0}
+.ch-more button{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;padding:0}
+.ch-more img{width:100%;height:100%;object-fit:cover;display:block}
+.ch-more span{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.5);color:#fff;font-weight:700;font-size:18px}
+/* nicer scrollbar inside pop-ups */
+.sheet *{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--sub) 50%,transparent) transparent}
+.sheet ::-webkit-scrollbar{width:8px}.sheet ::-webkit-scrollbar-track{background:transparent}
+.sheet ::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--sub) 45%,transparent);border-radius:8px}
+.pic-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ch-more{grid-template-columns:repeat(auto-fill,76px);gap:8px;padding:10px 16px 0}

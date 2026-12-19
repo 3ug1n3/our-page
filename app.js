@@ -186,6 +186,7 @@ function videoPoster(file) { return new Promise(res => { const v = document.crea
 function shrink(src, max, q) { return new Promise((res, rej) => { const img = new Image(); img.onload = () => { const s = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement("canvas"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); res(c.toDataURL("image/jpeg", q)); }; img.onerror = rej; img.src = src; }); }
 async function updatePhoto(p, fields) { Object.assign(p, fields); if (Store.mode === "demo") { refresh(true); return; } if (Store.mode === "local") { ls.set("us_photos", Store.photos); refresh(true); } else await Store.pcol.doc(p.id).update(fields); }
 const th = p => p.thumb || p.data;
+const chPhotos = c => (c.photos && c.photos.length ? c.photos : (c.photo ? [c.photo] : [])).filter(id => Store.photo(id));
 // full-size photo: inline (old/local/demo) or loaded once from pfull and cached; shows the thumb meanwhile
 const FULL = {}, FULL_WAIT = {};
 function big(p) { if (!p) return ""; if (p.data) return p.data; if (FULL[p.id]) return FULL[p.id]; loadFull(p); return p.thumb || ""; }
@@ -513,7 +514,8 @@ function timelineV() {
   return `<div class="story">${items.map(it => { const ph = it.photo && Store.photo(it.photo), y = it.date.slice(0, 4), d = parseD(it.date);
     const yr = y !== lastY ? `<div class="story-year">${y}</div>` : ""; lastY = y;
     return yr + `<article class="chapter${ph ? " with-photo" : ""}${it.fixed ? " first" : ""}" data-chid="${it.id}">
-      ${ph ? `<div class="ch-photo" data-act="openPhoto" data-id="${ph.id}"><img src="${big(ph)}" loading="lazy" decoding="async" alt=""></div>` : ""}
+      ${ph ? `<div class="ch-photo" data-act="openPhoto" data-id="${ph.id}"><img src="${big(ph)}" loading="lazy" decoding="async" alt="">${chPhotos(it).length > 1 ? `<span class="ch-count">${ic("photo")} ${chPhotos(it).length}</span>` : ""}</div>` : ""}
+      ${chPhotos(it).length > 1 ? `<div class="ch-more">${chPhotos(it).slice(1, 5).map((id, i, arr) => { const q = Store.photo(id), more = chPhotos(it).length - 5; return `<button data-act="openPhoto" data-id="${id}"><img src="${th(q)}" loading="lazy" alt="">${i === arr.length - 1 && more > 0 ? `<span>+${more}</span>` : ""}</button>`; }).join("")}</div>` : ""}
       <div class="ch-body"><div class="ch-date">${d ? d.toLocaleDateString(LOC(), { day: "numeric", month: "long" }) : ""}</div>
       <h3>${esc(it.title)}${it.fixed ? " ♥" : ""}</h3>${it.loc ? `<button class="loc-tag" data-act="showOnMap" data-id="${it.id}">📍 ${esc(it.loc.name || tr("On the map"))}</button>` : ""}${it.text ? `<p>${esc(it.text)}</p>` : ""}
       ${it.fixed ? "" : !mine(it) ? `<div class="ch-by">Added by ${esc(nm(it.by))}</div>` : `<div class="ch-actions"><button class="ch-del" data-act="editMoment" data-id="${it.id}">Edit</button><button class="ch-del" data-act="delMoment" data-id="${it.id}">Delete</button></div>`}</div></article>`; }).join("")}
@@ -604,12 +606,12 @@ actions.openPhoto = b => {
   $("[data-c]", lb).onclick = close;
   if (!own) { $("[data-c]", lb).onclick = () => shut(); return; }
   $("[data-d]", lb).onclick = async () => {
-    const chs = S().timeline.filter(x => x.photo === p.id); lb.remove();
+    const chs = S().timeline.filter(x => chPhotos(x).includes(p.id)); lb.remove();
     const v = chs.length ? await choose("Delete this photo?", `This photo is used in your story ("${chs.map(c => c.title).join('", "')}"). What should happen to the chapter?`,
         [{ label: "Delete photo and chapter", value: "both", danger: true }, { label: "Delete photo, keep chapter", value: "photo" }])
       : await choose("Delete this photo?", "This can't be undone.", [{ label: "Delete photo", value: "photo", danger: true }]);
     if (!v) return;
-    Store.update(s => s.timeline = v === "both" ? s.timeline.filter(x => x.photo !== p.id) : s.timeline.map(x => x.photo === p.id ? Object.assign(x, { photo: null }) : x));
+    Store.update(s => s.timeline = v === "both" ? s.timeline.filter(x => !chPhotos(x).includes(p.id)) : s.timeline.map(x => { if (!chPhotos(x).includes(p.id)) return x; const ps = chPhotos(x).filter(i => i !== p.id); return Object.assign(x, { photos: ps, photo: ps[0] || null }); }));
     await Store.delPhoto(p.id); toast(v === "both" ? "Photo and chapter deleted" : "Photo deleted");
   };
 };
@@ -638,10 +640,11 @@ async function placeName(lat, lng) { try { const r = await fetch(`https://nomina
 async function placeSearch(q) { try { return (await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=${lang() === "zh" ? "zh" : "en"}&q=${encodeURIComponent(q)}`).then(r => r.json()))
   .map(x => ({ lat: +x.lat, lng: +x.lon, name: (x.name || x.display_name.split(",")[0]), full: x.display_name })); } catch (e) { return null; } }
 
-function chapterSheet(m, preset = {}) { const ed = !!(m && m.id); let loc = (m && m.loc) || preset.loc || null, photoFile = null;
+function chapterSheet(m, preset = {}) { const ed = !!(m && m.id); let loc = (m && m.loc) || preset.loc || null, exifDone = false;
+  let pics = (m ? chPhotos(m) : []).map(id => ({ id, src: th(Store.photo(id)) }));
   sheet(ed ? "Edit chapter" : "New chapter", `<form id="chf">
-    <label class="ch-drop"><span class="ch-prev" id="chPrev">${m && m.photo && Store.photo(m.photo) ? `<img src="${th(Store.photo(m.photo))}">` : `<span class="ch-ic">${ic("photo")}</span><b>${tr("Add a photo")}</b><small>${tr("Date and place fill in automatically")}</small>`}</span>
-      <input type="file" name="photo" accept="image/*" hidden></label>
+    <div id="chPics"></div>
+    <input type="file" name="photo" accept="image/*" multiple hidden>
     <p class="hint" id="chAuto" style="display:none"></p>
     <label class="lbl">Title</label><input class="field" name="title" value="${esc((m && m.title) || "")}" placeholder="Our first trip to Penang" required>
     <label class="lbl">Date</label><input class="field" type="date" name="date" value="${esc((m && m.date) || preset.date || keyD())}" required>
@@ -657,9 +660,17 @@ function chapterSheet(m, preset = {}) { const ed = !!(m && m.id); let loc = (m &
     drawLoc();
     if (loc && !loc.name) placeName(loc.lat, loc.lng).then(n => { if (loc && !loc.name) { loc.name = n; drawLoc(); } });
     const say = t => { auto.style.display = ""; auto.textContent = t; };
-    f.photo.onchange = async () => { photoFile = f.photo.files[0]; if (!photoFile) return;
-      $("#chPrev", sh).innerHTML = `<img src="${URL.createObjectURL(photoFile)}">`;
-      const ex = await readExif(photoFile), bits = [];
+    const drawPics = () => { const box = $("#chPics", sh);
+      box.innerHTML = !pics.length ? `<button type="button" class="ch-drop" data-add><span class="ch-prev"><span class="ch-ic">${ic("photo")}</span><b>${tr("Add photos")}</b><small>${tr("Pick one or many — date and place fill in automatically")}</small></span></button>`
+        : `<div class="pic-grid">${pics.map((p, i) => `<div class="pic${i === 0 ? " cover" : ""}"><img src="${p.src}" alt="">${i === 0 ? `<span class="pic-tag">${tr("Cover")}</span>` : `<button type="button" class="pic-star" data-cover="${i}" title="${tr("Make cover")}">★</button>`}<button type="button" class="pic-x" data-x="${i}" aria-label="Remove">✕</button></div>`).join("")}<button type="button" class="pic add" data-add><span>＋</span><small>${tr("Add more")}</small></button></div>
+          <p class="hint">${pics.length} ${tr(pics.length > 1 ? "photos" : "photo")} · ${tr("tap ★ to choose the cover")}</p>`;
+      $$("[data-add]", box).forEach(b => b.onclick = () => f.photo.click());
+      $$("[data-x]", box).forEach(b => b.onclick = () => { const p = pics.splice(+b.dataset.x, 1)[0]; if (p && p.file) URL.revokeObjectURL(p.src); drawPics(); });
+      $$("[data-cover]", box).forEach(b => b.onclick = () => { const i = +b.dataset.cover; pics.unshift(pics.splice(i, 1)[0]); drawPics(); }); };
+    drawPics();
+    f.photo.onchange = async () => { const files = [...f.photo.files]; f.photo.value = ""; if (!files.length) return;
+      files.forEach(file => pics.push({ file, src: URL.createObjectURL(file) })); drawPics();
+      if (exifDone) return; let ex = {}; for (const file of files) { ex = await readExif(file); if (ex.date || ex.gps) break; } exifDone = true; const bits = [];
       if (ex.date) { f.date.value = ex.date; bits.push(tr("date")); }
       if (ex.gps) { loc = { lat: ex.gps.lat, lng: ex.gps.lng, name: "" }; drawLoc(); bits.push(tr("place")); placeName(ex.gps.lat, ex.gps.lng).then(n => { if (loc) { loc.name = n; drawLoc(); } }); }
       say(bits.length ? "✨ " + tr("Filled in from your photo:") + " " + bits.join(" + ") : tr("This photo has no date/location saved — add them below.")); };
@@ -669,9 +680,10 @@ function chapterSheet(m, preset = {}) { const ed = !!(m && m.id); let loc = (m &
       $$("[data-r]", sh).forEach(b => b.onclick = () => { loc = r[+b.dataset.r]; delete loc.full; f.q.value = ""; $("#chRes", sh).innerHTML = ""; drawLoc(); }); };
     $("#chFind", sh).onclick = find; f.q.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); find(); } };
     f.onsubmit = async e => { e.preventDefault(); const btn = $("#chSave", f); btn.disabled = true; btn.style.opacity = .6;
-      let pid = m ? m.photo : null;
-      if (photoFile) pid = await Store.addPhoto(await compressImage(photoFile), f.title.value.trim(), f.date.value);
-      const v = { date: f.date.value, title: f.title.value.trim(), text: f.text.value.trim(), photo: pid, loc: loc ? { lat: loc.lat, lng: loc.lng, name: loc.name || "" } : null };
+      const ids = [], nNew = pics.filter(p => p.file).length; let k = 0;
+      for (const p of pics) { if (p.id) { ids.push(p.id); continue; } k++; btn.textContent = `${tr("Saving photos")} ${k}/${nNew}…`;
+        const id = await Store.addPhoto(await compressImage(p.file), f.title.value.trim(), f.date.value); if (id) ids.push(id); }
+      const v = { date: f.date.value, title: f.title.value.trim(), text: f.text.value.trim(), photo: ids[0] || null, photos: ids, loc: loc ? { lat: loc.lat, lng: loc.lng, name: loc.name || "" } : null };
       Store.update(s => { if (ed) Object.assign(s.timeline.find(y => y.id === m.id), v); else s.timeline.push(Object.assign({ id: uid(), by: me() }, v)); });
       close(); toast(ed ? "Saved" : "Chapter saved ♥"); if (MAP) { MAP._fitted = false; drawPins(); } };
   }); }
@@ -688,13 +700,13 @@ function choose(title, msg, opts) { return new Promise(res => {
 }); }
 actions.delMoment = async b => {
   const m = S().timeline.find(x => x.id === b.dataset.id); if (!m) return;
-  const ph = m.photo && Store.photo(m.photo);
-  const v = ph ? await choose("Delete this chapter?", "This chapter has a photo. Do you also want to remove the photo from Photos?",
+  const ph = chPhotos(m).length;
+  const v = ph ? await choose("Delete this chapter?", ph > 1 ? "This chapter has photos. Do you also want to remove them from Photos?" : "This chapter has a photo. Do you also want to remove the photo from Photos?",
       [{ label: "Delete chapter and photo", value: "both", danger: true }, { label: "Delete chapter, keep photo", value: "chapter" }])
     : await choose("Delete this chapter?", "This can't be undone.", [{ label: "Delete chapter", value: "chapter", danger: true }]);
   if (!v) return;
   Store.update(s => s.timeline = s.timeline.filter(x => x.id !== m.id));
-  if (v === "both") { const used = S().timeline.some(x => x.photo === m.photo); if (!used) await Store.delPhoto(m.photo); }
+  if (v === "both") for (const id of chPhotos(m)) { if (!S().timeline.some(x => chPhotos(x).includes(id))) await Store.delPhoto(id); }
   toast(v === "both" ? "Chapter and photo deleted" : "Chapter deleted");
 };
 
