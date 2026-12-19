@@ -659,3 +659,8 @@ a,.link{color:var(--accent)}
 .ins{margin-bottom:14px}.ins-h{display:flex;align-items:center;gap:12px}.ins-h b{display:block}.ins-h small{color:var(--sub);font-size:13px}
 .ins-ic{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-size:22px;background:color-mix(in srgb,var(--accent) 12%,transparent);flex:none}
 .ins-b{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);line-height:1.55;font-size:15px}.mdh{display:block;margin-top:6px}
+/* v21 install */
+.install{display:flex;align-items:center;gap:14px;margin-bottom:22px;padding:14px 16px!important}
+.install img{width:52px;height:52px;border-radius:14px;flex:none}.install b{display:block}.install small{color:var(--sub);font-size:13px}.install .grow{flex:1;min-width:0}
+.inst-steps{display:flex;flex-direction:column;gap:12px;margin-bottom:18px}
+.inst-row{display:flex;align-items:center;gap:14px}.inst-row span{width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;display:grid;place-items:center;flex:none}.inst-row p{margin:0}

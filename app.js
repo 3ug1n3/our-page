@@ -126,7 +126,7 @@ const Store = {
       }, e => { showErr("Sync error: " + e.code + (e.code === "permission-denied" ? " — database rules blocked this account" : "")); resolve(); });
     });
     base.onSnapshot(s => { this.members = (s.data() || {}).members || []; refresh(); }, () => {});
-    this.pcol.orderBy("ts", "desc").onSnapshot(s => { this.photos = s.docs.map(d => d.data()); refresh(); });
+    this.pcol.orderBy("ts", "desc").onSnapshot(s => { this.photos = s.docs.map(d => d.data()); refresh(); if (!this._mig) { this._mig = 1; setTimeout(() => migratePhotos(), 4000); } });
   },
   update(fn) {
     const before = {}; for (const k in this.state) before[k] = JSON.stringify(this.state[k]);
@@ -140,6 +140,7 @@ const Store = {
   async addPhoto(dataUrl, caption = "", date = keyD(), kind = "", album = "") {
     const p = { id: uid(), data: dataUrl, caption, date, ts: Date.now(), kind, album, by: me() };
     if (!kind) try { p.thumb = await shrink(dataUrl, 360, .7); } catch (e) {}
+    if (this.mode === "cloud" && !kind && p.thumb) { await this.base.collection("pfull").doc(p.id).set({ d: dataUrl }); FULL[p.id] = dataUrl; delete p.data; p.split = 1; }
     if (this.mode === "demo") { this.photos.unshift(p); refresh(); }
     else if (this.mode === "local") { this.photos.unshift(p); if (!ls.set("us_photos", this.photos)) { this.photos.shift(); toast("Phone storage full — turn on sync for more photos"); return null; } refresh(); }
     else await this.pcol.doc(p.id).set(p);
@@ -148,7 +149,7 @@ const Store = {
   async delPhoto(id) {
     const vp = this.photo(id); if (vp && vp.type === "video" && this.mode === "cloud") { for (let i = 0; i < (vp.chunks || 0); i++) this.base.collection("vchunks").doc(id + "_" + i).delete().catch(() => {}); }
     if (this.mode !== "cloud") { this.photos = this.photos.filter(p => p.id !== id); if (this.mode === "local") ls.set("us_photos", this.photos); refresh(); }
-    else await this.pcol.doc(id).delete();
+    else { await this.pcol.doc(id).delete(); this.base.collection("pfull").doc(id).delete().catch(() => {}); }
   },
   photo(id) { return this.photos.find(p => p.id === id); },
   msgs: [], priv: { gifts: [], diary: [] },
@@ -183,6 +184,15 @@ function videoPoster(file) { return new Promise(res => { const v = document.crea
 function shrink(src, max, q) { return new Promise((res, rej) => { const img = new Image(); img.onload = () => { const s = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement("canvas"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); res(c.toDataURL("image/jpeg", q)); }; img.onerror = rej; img.src = src; }); }
 async function updatePhoto(p, fields) { Object.assign(p, fields); if (Store.mode === "demo") { refresh(true); return; } if (Store.mode === "local") { ls.set("us_photos", Store.photos); refresh(true); } else await Store.pcol.doc(p.id).update(fields); }
 const th = p => p.thumb || p.data;
+// full-size photo: inline (old/local/demo) or loaded once from pfull and cached; shows the thumb meanwhile
+const FULL = {}, FULL_WAIT = {};
+function big(p) { if (!p) return ""; if (p.data) return p.data; if (FULL[p.id]) return FULL[p.id]; loadFull(p); return p.thumb || ""; }
+function loadFull(p) { if (FULL_WAIT[p.id] || Store.mode !== "cloud") return FULL_WAIT[p.id];
+  return FULL_WAIT[p.id] = Store.base.collection("pfull").doc(p.id).get().then(d => { const v = d.exists && d.data().d; if (v) { FULL[p.id] = v; refresh(); } return v || p.thumb; }).catch(() => p.thumb); }
+// one-off: move big inline photos into pfull so the album loads fast (a few per visit)
+async function migratePhotos() { if (Store.mode !== "cloud") return; let n = 0;
+  for (const p of Store.photos) { if (n >= 8) break; if (p.kind || p.split || !p.data || !p.thumb || p.type === "video" || p.data.length < 150000) continue;
+    try { await Store.base.collection("pfull").doc(p.id).set({ d: p.data }); FULL[p.id] = p.data; await Store.pcol.doc(p.id).update({ data: firebase.firestore.FieldValue.delete(), split: 1 }); n++; } catch (e) { break; } } }
 function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
 
 function demoPhoto(c1, c2, emoji) { const c = document.createElement("canvas"); c.width = 900; c.height = 600; const x = c.getContext("2d");
@@ -366,7 +376,7 @@ views.home = () => {
     <div style="font-size:38px;font-weight:800;letter-spacing:10px;margin:8px 0" class="grad">${esc(Store.code)}</div>
     <button class="btn small" data-act="copyCode">Copy code</button></div>` : ""}
   ${(() => { const s = up.filter(u => u.n <= 1); return s.length ? `<div class="banner">${s.map(u => `<span>${u.e} <b>${esc(u.t)}</b> · ${inDays(u.n)}</span>`).join("")}</div>` : ""; })()}
-  ${(() => { const cv = (p.cover && Store.photo(p.cover)) || alb[0]; return `<section class="phero${cv ? " has" : ""}" style="${cv ? `--img:url(${cv.data})` : ""}">
+  ${(() => { const cv = (p.cover && Store.photo(p.cover)) || alb[0]; return `<section class="phero${cv ? " has" : ""}" style="${cv ? `--img:url(${big(cv)})` : ""}">
     <div class="phero-in">
       <div class="couple"><div class="avs">${av(1)}${av(2)}</div><div class="names">${esc(nm(1))} &amp; ${esc(nm(2))}</div></div>
       <div class="n">${d.toLocaleString()}</div><div class="l">days together · since ${fmtD(p.start)}</div>
@@ -501,7 +511,7 @@ function timelineV() {
   return `<div class="story">${items.map(it => { const ph = it.photo && Store.photo(it.photo), y = it.date.slice(0, 4), d = parseD(it.date);
     const yr = y !== lastY ? `<div class="story-year">${y}</div>` : ""; lastY = y;
     return yr + `<article class="chapter${ph ? " with-photo" : ""}${it.fixed ? " first" : ""}" data-chid="${it.id}">
-      ${ph ? `<div class="ch-photo" data-act="openPhoto" data-id="${ph.id}"><img src="${ph.data}" loading="lazy" decoding="async" alt=""></div>` : ""}
+      ${ph ? `<div class="ch-photo" data-act="openPhoto" data-id="${ph.id}"><img src="${big(ph)}" loading="lazy" decoding="async" alt=""></div>` : ""}
       <div class="ch-body"><div class="ch-date">${d ? d.toLocaleDateString(LOC(), { day: "numeric", month: "long" }) : ""}</div>
       <h3>${esc(it.title)}${it.fixed ? " ♥" : ""}</h3>${it.loc ? `<button class="loc-tag" data-act="showOnMap" data-id="${it.id}">📍 ${esc(it.loc.name || tr("On the map"))}</button>` : ""}${it.text ? `<p>${esc(it.text)}</p>` : ""}
       ${it.fixed ? "" : !mine(it) ? `<div class="ch-by">Added by ${esc(nm(it.by))}</div>` : `<div class="ch-actions"><button class="ch-del" data-act="editMoment" data-id="${it.id}">Edit</button><button class="ch-del" data-act="delMoment" data-id="${it.id}">Delete</button></div>`}</div></article>`; }).join("")}
@@ -576,7 +586,7 @@ actions.openPhoto = b => {
   const p = Store.photo(b.dataset.id); if (!p) return;
   const lb = document.createElement("div"); lb.className = "lightbox";
   const own = mine(p);
-  lb.innerHTML = `<div class="bar"><button data-c>Done</button>${own ? `<button data-d>Delete</button>` : `<span style="color:rgba(255,255,255,.6);font-size:13px;align-self:center">Added by ${esc(nm(p.by))}</span>`}</div>${p.type === "video" ? `<video controls playsinline autoplay poster="${p.data}" style="max-width:94%;max-height:70vh;border-radius:20px;background:#000"></video><img src="${p.data}" style="display:none">` : `<img src="${p.data}">`}<div class="cap"><input class="field" ${own ? "" : "disabled"} style="background:rgba(255,255,255,.12);color:#fff;text-align:center" placeholder="Add a caption" value="${esc(p.caption)}">
+  lb.innerHTML = `<div class="bar"><button data-c>Done</button>${own ? `<button data-d>Delete</button>` : `<span style="color:rgba(255,255,255,.6);font-size:13px;align-self:center">Added by ${esc(nm(p.by))}</span>`}</div>${p.type === "video" ? `<video controls playsinline autoplay poster="${big(p)}" style="max-width:94%;max-height:70vh;border-radius:20px;background:#000"></video><img src="${big(p)}" style="display:none">` : `<img src="${big(p)}">`}<div class="cap"><input class="field" ${own ? "" : "disabled"} style="background:rgba(255,255,255,.12);color:#fff;text-align:center" placeholder="Add a caption" value="${esc(p.caption)}">
   ${p.kind ? "" : `<input class="field" list="albList" style="background:rgba(255,255,255,.12);color:#fff;text-align:center" placeholder="Album name" value="${esc(p.album || "")}"><datalist id="albList">${[...new Set(Store.album.map(x => x.album).filter(Boolean))].map(x => `<option value="${esc(x)}">`).join("")}</datalist>`}<div style="opacity:.6;font-size:13px">${fmtD(p.date)}</div></div>`;
   document.body.appendChild(lb);
   if (p.type === "video") { const v = $("video", lb); lb.classList.add("on"); Store.videoSrc(p).then(s => { if (s) v.src = s; else toast("Couldn't load video"); }).catch(() => toast("Couldn't load video")); }
@@ -584,6 +594,7 @@ actions.openPhoto = b => {
   const flip = () => { const r = img.getBoundingClientRect(); if (!r.width) return null; return `translate(${src.left + src.width / 2 - (r.left + r.width / 2)}px,${src.top + src.height / 2 - (r.top + r.height / 2)}px) scale(${Math.max(src.width / r.width, src.height / r.height)})`; };
   img.style.transition = "none"; img.onload = () => { img.style.transform = flip() || ""; img.getBoundingClientRect(); img.style.transition = ""; lb.classList.add("on"); img.style.transform = ""; };
   if (img.complete) img.onload();
+  if (!p.data && !FULL[p.id] && p.type !== "video") Promise.resolve(loadFull(p)).then(s => { if (s && img.isConnected) img.src = s; });
   const shut = () => { lb.classList.remove("on"); img.style.transform = flip() || "scale(.8)"; img.style.opacity = "0"; img.style.transition = "transform .45s var(--ease),opacity .45s"; setTimeout(() => lb.remove(), 420); };
   const close = async () => { const ins = $$("input", lb), c = ins[0].value.trim(), al = ins[1] ? ins[1].value.trim() : (p.album || "");
     shut(); if (c !== (p.caption || "") || al !== (p.album || "")) await updatePhoto(p, { caption: c, album: al }); };
@@ -743,6 +754,7 @@ views.us = () => { if (usPage && views[usPage]) return `<button class="back-btn"
   <div class="hub">${row("usFun", "🎲", "Fun", "Questions, quizzes and games")}</div>
   <div class="section-h">${tr("Just for me")}</div>
   <div class="hub">${row("usMe", "🎁", "Me", "My wishlist, gift ideas, diary")}</div>
+  ${installCard()}
   <div class="section-h">${tr("More")}</div>
   <div class="hub">${row("search", "🔍", "Search", "Find any memory")}${row("settings", "⚙️", "Settings", "Names, dates, theme, passcode, language")}</div>`; };
 actions.usBack = () => go("us");
@@ -830,7 +842,7 @@ actions.doodle = () => sheet("Doodle", `<canvas class="doodle" id="cv" width="70
 });
 actions.editNote = b => { const n = S().notes.find(x => x.id === b.dataset.id); if (!n || n.by !== me()) return; editText("Edit note", n.t, v => Store.update(s => { s.notes.find(x => x.id === n.id).t = v; }), true); };
 actions.delNote = b => { const n = S().notes.find(x => x.id === b.dataset.id); if (n && n.pid) Store.delPhoto(n.pid); Store.update(s => s.notes = s.notes.filter(x => x.id !== b.dataset.id)); };
-function noteImg(n) { if (n.img) return n.img; const p = n.pid && Store.photo(n.pid); return p ? p.data : ""; }
+function noteImg(n) { if (n.img) return n.img; const p = n.pid && Store.photo(n.pid); return p ? big(p) : ""; }
 
 // ═════════════ FUN ═════════════
 views.fun = () => {
@@ -1111,12 +1123,13 @@ function loading(on, text) { if (on) Gate.show(`<div class="setup" style="align-
   Store.ready = true;
   if (Store.mode === "demo") { ls.set("us_me", 1); Gate.hide(); render(true); requestAnimationFrame(placeInd);
     const b = document.createElement("div"); b.className = "demo-bar"; document.body.classList.add("is-demo"); b.innerHTML = `<span>👀 ${tr("Demo mode — nothing is saved")}</span><button id="demoExit">${tr("Exit demo")}</button>`; document.body.appendChild(b);
-    $("#demoExit").onclick = () => { sessionStorage.removeItem("us_demo"); location.reload(); }; return; }
+    $("#demoExit").onclick = () => { sessionStorage.removeItem("us_demo"); location.reload(); }; shortcutGo(); return; }
   if (!S().profile) { await Gate.setup(); ls.set("us_me_set", 1); }
   else if (!ls.get("us_me_set")) await Gate.pickMe();
   if (!ls.get("us_pin")) await new Promise(r => Gate.newPin(r));
   else await new Promise(r => Gate.lock(r));
   render(true); requestAnimationFrame(placeInd); partnerAlerts(); setTimeout(checkReminders, 3000);
+  shortcutGo();
   if ("serviceWorker" in navigator && location.protocol === "https:") { navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r => r.update()).catch(() => {});
     let reloaded = false; navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded && !document.querySelector(".sheet.show") && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) { reloaded = true; location.reload(); } }); }
 })();
@@ -1224,4 +1237,18 @@ actions.insRun = async b => { const k = b.dataset.k; b.disabled = true; b.textCo
   try { const ai = await getAI(); const t = await ai.gen(COACH_SYS(), `${herContext()}\n\nTASK: ${INS_PROMPTS[k]}`); HP().insights[k] = { t: t.trim(), d: keyD() }; Store.savePriv(); }
   catch (e) { toast(aiErr(e)); }
   render(); };
+
+// ═════════════ INSTALL AS AN APP ═════════════
+let installEvt = null; addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; if (tab === "us") refresh(true); });
+addEventListener("appinstalled", () => { installEvt = null; toast(tr("Installed ♥")); });
+const isApp = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+function installCard() { if (isApp()) return "";
+  return `<div class="card install"><img src="icon-192.png" alt=""><div class="grow"><b>${tr("Put Us on your home screen")}</b><small>${tr("Opens full screen like a real app")}</small></div><button class="btn small" data-act="install">${tr("Install")}</button></div>`; }
+actions.install = async () => { if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice; if (r.outcome === "accepted") installEvt = null; return; }
+  const ios = isIOS();
+  sheet(tr("Add to home screen"), `<div class="inst-steps">${(ios ? [["1", "Open this page in Safari"], ["2", "Tap the Share button ⬆︎ at the bottom"], ["3", "Scroll and tap \"Add to Home Screen\""], ["4", "Tap Add — the ♥ icon appears on your phone"]]
+    : [["1", "Open this page in Chrome"], ["2", "Tap the ⋮ menu (top right)"], ["3", "Tap \"Add to home screen\" or \"Install app\""], ["4", "Tap Install — the ♥ icon appears on your phone"]])
+    .map(([n, t]) => `<div class="inst-row"><span>${n}</span><p>${tr(t)}</p></div>`).join("")}</div><button class="btn" data-x>${tr("Got it")}</button>`, (sh, close) => { $("[data-x]", sh).onclick = close; }); };
+function shortcutGo() { const g = new URLSearchParams(location.search).get("go"); if (g === "chat") go("chat"); else if (g === "add") setTimeout(() => actions.fab(), 400); if (g) history.replaceState(null, "", location.pathname); }
 })();
