@@ -81,6 +81,8 @@ const Store = {
     this.auth = firebase.auth(); this.fs = firebase.firestore();
     this.state = DEFAULT();
     await new Promise(r => { const t = setTimeout(r, 8000); const un = this.auth.onAuthStateChanged(u => { clearTimeout(t); this.user = u; un(); r(); }); });
+    // if another tab signs in/out with a different account, reload instead of showing a permission error
+    let first = true; this.auth.onAuthStateChanged(u => { if (first) { first = false; return; } const was = this.user && this.user.uid, now = u && u.uid; if (Store.ready && was && was !== now) location.reload(); });
   },
   async myLink() { this.user = this.user || this.auth.currentUser; const u = await this.fs.collection("users").doc(this.user.uid).get(); return u.exists ? u.data() : null; },
   async createCouple() { this.user = this.user || this.auth.currentUser;
