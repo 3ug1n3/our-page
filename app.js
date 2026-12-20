@@ -816,8 +816,7 @@ views.us = () => { if (usPage && views[usPage]) return `<button class="back-btn"
   return `<div class="top"><h1 class="large">Us</h1></div>
   <div class="hub-head card"><div class="hub-names">${esc(nm(1))} &amp; ${esc(nm(2))}</div><small>${tr("together since")} ${P.start ? fmtD(P.start) : ""}</small></div>
   ${installCard()}
-  <div class="section-h">${tr("Settings")}</div>
-  <div class="sbars">${settingsHTML()}</div>`; };
+  ${settingsHTML()}`; };
 actions.usBack = () => go("us");
 actions.usPlans = () => go("together"); actions.usFun = () => go("fun"); actions.usMe = () => go("me");
 // one big + button
@@ -991,7 +990,27 @@ actions.moodHistory = () => {
 
 // ═════════════ SETTINGS ═════════════
 const SOPEN = new Set();
-const settingsHTML = () => { const p = S().profile; return `<details class="sbar" data-k="prof"${SOPEN.has("prof") ? " open" : ""}><summary><span class="hub-ic">👤</span><span class="grow"><b>${tr("Profile")}</b><small>${tr("Names, dates, photos")}</small></span><span class="chev">›</span></summary><div class="sbody">
+const settingsHTML = () => { const p = S().profile; return `${Store.mode === "cloud" ? `<div class="section-h">${tr("Partner")}</div><div class="us-sec">
+  <div class="list pair-box">
+    <div class="row plain"><div class="grow"><div class="t">${(Store.members || []).length > 1 ? "💞 " + tr("Paired with") + " " + esc(nm(other())) : "⏳ " + tr("Waiting for your partner")}</div>
+      <div class="s">${(Store.members || []).length > 1 ? tr("You both see and edit the same page") : tr("Send them this code — they tap “Join with code”")}</div></div>
+      <button class="badge pair-code" data-act="copyCode" title="Copy">${esc(Store.code || "")}</button></div>
+    <button class="row plain" id="unpair" style="width:100%;text-align:left;color:#ff3b30"><div class="grow t">${(Store.members || []).length > 1 ? tr("Unpair") : tr("Leave this page")}</div><span class="badge">💔</span></button>
+  </div></div>` : ""}<div class="section-h">${tr("Theme")}</div><div class="us-sec">
+  <div class="card">
+    <label class="lbl">Accent colour</label><div class="colors">${ACCENTS.map(c => `<button data-accent="${c}" class="${(ls.get("us_theme", {}).accent || ACCENTS[0]) === c ? "on" : ""}" style="background:${c}"></button>`).join("")}</div>
+    <label class="lbl">Background</label><div class="walls">${Object.entries(WALLS).map(([k, n]) => `<button data-wallk="${k}" class="wsw ws-${k}${(ls.get("us_theme", {}).wall || "rose") === k ? " on" : ""}"><span>${n}</span></button>`).join("")}</div>
+  </div></div><div class="section-h">${tr("Language")}</div><div class="us-sec">
+  <div class="choice"><button data-lang="en" class="${lang() === "en" ? "on" : ""}">English</button><button data-lang="zh" class="${lang() === "zh" ? "on" : ""}">中文</button></div></div><div class="section-h">${tr("Reminders")}</div><div class="us-sec">
+  <div class="list">
+    <button class="row plain" id="notifBtn"><div class="grow"><div class="t">Get alerts on this device</div><div class="s" id="notifS">${ls.get("us_notif") === 1 && "Notification" in window && Notification.permission === "granted" ? "On ✓ — anniversaries, birthdays, love from your partner" : "Off"}</div></div><span class="badge">🔔</span></button>
+    <button class="row plain" id="icsBtn"><div class="grow"><div class="t">Add dates to my phone calendar</div><div class="s">Reminders 1 day before, even when the site is closed</div></div><span class="badge">📅</span></button>
+  </div></div><div class="section-h">${tr("Passcode")}</div><div class="us-sec">
+  ${Store.mode === "cloud" ? "" : `<label class="lbl">I am</label>`}<div class="choice" style="${Store.mode === "cloud" ? "display:none" : ""}"><button data-me="1" class="${me() === 1 ? "on" : ""}">${esc(p.n1)}</button><button data-me="2" class="${me() === 2 ? "on" : ""}">${esc(p.n2)}</button></div>
+  <div class="list">
+    <button class="row plain" id="chpin" style="width:100%;text-align:left"><div class="grow t">Change passcode</div><span class="badge">›</span></button>
+    <button class="row plain" id="lockNow" style="width:100%;text-align:left"><div class="grow t">Lock now</div><span class="badge">🔒</span></button>
+  </div></div><div class="section-h">${tr("More")}</div><div class="sbars"><details class="sbar" data-k="prof"${SOPEN.has("prof") ? " open" : ""}><summary><span class="hub-ic">👤</span><span class="grow"><b>${tr("Profile")}</b><small>${tr("Names, dates, photos")}</small></span><span class="chev">›</span></summary><div class="sbody">
   <form id="pf">
     <label class="lbl">Names</label><div style="display:flex;gap:8px"><input class="field" name="n1" value="${esc(p.n1)}" required><input class="field" name="n2" value="${esc(p.n2)}" required></div>
     <div style="display:flex;gap:8px"><select class="field" name="g1">${["m","f"].map(x => `<option value="${x}"${G(1) === x ? " selected" : ""}>${x === "m" ? tr("Male ♂") : tr("Female ♀")}</option>`).join("")}</select><select class="field" name="g2">${["m","f"].map(x => `<option value="${x}"${G(2) === x ? " selected" : ""}>${x === "m" ? tr("Male ♂") : tr("Female ♀")}</option>`).join("")}</select></div>
@@ -1004,27 +1023,7 @@ const settingsHTML = () => { const p = S().profile; return `<details class="sbar
     <label class="lbl">Wallpaper photo (behind the glass)</label><input class="field" type="file" name="wall" accept="image/*">
     ${p.wall ? `<label style="display:flex;gap:10px;align-items:center;margin:0 6px 14px;font-size:15px"><input type="checkbox" name="nowall" style="width:20px;height:20px;accent-color:var(--accent)"> Remove wallpaper photo</label>` : ""}
     <button class="btn">${tr("Save")}</button>
-  </form></div></details>${Store.mode === "cloud" ? `<details class="sbar" data-k="pair"${SOPEN.has("pair") ? " open" : ""}><summary><span class="hub-ic">💞</span><span class="grow"><b>${tr("Partner")}</b><small>${tr("Pairing code, unpair")}</small></span><span class="chev">›</span></summary><div class="sbody">
-  <div class="list pair-box">
-    <div class="row plain"><div class="grow"><div class="t">${(Store.members || []).length > 1 ? "💞 " + tr("Paired with") + " " + esc(nm(other())) : "⏳ " + tr("Waiting for your partner")}</div>
-      <div class="s">${(Store.members || []).length > 1 ? tr("You both see and edit the same page") : tr("Send them this code — they tap “Join with code”")}</div></div>
-      <button class="badge pair-code" data-act="copyCode" title="Copy">${esc(Store.code || "")}</button></div>
-    <button class="row plain" id="unpair" style="width:100%;text-align:left;color:#ff3b30"><div class="grow t">${(Store.members || []).length > 1 ? tr("Unpair") : tr("Leave this page")}</div><span class="badge">💔</span></button>
-  </div></div></details>` : ""}<details class="sbar" data-k="theme"${SOPEN.has("theme") ? " open" : ""}><summary><span class="hub-ic">🎨</span><span class="grow"><b>${tr("Theme")}</b><small>${tr("Colour and background")}</small></span><span class="chev">›</span></summary><div class="sbody">
-  <div class="card">
-    <label class="lbl">Accent colour</label><div class="colors">${ACCENTS.map(c => `<button data-accent="${c}" class="${(ls.get("us_theme", {}).accent || ACCENTS[0]) === c ? "on" : ""}" style="background:${c}"></button>`).join("")}</div>
-    <label class="lbl">Background</label><div class="walls">${Object.entries(WALLS).map(([k, n]) => `<button data-wallk="${k}" class="wsw ws-${k}${(ls.get("us_theme", {}).wall || "rose") === k ? " on" : ""}"><span>${n}</span></button>`).join("")}</div>
-  </div></div></details><details class="sbar" data-k="lang"${SOPEN.has("lang") ? " open" : ""}><summary><span class="hub-ic">🌐</span><span class="grow"><b>${tr("Language")}</b><small>${tr("English / 中文")}</small></span><span class="chev">›</span></summary><div class="sbody">
-  <div class="choice"><button data-lang="en" class="${lang() === "en" ? "on" : ""}">English</button><button data-lang="zh" class="${lang() === "zh" ? "on" : ""}">中文</button></div></div></details><details class="sbar" data-k="rem"${SOPEN.has("rem") ? " open" : ""}><summary><span class="hub-ic">🔔</span><span class="grow"><b>${tr("Reminders")}</b><small>${tr("Alerts and calendar")}</small></span><span class="chev">›</span></summary><div class="sbody">
-  <div class="list">
-    <button class="row plain" id="notifBtn"><div class="grow"><div class="t">Get alerts on this device</div><div class="s" id="notifS">${ls.get("us_notif") === 1 && "Notification" in window && Notification.permission === "granted" ? "On ✓ — anniversaries, birthdays, love from your partner" : "Off"}</div></div><span class="badge">🔔</span></button>
-    <button class="row plain" id="icsBtn"><div class="grow"><div class="t">Add dates to my phone calendar</div><div class="s">Reminders 1 day before, even when the site is closed</div></div><span class="badge">📅</span></button>
-  </div></div></details><details class="sbar" data-k="sec"${SOPEN.has("sec") ? " open" : ""}><summary><span class="hub-ic">🔒</span><span class="grow"><b>${tr("Passcode")}</b><small>${tr("Change passcode, lock now")}</small></span><span class="chev">›</span></summary><div class="sbody">
-  ${Store.mode === "cloud" ? "" : `<label class="lbl">I am</label>`}<div class="choice" style="${Store.mode === "cloud" ? "display:none" : ""}"><button data-me="1" class="${me() === 1 ? "on" : ""}">${esc(p.n1)}</button><button data-me="2" class="${me() === 2 ? "on" : ""}">${esc(p.n2)}</button></div>
-  <div class="list">
-    <button class="row plain" id="chpin" style="width:100%;text-align:left"><div class="grow t">Change passcode</div><span class="badge">›</span></button>
-    <button class="row plain" id="lockNow" style="width:100%;text-align:left"><div class="grow t">Lock now</div><span class="badge">🔒</span></button>
-  </div></div></details><details class="sbar" data-k="data"${SOPEN.has("data") ? " open" : ""}><summary><span class="hub-ic">💾</span><span class="grow"><b>${tr("Account & data")}</b><small>${tr("Sync, backup, sign out")}</small></span><span class="chev">›</span></summary><div class="sbody">
+  </form></div></details><details class="sbar" data-k="data"${SOPEN.has("data") ? " open" : ""}><summary><span class="hub-ic">💾</span><span class="grow"><b>${tr("Account & data")}</b><small>${tr("Sync, backup, sign out")}</small></span><span class="chev">›</span></summary><div class="sbody">
   <div class="list">
     ${Store.mode === "cloud" ? `
     <div class="row plain"><div class="grow"><div class="t">Signed in as</div><div class="s">${esc(Store.user ? Store.user.email : "")}</div></div></div>` : ""}
@@ -1032,7 +1031,7 @@ const settingsHTML = () => { const p = S().profile; return `<details class="sbar
     <button class="row plain" id="exp" style="width:100%;text-align:left"><div class="grow t">Export backup</div><span class="badge">⬇︎</span></button>
     <label class="row plain" style="cursor:pointer"><div class="grow t">Import backup</div><span class="badge">⬆︎</span><input type="file" id="imp" accept=".json" hidden></label>
     ${Store.mode === "cloud" ? `<button class="row plain" id="so" style="width:100%;text-align:left;color:var(--accent)"><div class="grow t">Sign out</div></button>` : ""}
-  </div></div></details>`; };
+  </div></div></details></div>`; };
 function bindSettings(sh) { const close = () => {}; if (!$("#pf", sh)) return;
   $$("details.sbar", sh).forEach(d => d.ontoggle = () => { d.open ? SOPEN.add(d.dataset.k) : SOPEN.delete(d.dataset.k); });
 
