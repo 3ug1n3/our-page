@@ -602,18 +602,23 @@ actions.openPhoto = b => {
   lb.innerHTML = `<div class="bar"><button data-c>Done</button>${own ? `<button data-d>Delete</button>` : `<span style="color:rgba(255,255,255,.6);font-size:13px;align-self:center">Added by ${esc(nm(p.by))}</span>`}</div>${p.type === "video" ? `<video controls playsinline autoplay poster="${big(p)}" style="max-width:94%;max-height:70vh;border-radius:20px;background:#000"></video><img src="${big(p)}" style="display:none">` : `<img src="${big(p)}">`}<div class="cap"><input class="field" ${own ? "" : "disabled"} style="background:rgba(255,255,255,.12);color:#fff;text-align:center" placeholder="Add a caption" value="${esc(p.caption)}">
   ${p.kind ? "" : `<input class="field" list="albList" style="background:rgba(255,255,255,.12);color:#fff;text-align:center" placeholder="Album name" value="${esc(p.album || "")}"><datalist id="albList">${[...new Set(Store.album.map(x => x.album).filter(Boolean))].map(x => `<option value="${esc(x)}">`).join("")}</datalist>`}<div style="opacity:.6;font-size:13px">${fmtD(p.date)}</div></div>`;
   document.body.appendChild(lb);
-  { const bar = $(".bar", lb); bar.children[0].insertAdjacentHTML("afterend", `<div class="lb-mid"><b>${esc(p.caption || fmtD(p.date))}</b><small class="lb-sub">${p.caption ? fmtD(p.date) : ""}</small></div>`);
+  { const bar = $(".bar", lb); bar.children[0].insertAdjacentHTML("afterend", `<div class="lb-mid"><b></b><small class="lb-sub">${fmtD(p.date)}</small></div>`);
+    const capIn = $(".cap input", lb), mid = $(".lb-mid b", lb);
+    if (capIn && own) { capIn.classList.add("lb-title"); capIn.placeholder = tr("Add a title"); mid.replaceWith(capIn); } else { mid.textContent = p.caption || ""; if (capIn) capIn.remove(); }
+    const im = $("img", lb); if (im && p.type !== "video") { const st = document.createElement("div"); st.className = "lb-stage"; im.before(st); st.appendChild(im); }
     const del = $("[data-d]", lb); if (del) { del.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>`; del.setAttribute("aria-label", "Delete"); } }
   // ── browse: previous / next photo (chapter photos, or the photos shown in the gallery) ──
   const list = b.list || (b.closest && b.closest("article.chapter") ? chPhotos(S().timeline.find(x => x.id === b.closest("article.chapter").dataset.chid) || {})
     : b.closest && b.closest(".gallery") ? $$("#screen .gallery [data-act=openPhoto]").map(x => x.dataset.id) : [p.id]);
   const at = list.indexOf(p.id);
   if (list.length > 1 && at >= 0) {
-    lb.insertAdjacentHTML("beforeend", `<button class="lb-nav prev" aria-label="Previous"${at === 0 ? " disabled" : ""}>‹</button><button class="lb-nav next" aria-label="Next"${at === list.length - 1 ? " disabled" : ""}>›</button><div class="lb-strip">${list.map((id, j) => { const q = Store.photo(id); return q ? `<button data-j="${j}"${j === at ? ' class="on"' : ""}><img src="${th(q)}" alt=""></button>` : ""; }).join("")}</div>`);
+    ($(".lb-stage", lb) || lb).insertAdjacentHTML("beforeend", `<button class="lb-nav prev" aria-label="Previous"${at === 0 ? " disabled" : ""}>‹</button><button class="lb-nav next" aria-label="Next"${at === list.length - 1 ? " disabled" : ""}>›</button>`);
+    lb.insertAdjacentHTML("beforeend", `<div class="lb-strip">${list.map((id, j) => { const q = Store.photo(id); return q ? `<button data-j="${j}"${j === at ? ' class="on"' : ""}><img src="${th(q)}" alt=""></button>` : ""; }).join("")}</div>`);
     { const s = $(".lb-sub", lb); s.textContent = (s.textContent ? s.textContent + " · " : "") + `${at + 1} ${tr("of")} ${list.length}`; const on = $(".lb-strip .on", lb); if (on) on.scrollIntoView({ inline: "center", block: "nearest" }); }
     const goTo = async d => { const j = at + d; if (j < 0 || j >= list.length) return;
       const ins = $$("input", lb); if (ins[0] && own) { const c = ins[0].value.trim(), al = ins[1] ? ins[1].value.trim() : (p.album || ""); if (c !== (p.caption || "") || al !== (p.album || "")) updatePhoto(p, { caption: c, album: al }); }
-      document.removeEventListener("keydown", key); lb.remove();
+      document.removeEventListener("keydown", key);
+      const old = lb; old.classList.add("leaving", d > 0 ? "to-l" : "to-r"); setTimeout(() => { old.remove(); const nw = document.querySelector(".lightbox:not(.leaving)"); if (nw) nw.classList.add("solid"); }, 320);
       const r = innerWidth / 2, t = innerHeight / 2; actions.openPhoto({ dataset: { id: list[j] }, list, slide: d, getBoundingClientRect: () => ({ left: r, top: t, width: 1, height: 1 }) }); };
     $(".lb-nav.prev", lb).onclick = e => { e.stopPropagation(); goTo(-1); };
     $(".lb-nav.next", lb).onclick = e => { e.stopPropagation(); goTo(1); };

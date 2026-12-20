@@ -777,3 +777,29 @@ button.ch-drop{width:100%;color:inherit;font:inherit;padding:0}
 .lb-strip button.on{opacity:1;outline-color:#fff;transform:scale(1.06)}
 .lb-strip button:hover{opacity:.9}
 .lb-strip img{width:100%!important;height:100%!important;object-fit:cover;border-radius:0!important;box-shadow:none!important;max-height:none!important;animation:none!important;transform:none!important}
+/* v31 viewer polish */
+.lb-stage{position:relative;display:inline-flex;max-width:94%;line-height:0}
+.lb-stage img{max-width:100%!important}
+.lb-stage .lb-nav{position:absolute!important;top:50%!important;left:auto;right:auto;width:42px!important;height:42px!important;font-size:26px!important;background:rgba(0,0,0,.35)!important;color:#fff;border:1px solid rgba(255,255,255,.18);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);line-height:1}
+.lb-stage .lb-nav.prev{left:14px!important}.lb-stage .lb-nav.next{right:14px!important}
+.lb-stage .lb-nav:hover{background:rgba(0,0,0,.55)!important}
+.lb-nav:disabled,.lightbox.on .lb-nav:disabled{display:none!important}
+@media (hover:hover){.lb-stage .lb-nav{opacity:0!important}.lightbox.on .lb-stage:hover .lb-nav{opacity:1!important}}
+.lb-title{background:transparent!important;border:0!important;color:#fff!important;font-size:16px!important;font-weight:600!important;text-align:center;padding:2px 6px!important;height:auto!important;width:100%;max-width:360px;border-radius:8px!important;opacity:1!important;transform:none!important}
+.lb-title:hover,.lb-title:focus{background:rgba(255,255,255,.1)!important;outline:none}
+.lb-title::placeholder{color:rgba(255,255,255,.45)}
+.lightbox .cap{padding:14px 20px 0!important}
+.lightbox .cap .field[list]{margin-bottom:84px}
+/* slide between photos: old one glides out, new one glides in, background stays */
+.lightbox.from-r,.lightbox.from-l{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.lightbox.from-r.solid,.lightbox.from-l.solid{background:rgba(8,6,14,.82)!important;-webkit-backdrop-filter:blur(24px) saturate(1.2)!important;backdrop-filter:blur(24px) saturate(1.2)!important}
+.lightbox.leaving{pointer-events:none}
+.lightbox.leaving .bar,.lightbox.leaving .cap,.lightbox.leaving .lb-strip,.lightbox.leaving .lb-nav{opacity:0!important;transition:none!important}
+.lightbox.leaving.to-l img{transform:translateX(-90px) scale(.96)!important;opacity:0!important;transition:transform .32s cubic-bezier(.4,0,.2,1),opacity .28s!important}
+.lightbox.leaving.to-r img{transform:translateX(90px) scale(.96)!important;opacity:0!important;transition:transform .32s cubic-bezier(.4,0,.2,1),opacity .28s!important}
+@keyframes lbR{from{transform:translateX(90px) scale(.96);opacity:0}}@keyframes lbL{from{transform:translateX(-90px) scale(.96);opacity:0}}
+.lightbox.from-r img,.lightbox.from-l img{animation-duration:.38s!important;animation-timing-function:cubic-bezier(.22,1,.36,1)!important}
+.lightbox.from-r .bar,.lightbox.from-l .bar,.lightbox.from-r .cap,.lightbox.from-l .cap,.lightbox.from-r .lb-strip,.lightbox.from-l .lb-strip{transition:none!important;opacity:1!important;transform:none!important}
+.lb-mid{align-items:center}
+.lightbox.from-r .lb-strip,.lightbox.from-l .lb-strip,.lightbox .lb-strip{transform:translateX(-50%)!important}
+.lb-title:not(:focus):not(:hover){background:transparent!important}
