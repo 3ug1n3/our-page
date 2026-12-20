@@ -729,3 +729,35 @@ button.ch-drop{width:100%;color:inherit;font:inherit;padding:0}
 .lightbox.on .lb-count{transform:translateX(-50%)}.lightbox .lb-count{transform:translate(-50%,8px)}
 .lightbox.from-r,.lightbox.from-l{transition:none}
 .lightbox.from-r img,.lightbox.from-l img{animation-duration:.4s;animation-timing-function:cubic-bezier(.22,1,.36,1)}
+
+/* v27 compact story cards + tidy sidebar */
+.story{max-width:860px}
+.chapter{border-radius:22px;margin-bottom:14px}
+.chapter.with-photo{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);align-items:stretch}
+.chapter.with-photo .ch-photo,.chapter.with-photo .ch-mosaic{height:100%;min-height:200px;max-height:240px;border-radius:0}
+.chapter.with-photo .ch-photo img{height:100%;min-height:200px;max-height:240px}
+.ch-mosaic{height:auto}
+.ch-mosaic.n3{grid-template-columns:1.6fr 1fr}
+.chapter .ch-body{padding:18px 22px;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.chapter h3{font-size:22px;margin:2px 0 6px}
+.chapter .ch-body p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:4px 0 8px}
+.chapter .ch-actions,.chapter .ch-by{margin-top:auto;padding-top:8px}
+@media (max-width:700px){
+  .chapter.with-photo{grid-template-columns:1fr}
+  .chapter.with-photo .ch-photo,.chapter.with-photo .ch-mosaic{height:200px;min-height:0;max-height:none}
+  .chapter.with-photo .ch-photo img{height:200px;min-height:0}
+  .chapter h3{font-size:20px}
+}
+@media (min-width:900px){
+  .tabbar{bottom:auto!important;width:200px;padding:14px 10px 12px;border-radius:24px}
+  .brand{padding:6px 12px 14px;font-size:20px}
+  .tabbar button{padding:10px 14px;font-size:15px;border-radius:14px}
+  .tabbar .ti{font-size:19px}
+  #app{padding-left:240px}
+}
+.chapter.with-photo .ch-body{padding:18px 24px!important;align-items:flex-start}
+.chapter .ch-body .loc-tag{align-self:flex-start}
+@media (max-width:700px){.chapter.with-photo{grid-template-columns:minmax(0,1fr)!important}.chapter.with-photo .ch-photo,.chapter.with-photo .ch-mosaic{width:100%}}
+.chapter.with-photo>*{min-width:0}
+.chapter.with-photo .ch-photo{overflow:hidden;width:100%}
+.chapter.with-photo .ch-photo img{width:100%!important;display:block;object-fit:cover}
