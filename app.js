@@ -19,7 +19,7 @@ const haptic = () => { try { navigator.vibrate && navigator.vibrate(8); } catch 
 const sha = async t => { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("us-love::" + t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); };
 const ls = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
 
-const ICONS = { bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>', search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+const ICONS = { gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/>', bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>', search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
   photo:'<rect x="3" y="4" width="18" height="16" rx="4"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', pin:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', send:'<path d="M5 12h14M13 6l6 6-6 6"/>', edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>', play:'<path d="M8 5v14l11-7z" fill="currentColor"/>',
@@ -244,8 +244,8 @@ const nm = i => (S().profile ? (i === 1 ? S().profile.n1 : S().profile.n2) : "")
 let tab = "home";
 const sub = { memories: "timeline", together: "bucket" };
 const views = {};
-const ORDER = ["home", "memories", "plans", "chat", "her", "us"];
-const US_PAGES = ["fun", "me"]; let usPage = null;
+const ORDER = ["home", "memories", "plans", "chat", "me", "her", "us"];
+const US_PAGES = ["fun"]; let usPage = null;
 function transition(fn, back) {
   document.documentElement.classList.toggle("back", !!back);
   if (document.startViewTransition) {
@@ -755,7 +755,7 @@ actions.delMoment = async b => {
 
 // ═════════════ CHAT ═════════════
 views.chat = () => { const ms = Store.msgs; let lastD = "";
-  return `<div class="top"><h1 class="large">Chat</h1></div>
+  return `<div class="top"><h1 class="large">Chat</h1><div class="top-btns"><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button></div></div>
   <div class="chat card" style="padding:0"><div class="chat-list" id="chatList">${ms.length ? ms.map(m => { const d = keyD(new Date(m.ts)), mm = m.by === me();
     const sep = d !== lastD ? `<div class="chat-day">${fmtD(d)}</div>` : ""; lastD = d;
     return sep + `<div class="bub ${mm ? "me" : "them"}" ${mm ? `data-act="msgMenu" data-id="${m.id}"` : ""}><div>${esc(m.t)}</div><small>${new Date(m.ts).toLocaleTimeString(LOC() || [], { hour: "2-digit", minute: "2-digit" })}</small></div>`; }).join("")
@@ -786,7 +786,7 @@ views.me = () => { const w = (S().wish || {})[me()] || [], pw = (S().wish || {})
   else body = `<p class="hint">💝 ${esc(nm(other()))} can see your wishlist, so they know what you'd love.</p>
       <form class="card" data-act="addWish"><input class="field" name="t" placeholder="Something you'd love…" required><input class="field" name="link" placeholder="Link (optional)" type="url"><button class="btn">Add to wishlist</button></form>
       <div class="list">${w.length ? w.map(x => `<div class="row plain"><div class="grow" data-act="editWish" data-id="${x.id}" style="cursor:text"><div class="t">${esc(x.t)}</div>${x.link ? `<div class="s">${esc(x.link.replace(/^https?:\/\//, "").slice(0, 40))}</div>` : ""}</div><button class="del" data-act="delWish" data-id="${x.id}">✕</button></div>`).join("") : `<div class="empty">Your wishlist is empty</div>`}</div>`;
-  return `<div class="top"><div><div class="date-sub">Just for you</div><h1 class="large">${esc(nm(me()))}</h1></div></div>
+  return `<div class="top"><div><div class="date-sub">Just for you</div><h1 class="large">${esc(nm(me()))}</h1></div><div class="top-btns"><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button></div></div>
   ${seg("me", [["wish", "My wishlist"], ["gifts", "Gift ideas"], ["diary", "Diary"]])}${body}`; };
 actions.addWish = f => { const t = f.t.value.trim(), link = f.link.value.trim(); if (!t) return; Store.update(s => myWish(s).push({ id: uid(), t, link: /^https?:\/\//.test(link) ? link : "" })); toast("Added 💝"); };
 actions.editWish = b => { const x = myWish(S()).find(y => y.id === b.dataset.id); if (x) editText("Edit", x.t, v => Store.update(s => { myWish(s).find(y => y.id === x.id).t = v; })); };
@@ -810,10 +810,10 @@ views.us = () => { if (usPage && views[usPage]) return `<button class="back-btn"
   <div class="section-h">${tr("Together")}</div>
   <div class="hub">${row("usFun", "🎲", "Fun", "Questions, quizzes and games")}</div>
   <div class="section-h">${tr("Just for me")}</div>
-  <div class="hub">${row("usMe", "🎁", "Me", "My wishlist, gift ideas, diary")}</div>
+  
   ${installCard()}
   <div class="section-h">${tr("More")}</div>
-  <div class="hub">${row("search", "🔍", "Search", "Find any memory")}${row("settings", "⚙️", "Settings", "Names, dates, theme, passcode, language")}</div>`; };
+  <div class="hub">${row("settings", "⚙️", "Settings", "Names, dates, theme, passcode, language")}</div>`; };
 actions.usBack = () => go("us");
 actions.usPlans = () => go("together"); actions.usFun = () => go("fun"); actions.usMe = () => go("me");
 // one big + button
@@ -829,7 +829,7 @@ function fabGo(v) {
   else { sub.together = v === "nt" ? "notes" : "bucket"; if (tab === "plans") render(true); else go("plans"); setTimeout(() => { const f = $(".inline-add .field, #screen textarea.field"); if (f) f.focus(); }, 500); } }
 views.plans = () => views.together();
 views.together = () => `
-  <div class="top"><h1 class="large">Plans</h1></div>
+  <div class="top"><h1 class="large">Plans</h1><div class="top-btns"><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button></div></div>
   ${seg("together", [["bucket", "Bucket"], ["dates", "Dates"], ["calendar", "Calendar"], ["notes", "Notes"]])}
   ${({ bucket: bucketV, dates: datesV, calendar: calV, notes: notesV })[sub.together]()}`;
 
@@ -1241,7 +1241,7 @@ const HP = () => { const p = Store.priv; p.her = p.her || []; p.coach = p.coach 
 sub.her = sub.her || "notes"; let herFilter = "all";
 views.her = () => { const P = HP(), who = esc(nm(other()));
   const body = sub.her === "notes" ? herNotesV() : sub.her === "coach" ? herCoachV() : herInsightsV();
-  return `<div class="top"><div><div class="date-sub">🔒 ${tr("Only you can see this")}</div><h1 class="large">${tr("Know")} ${who}</h1></div><button class="icon-btn" data-act="herAdd" aria-label="Add">${ic("plus")}</button></div>
+  return `<div class="top"><div><div class="date-sub">🔒 ${tr("Only you can see this")}</div><h1 class="large">${tr("Know")} ${who}</h1></div><div class="top-btns"><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button><button class="icon-btn" data-act="herAdd" aria-label="Add">${ic("plus")}</button></div></div>
   ${seg("her", [["notes", "Notebook"], ["coach", "AI coach"], ["insights", "Insights"]])}${body}`; };
 function herNotesV() { const P = HP(), list = P.her.filter(x => herFilter === "all" || x.cat === herFilter).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
   const count = k => P.her.filter(x => x.cat === k).length;
