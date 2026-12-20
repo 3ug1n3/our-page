@@ -748,13 +748,7 @@ button.ch-drop{width:100%;color:inherit;font:inherit;padding:0}
   .chapter.with-photo .ch-photo img{height:200px;min-height:0}
   .chapter h3{font-size:20px}
 }
-@media (min-width:900px){
-  .tabbar{bottom:auto!important;width:200px;padding:14px 10px 12px;border-radius:24px}
-  .brand{padding:6px 12px 14px;font-size:20px}
-  .tabbar button{padding:10px 14px;font-size:15px;border-radius:14px}
-  .tabbar .ti{font-size:19px}
-  #app{padding-left:240px}
-}
+
 .chapter.with-photo .ch-body{padding:18px 24px!important;align-items:flex-start}
 .chapter .ch-body .loc-tag{align-self:flex-start}
 @media (max-width:700px){.chapter.with-photo{grid-template-columns:minmax(0,1fr)!important}.chapter.with-photo .ch-photo,.chapter.with-photo .ch-mosaic{width:100%}}
