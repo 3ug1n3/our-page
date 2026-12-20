@@ -335,7 +335,7 @@ function bind(root) {
   $$("[data-segk]", root).forEach(b => b.onclick = () => { const k = b.closest(".seg").dataset.seg; if (sub[k] === b.dataset.segk) return; sub[k] = b.dataset.segk; haptic(); swapBelowSeg(); });
   $$("[data-act]", root).forEach(b => { if (b._bound) return; b._bound = true;
     const ev = b.tagName === "FORM" ? "submit" : b.type === "file" ? "change" : "click";
-    b.addEventListener(ev, e => { if (ev === "submit") e.preventDefault(); actions[b.dataset.act](b, e); });
+    b.addEventListener(ev, e => { if (ev === "submit") e.preventDefault(); const f = actions[b.dataset.act]; if (f) f(b, e); });
   });
 }
 
@@ -630,6 +630,7 @@ actions.openPhoto = b => {
   const flip = () => { if (b.slide) return null; const r = img.getBoundingClientRect(); if (!r.width) return null; return `translate(${src.left + src.width / 2 - (r.left + r.width / 2)}px,${src.top + src.height / 2 - (r.top + r.height / 2)}px) scale(${Math.max(src.width / r.width, src.height / r.height)})`; };
   img.style.transition = "none"; img.onload = () => { img.style.transform = flip() || ""; img.getBoundingClientRect(); img.style.transition = ""; lb.classList.add("on"); img.style.transform = ""; };
   if (img.complete) img.onload();
+  img.onerror = () => lb.classList.add("on"); setTimeout(() => lb.classList.add("on"), b.slide ? 60 : 700); // never leave an invisible viewer on screen
   if (!p.data && !FULL[p.id] && p.type !== "video") Promise.resolve(loadFull(p)).then(s => { if (s && img.isConnected) img.src = s; });
   const shut = () => { lb.classList.remove("on"); img.style.transform = flip() || "scale(.8)"; img.style.transition = "transform .42s cubic-bezier(.4,0,.2,1),opacity .18s .26s,border-radius .42s"; img.style.borderRadius = "14px"; img.style.opacity = "0"; setTimeout(() => lb.remove(), 450); };
   const close = async () => { const ins = $$("input", lb), c = ins[0].value.trim(), al = ins[1] ? ins[1].value.trim() : (p.album || "");
