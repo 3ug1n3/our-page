@@ -142,12 +142,19 @@ const Store = {
   async addPhoto(dataUrl, caption = "", date = keyD(), kind = "", album = "") {
     const p = { id: uid(), data: dataUrl, caption, date, ts: Date.now(), kind, album, by: me() };
     if (!kind) try { p.thumb = await shrink(dataUrl, 360, .7); } catch (e) {}
-    if (this.mode === "cloud" && !kind && p.thumb) { await this.base.collection("pfull").doc(p.id).set({ d: dataUrl }); FULL[p.id] = dataUrl; delete p.data; p.split = 1; }
+    if (this.mode === "cloud" && !kind && p.thumb) { FULL[p.id] = dataUrl; delete p.data; p.split = 1;
+      return this.bg(Promise.all([this.base.collection("pfull").doc(p.id).set({ d: dataUrl }), this.pcol.doc(p.id).set(p)]), p.id); }
     if (this.mode === "demo") { this.photos.unshift(p); refresh(); }
     else if (this.mode === "local") { this.photos.unshift(p); if (!ls.set("us_photos", this.photos)) { this.photos.shift(); toast("Phone storage full — turn on sync for more photos"); return null; } refresh(); }
     else await this.pcol.doc(p.id).set(p);
     return p.id;
   },
+  // uploads keep going after the window closes; the photo shows right away (Firestore shows local writes instantly)
+  pending: 0,
+  bg(promise, id) { this.pending++; upBar();
+    promise.then(() => { this.pending--; upBar(); if (!this.pending) toast(tr("Photos uploaded ✓")); })
+      .catch(e => { this.pending--; upBar(); showErr("Photo upload failed: " + (e.code || e.message)); });
+    return id; },
   async delPhoto(id) {
     const vp = this.photo(id); if (vp && vp.type === "video" && this.mode === "cloud") { for (let i = 0; i < (vp.chunks || 0); i++) this.base.collection("vchunks").doc(id + "_" + i).delete().catch(() => {}); }
     if (this.mode !== "cloud") { this.photos = this.photos.filter(p => p.id !== id); if (this.mode === "local") ls.set("us_photos", this.photos); refresh(); }
@@ -514,8 +521,10 @@ function timelineV() {
   return `<div class="story">${items.map(it => { const ph = it.photo && Store.photo(it.photo), y = it.date.slice(0, 4), d = parseD(it.date);
     const yr = y !== lastY ? `<div class="story-year">${y}</div>` : ""; lastY = y;
     return yr + `<article class="chapter${ph ? " with-photo" : ""}${it.fixed ? " first" : ""}" data-chid="${it.id}">
-      ${ph ? `<div class="ch-photo" data-act="openPhoto" data-id="${ph.id}"><img src="${big(ph)}" loading="lazy" decoding="async" alt="">${chPhotos(it).length > 1 ? `<span class="ch-count">${ic("photo")} ${chPhotos(it).length}</span>` : ""}</div>` : ""}
-      ${chPhotos(it).length > 1 ? `<div class="ch-more">${chPhotos(it).slice(1, 5).map((id, i, arr) => { const q = Store.photo(id), more = chPhotos(it).length - 5; return `<button data-act="openPhoto" data-id="${id}"><img src="${th(q)}" loading="lazy" alt="">${i === arr.length - 1 && more > 0 ? `<span>+${more}</span>` : ""}</button>`; }).join("")}</div>` : ""}
+      ${(() => { const ids = chPhotos(it); if (!ids.length) return "";
+        if (ids.length === 1) return `<div class="ch-photo" data-act="openPhoto" data-id="${ids[0]}"><img src="${big(Store.photo(ids[0]))}" loading="lazy" decoding="async" alt=""></div>`;
+        const shown = ids.slice(0, 3), more = ids.length - 3;
+        return `<div class="ch-mosaic n${shown.length}">${shown.map((id, i) => `<button data-act="openPhoto" data-id="${id}"><img src="${i ? th(Store.photo(id)) : big(Store.photo(id))}" loading="lazy" decoding="async" alt="">${i === shown.length - 1 && more > 0 ? `<span>+${more}</span>` : ""}</button>`).join("")}</div>`; })()}
       <div class="ch-body"><div class="ch-date">${d ? d.toLocaleDateString(LOC(), { day: "numeric", month: "long" }) : ""}</div>
       <h3>${esc(it.title)}${it.fixed ? " ♥" : ""}</h3>${it.loc ? `<button class="loc-tag" data-act="showOnMap" data-id="${it.id}">📍 ${esc(it.loc.name || tr("On the map"))}</button>` : ""}${it.text ? `<p>${esc(it.text)}</p>` : ""}
       ${it.fixed ? "" : !mine(it) ? `<div class="ch-by">Added by ${esc(nm(it.by))}</div>` : `<div class="ch-actions"><button class="ch-del" data-act="editMoment" data-id="${it.id}">Edit</button><button class="ch-del" data-act="delMoment" data-id="${it.id}">Delete</button></div>`}</div></article>`; }).join("")}
@@ -582,8 +591,8 @@ actions.pickPhotos = () => $("#photoIn").click();
 actions.photosChosen = async inp => {
   const files = [...inp.files]; if (!files.length) return; toast(`Adding ${files.length} photo${files.length > 1 ? "s" : ""}…`);
   const alb = sub.album || ""; let added = 0;
-  for (const f of files) { try { if ((f.type || "").startsWith("video")) { if (await Store.addVideo(f)) added++; continue; }
-    const d = new Date(f.lastModified || Date.now()); if (await Store.addPhoto(await compressImage(f), "", keyD(d), "", alb)) added++; } catch (e) { toast("Couldn't read a file"); } }
+  await Promise.all(files.map(async f => { try { if ((f.type || "").startsWith("video")) { if (await Store.addVideo(f)) added++; return; }
+    const d = new Date(f.lastModified || Date.now()); if (await Store.addPhoto(await compressImage(f), "", keyD(d), "", alb)) added++; } catch (e) { toast("Couldn't read a file"); } }));
   if (added) toast("Added ♥"); inp.value = ""; render(false);
 };
 actions.openPhoto = b => {
@@ -593,13 +602,32 @@ actions.openPhoto = b => {
   lb.innerHTML = `<div class="bar"><button data-c>Done</button>${own ? `<button data-d>Delete</button>` : `<span style="color:rgba(255,255,255,.6);font-size:13px;align-self:center">Added by ${esc(nm(p.by))}</span>`}</div>${p.type === "video" ? `<video controls playsinline autoplay poster="${big(p)}" style="max-width:94%;max-height:70vh;border-radius:20px;background:#000"></video><img src="${big(p)}" style="display:none">` : `<img src="${big(p)}">`}<div class="cap"><input class="field" ${own ? "" : "disabled"} style="background:rgba(255,255,255,.12);color:#fff;text-align:center" placeholder="Add a caption" value="${esc(p.caption)}">
   ${p.kind ? "" : `<input class="field" list="albList" style="background:rgba(255,255,255,.12);color:#fff;text-align:center" placeholder="Album name" value="${esc(p.album || "")}"><datalist id="albList">${[...new Set(Store.album.map(x => x.album).filter(Boolean))].map(x => `<option value="${esc(x)}">`).join("")}</datalist>`}<div style="opacity:.6;font-size:13px">${fmtD(p.date)}</div></div>`;
   document.body.appendChild(lb);
+  // ── browse: previous / next photo (chapter photos, or the photos shown in the gallery) ──
+  const list = b.list || (b.closest && b.closest("article.chapter") ? chPhotos(S().timeline.find(x => x.id === b.closest("article.chapter").dataset.chid) || {})
+    : b.closest && b.closest(".gallery") ? $$("#screen .gallery [data-act=openPhoto]").map(x => x.dataset.id) : [p.id]);
+  const at = list.indexOf(p.id);
+  if (list.length > 1 && at >= 0) {
+    lb.insertAdjacentHTML("beforeend", `<button class="lb-nav prev" aria-label="Previous"${at === 0 ? " disabled" : ""}>‹</button><button class="lb-nav next" aria-label="Next"${at === list.length - 1 ? " disabled" : ""}>›</button><div class="lb-count">${at + 1} / ${list.length}</div>`);
+    const goTo = async d => { const j = at + d; if (j < 0 || j >= list.length) return;
+      const ins = $$("input", lb); if (ins[0] && own) { const c = ins[0].value.trim(), al = ins[1] ? ins[1].value.trim() : (p.album || ""); if (c !== (p.caption || "") || al !== (p.album || "")) updatePhoto(p, { caption: c, album: al }); }
+      document.removeEventListener("keydown", key); lb.remove();
+      const r = innerWidth / 2, t = innerHeight / 2; actions.openPhoto({ dataset: { id: list[j] }, list, slide: d, getBoundingClientRect: () => ({ left: r, top: t, width: 1, height: 1 }) }); };
+    $(".lb-nav.prev", lb).onclick = e => { e.stopPropagation(); goTo(-1); };
+    $(".lb-nav.next", lb).onclick = e => { e.stopPropagation(); goTo(1); };
+    var key = e => { if (document.activeElement && document.activeElement.tagName === "INPUT") return; if (e.key === "ArrowLeft") goTo(-1); else if (e.key === "ArrowRight") goTo(1); };
+    document.addEventListener("keydown", key);
+    let sx = null; lb.addEventListener("touchstart", e => { sx = e.touches[0].clientX; }, { passive: true });
+    lb.addEventListener("touchend", e => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 50) goTo(dx < 0 ? 1 : -1); });
+    new MutationObserver((m, ob) => { if (!lb.isConnected) { document.removeEventListener("keydown", key); ob.disconnect(); } }).observe(document.body, { childList: true });
+  }
+  if (b.slide) lb.classList.add(b.slide > 0 ? "from-r" : "from-l");
   if (p.type === "video") { const v = $("video", lb); lb.classList.add("on"); Store.videoSrc(p).then(s => { if (s) v.src = s; else toast("Couldn't load video"); }).catch(() => toast("Couldn't load video")); }
   const img = $("img", lb), src = b.getBoundingClientRect();
-  const flip = () => { const r = img.getBoundingClientRect(); if (!r.width) return null; return `translate(${src.left + src.width / 2 - (r.left + r.width / 2)}px,${src.top + src.height / 2 - (r.top + r.height / 2)}px) scale(${Math.max(src.width / r.width, src.height / r.height)})`; };
+  const flip = () => { if (b.slide) return null; const r = img.getBoundingClientRect(); if (!r.width) return null; return `translate(${src.left + src.width / 2 - (r.left + r.width / 2)}px,${src.top + src.height / 2 - (r.top + r.height / 2)}px) scale(${Math.max(src.width / r.width, src.height / r.height)})`; };
   img.style.transition = "none"; img.onload = () => { img.style.transform = flip() || ""; img.getBoundingClientRect(); img.style.transition = ""; lb.classList.add("on"); img.style.transform = ""; };
   if (img.complete) img.onload();
   if (!p.data && !FULL[p.id] && p.type !== "video") Promise.resolve(loadFull(p)).then(s => { if (s && img.isConnected) img.src = s; });
-  const shut = () => { lb.classList.remove("on"); img.style.transform = flip() || "scale(.8)"; img.style.opacity = "0"; img.style.transition = "transform .45s var(--ease),opacity .45s"; setTimeout(() => lb.remove(), 420); };
+  const shut = () => { lb.classList.remove("on"); img.style.transform = flip() || "scale(.8)"; img.style.transition = "transform .42s cubic-bezier(.4,0,.2,1),opacity .18s .26s,border-radius .42s"; img.style.borderRadius = "14px"; img.style.opacity = "0"; setTimeout(() => lb.remove(), 450); };
   const close = async () => { const ins = $$("input", lb), c = ins[0].value.trim(), al = ins[1] ? ins[1].value.trim() : (p.album || "");
     shut(); if (c !== (p.caption || "") || al !== (p.album || "")) await updatePhoto(p, { caption: c, album: al }); };
   lb.onclick = e => { if (e.target === lb) close(); };
@@ -682,9 +710,8 @@ function chapterSheet(m, preset = {}) { const ed = !!(m && m.id); let loc = (m &
       $$("[data-r]", sh).forEach(b => b.onclick = () => { loc = r[+b.dataset.r]; delete loc.full; f.q.value = ""; $("#chRes", sh).innerHTML = ""; drawLoc(); }); };
     $("#chFind", sh).onclick = find; f.q.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); find(); } };
     f.onsubmit = async e => { e.preventDefault(); const btn = $("#chSave", f); btn.disabled = true; btn.style.opacity = .6;
-      const ids = [], nNew = pics.filter(p => p.file).length; let k = 0;
-      for (const p of pics) { if (p.id) { ids.push(p.id); continue; } k++; btn.textContent = `${tr("Saving photos")} ${k}/${nNew}…`;
-        const id = await Store.addPhoto(await compressImage(p.file), f.title.value.trim(), f.date.value); if (id) ids.push(id); }
+      btn.textContent = tr("Saving…");
+      const ids = (await Promise.all(pics.map(async p => p.id || await Store.addPhoto(await compressImage(p.file), f.title.value.trim(), f.date.value).catch(() => null)))).filter(Boolean);
       const v = { date: f.date.value, title: f.title.value.trim(), text: f.text.value.trim(), photo: ids[0] || null, photos: ids, loc: loc ? { lat: loc.lat, lng: loc.lng, name: loc.name || "" } : null };
       Store.update(s => { if (ed) Object.assign(s.timeline.find(y => y.id === m.id), v); else s.timeline.push(Object.assign({ id: uid(), by: me() }, v)); });
       close(); toast(ed ? "Saved" : "Chapter saved ♥"); if (MAP) { MAP._fitted = false; drawPins(); } };
@@ -1267,4 +1294,10 @@ actions.install = async () => { if (installEvt) { installEvt.prompt(); const r =
     : [["1", "Open this page in Chrome"], ["2", "Tap the ⋮ menu (top right)"], ["3", "Tap \"Add to home screen\" or \"Install app\""], ["4", "Tap Install — the ♥ icon appears on your phone"]])
     .map(([n, t]) => `<div class="inst-row"><span>${n}</span><p>${tr(t)}</p></div>`).join("")}</div><button class="btn" data-x>${tr("Got it")}</button>`, (sh, close) => { $("[data-x]", sh).onclick = close; }); };
 function shortcutGo() { const g = new URLSearchParams(location.search).get("go"); if (g === "chat") go("chat"); else if (g === "add") setTimeout(() => actions.fab(), 400); if (g) history.replaceState(null, "", location.pathname); }
+function upBar() { let b = document.getElementById("upbar"); const n = Store.pending;
+  if (!n) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement("div"); b.id = "upbar"; document.body.appendChild(b); }
+  b.textContent = "☁︎ " + tr("Uploading") + " " + n + "…"; }
+addEventListener("beforeunload", e => { if (Store.pending) { e.preventDefault(); e.returnValue = ""; } });
+addEventListener("keydown", e => { if (e.key === "Escape") { const c = document.querySelector(".lightbox [data-c]"); if (c) c.click(); } });
 })();

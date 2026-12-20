@@ -693,3 +693,39 @@ button.ch-drop{width:100%;color:inherit;font:inherit;padding:0}
 .pic-set{position:absolute;left:6px;right:6px;bottom:6px;padding:5px 6px;border-radius:10px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;font-weight:700;backdrop-filter:blur(6px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pic-set:hover{background:var(--accent)}
 .pic.cover{box-shadow:0 0 0 3px var(--accent)}
+#upbar{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top));z-index:90;background:var(--surface);border:1px solid var(--line);color:var(--ink);padding:8px 16px;border-radius:20px;font-size:14px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+/* v25 lightbox browsing */
+.lb-nav{position:fixed;top:50%;transform:translateY(-50%);width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:34px;line-height:1;display:grid;place-items:center;backdrop-filter:blur(12px);z-index:3;transition:background .2s,opacity .2s}
+.lb-nav:hover{background:rgba(255,255,255,.28)}.lb-nav:disabled{opacity:.2;pointer-events:none}
+.lb-nav.prev{left:max(16px,calc(50% - 420px))}.lb-nav.next{right:max(16px,calc(50% - 420px))}
+@media (max-width:700px){.lb-nav{width:40px;height:40px;font-size:26px;background:rgba(0,0,0,.35)}.lb-nav.prev{left:8px}.lb-nav.next{right:8px}}
+.lb-count{position:fixed;top:calc(22px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);color:#fff;font-size:14px;font-weight:600;background:rgba(255,255,255,.14);padding:6px 14px;border-radius:16px;backdrop-filter:blur(12px);z-index:3}
+.lightbox.from-r img,.lightbox.from-r video{animation:lbR .35s var(--ease)}.lightbox.from-l img,.lightbox.from-l video{animation:lbL .35s var(--ease)}
+@keyframes lbR{from{transform:translateX(60px);opacity:0}}@keyframes lbL{from{transform:translateX(-60px);opacity:0}}
+.lb-nav.prev{left:max(12px,calc(50% - 510px))}.lb-nav.next{right:max(12px,calc(50% - 510px))}
+.lightbox .field{background:rgba(255,255,255,.12)!important;color:#fff!important;border-color:rgba(255,255,255,.15)!important}
+.lightbox .field::placeholder{color:rgba(255,255,255,.55)}
+.lb-count{top:auto;bottom:calc(20px + env(safe-area-inset-bottom))}
+/* v26 compact chapter photos */
+.chapter .ch-photo{max-height:340px;overflow:hidden}
+.chapter .ch-photo img{width:100%;height:340px;object-fit:cover}
+.ch-mosaic{display:grid;gap:4px;height:320px;padding:0;overflow:hidden;border-radius:inherit;border-bottom-left-radius:0;border-bottom-right-radius:0}
+.ch-mosaic.n2{grid-template-columns:1fr 1fr}
+.ch-mosaic.n3{grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr}
+.ch-mosaic.n3 button:first-child{grid-row:span 2}
+.ch-mosaic button{position:relative;padding:0;overflow:hidden;min-height:0;cursor:pointer}
+.ch-mosaic img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s var(--ease)}
+.ch-mosaic button:hover img{transform:scale(1.04)}
+.ch-mosaic span{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.45);color:#fff;font-size:26px;font-weight:700}
+@media (max-width:700px){.ch-mosaic{height:240px}.chapter .ch-photo img{height:260px}}
+/* v26 smoother photo open/close */
+.lightbox{-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0);transition:background .45s cubic-bezier(.2,.8,.2,1),backdrop-filter .45s,-webkit-backdrop-filter .45s}
+.lightbox.on{background:rgba(8,6,14,.82);-webkit-backdrop-filter:blur(24px) saturate(1.2);backdrop-filter:blur(24px) saturate(1.2)}
+.lightbox img{transition:transform .55s cubic-bezier(.22,1,.36,1),border-radius .55s,opacity .3s,box-shadow .55s;transform-origin:center;box-shadow:0 0 0 rgba(0,0,0,0)}
+.lightbox.on img{box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.lightbox .bar,.lightbox .cap,.lightbox .field,.lightbox .lb-nav,.lightbox .lb-count,.lightbox small{opacity:0;transform:translateY(8px);transition:opacity .35s .18s,transform .45s .18s cubic-bezier(.22,1,.36,1)}
+.lightbox.on .bar,.lightbox.on .cap,.lightbox.on .field,.lightbox.on .lb-nav,.lightbox.on .lb-count,.lightbox.on small{opacity:1;transform:none}
+.lightbox.on .lb-nav{transform:translateY(-50%)}.lightbox .lb-nav{transform:translateY(calc(-50% + 8px))}
+.lightbox.on .lb-count{transform:translateX(-50%)}.lightbox .lb-count{transform:translate(-50%,8px)}
+.lightbox.from-r,.lightbox.from-l{transition:none}
+.lightbox.from-r img,.lightbox.from-l img{animation-duration:.4s;animation-timing-function:cubic-bezier(.22,1,.36,1)}
