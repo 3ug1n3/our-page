@@ -496,7 +496,7 @@ function icsExport() { const p = S().profile, L = []; const d8 = s => s.replace(
   const st = parseD(p.start); [100, 200, 300, 500, 1000, 1500, 2000, 3000].forEach(n => { const d = new Date(st.getTime() + n * DAY); if (d >= today0()) ev("💯 " + n + " days together", keyD(d), 0, "d" + n); });
   const txt = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Us//EN", ...L.filter(Boolean), "END:VCALENDAR"].join("\r\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/calendar" })); a.download = "our-dates.ics"; a.click(); toast("Open the file to add to your calendar 📅"); }
-actions.copyCode = () => { const t = `Join our page ♥ ${location.origin + location.pathname} — create your account, tap "Join with code" and enter: ${Store.code}`; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Copied — send it to your partner ♥"), () => toast(Store.code)); };
+actions.copyCode = () => { const t = Store.code; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Copied — send it to your partner ♥"), () => toast(Store.code)); };
 actions.goBucket = () => { sub.together = "bucket"; go("together"); };
 actions.goNotes = () => { sub.together = "notes"; go("together"); };
 actions.addPhotosHome = () => { sub.memories = "gallery"; go("memories"); setTimeout(() => $("#photoIn") && $("#photoIn").click(), 100); };
