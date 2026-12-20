@@ -851,3 +851,16 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:.55;cursor:pointer;f
 .dp-m{height:46px;border-radius:14px;font-weight:600}.dp-m:hover{background:var(--surface2)}.dp-m.sel{background:var(--accent);color:#fff}
 .dp-f{display:flex;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 .dp-f button{color:var(--accent);font-weight:600;padding:6px 10px;border-radius:10px}.dp-f button:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+/* v37 settings bars in Us */
+.sbars{display:flex;flex-direction:column;gap:10px}
+.sbar{background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;transition:background .2s}
+.sbar summary{list-style:none;display:flex;align-items:center;gap:14px;padding:14px 18px;cursor:pointer;user-select:none}
+.sbar summary::-webkit-details-marker{display:none}
+.sbar summary b{display:block;font-size:16px}.sbar summary small{display:block;color:var(--sub);font-size:13px;margin-top:2px}
+.sbar summary .chev{transition:transform .3s cubic-bezier(.22,1,.36,1);color:var(--sub);font-size:20px}
+.sbar[open] summary .chev{transform:rotate(90deg)}
+.sbar summary:hover{background:var(--surface2)}
+.sbar .sbody{padding:4px 18px 18px;animation:sbIn .3s cubic-bezier(.22,1,.36,1)}
+@keyframes sbIn{from{opacity:0;transform:translateY(-6px)}}
+.sbar .sbody>.card,.sbar .sbody>.list{background:transparent;border:0;box-shadow:none;padding:0;margin:0}
+.sbar summary .grow{flex:1;min-width:0}.sbar .sbody .card,.sbar .sbody .list{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}

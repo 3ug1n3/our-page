@@ -242,6 +242,12 @@ const nm = i => (S().profile ? (i === 1 ? S().profile.n1 : S().profile.n2) : "")
 
 // ───────── navigation ─────────
 let tab = "home";
+const G = i => (S() && S().profile || {})["g" + i] || (i === 1 ? "m" : "f");
+const himMode = () => G(other()) === "m";
+const POSS = "habits|day|mood|moods|mood emojis|life|friends|family|favourite|favorite|birthday|feelings";
+function gxs(s) { if (!himMode() || typeof s !== "string") return s;
+  return s.replace(new RegExp("\\bher (?=(" + POSS + ")\\b)", "g"), "his ").replace(new RegExp("\\bHER (?=(" + POSS.toUpperCase() + ")\\b)", "g"), "HIS ")
+    .replace(/(?<![-\w])her(?![-\w])/g, "him").replace(/(?<![-\w])Her(?![-\w])/g, "Him").replace(/(?<![-\w])HER(?![-\w])/g, "HIM").replace(/\bshe\b/g, "he").replace(/\bShe\b/g, "He").replace(/\bgirlfriend\b/g, "boyfriend").replace(/她/g, "他"); }
 const sub = { memories: "timeline", together: "bucket" };
 const views = {};
 const ORDER = ["home", "memories", "plans", "chat", "me", "her", "us"];
@@ -297,12 +303,14 @@ function render(anim) {
   { const f = $("#fab"); if (f) f.hidden = tab === "chat"; }
   if (S() && !S().profile) { el.innerHTML = `<div class="still"><div class="card empty">Setting up your page…</div></div>`;
     if (!render._setup) { render._setup = 1; Gate.setup().then(() => { render._setup = 0; render(true); }); } return; }
-  let inner; try { inner = views[tab](); } catch (e) { showErr("Render " + tab + ": " + e.message); console.error(e); inner = `<div class="card empty">Something went wrong showing this page.<br><small>${esc(e.message)}</small></div>`; }
+  let inner; try { inner = views[tab](); if (tab === "her") inner = gxs(inner); } catch (e) { showErr("Render " + tab + ": " + e.message); console.error(e); inner = `<div class="card empty">Something went wrong showing this page.<br><small>${esc(e.message)}</small></div>`; }
   const html = `<div class="${anim ? "view" : "still"}">${inner}</div>`;
   if (anim || !el.firstElementChild) { el.innerHTML = html; }
   else { const t = document.createElement("div"); t.innerHTML = html; morph(el.firstElementChild, t.firstElementChild); }
   $$(".widgets>*,.tiles>*,.gallery>*,.tl>*", el).forEach((c, i) => { c.style.setProperty("--i", i); if (!anim) c.style.animation = "none"; });
 
+  if (tab === "us" && !usPage) bindSettings(el);
+  { const hl = $('#tabbar [data-tab="her"] span:last-child'); if (hl) hl.textContent = tr(himMode() ? "Him" : "Her"); }
   if (anim) countUp();
   bind(el);
   placePills(); placeInd(); applyWall(); afterRender();
@@ -807,19 +815,15 @@ views.us = () => { if (usPage && views[usPage]) return `<button class="back-btn"
   const P = S().profile || {};
   return `<div class="top"><h1 class="large">Us</h1></div>
   <div class="hub-head card"><div class="hub-names">${esc(nm(1))} &amp; ${esc(nm(2))}</div><small>${tr("together since")} ${P.start ? fmtD(P.start) : ""}</small></div>
-  <div class="section-h">${tr("Together")}</div>
-  <div class="hub">${row("usFun", "🎲", "Fun", "Questions, quizzes and games")}</div>
-  <div class="section-h">${tr("Just for me")}</div>
-  
   ${installCard()}
-  <div class="section-h">${tr("More")}</div>
-  <div class="hub">${row("settings", "⚙️", "Settings", "Names, dates, theme, passcode, language")}</div>`; };
+  <div class="section-h">${tr("Settings")}</div>
+  <div class="sbars">${settingsHTML()}</div>`; };
 actions.usBack = () => go("us");
 actions.usPlans = () => go("together"); actions.usFun = () => go("fun"); actions.usMe = () => go("me");
 // one big + button
 const FAB_ITEMS = [["ch", "📖", "New chapter", "A story with photo & place", "#ff2d6f"], ["ph", "🖼", "Photos", "Add photos or videos", "#ff9500"], ["dt", "📅", "Plan a date", "Put it on our calendar", "#5856d6"],
   ["nt", "💌", "Love note", "Stick a note for them", "#ff6b9a"], ["bk", "✨", "Bucket list", "Something to do together", "#34c759"], ["hr", "💡", "About her", "Save something you noticed", "#af52de"]];
-actions.fab = () => sheet("Add something", `<div class="fab-grid">${FAB_ITEMS.map(([k, e, t, s, c]) => `<button class="fab-tile" data-k="${k}" style="--c:${c}"><span class="fab-ic">${e}</span><b>${tr(t)}</b><small>${tr(s)}</small></button>`).join("")}</div>`, (sh, close) => {
+actions.fab = () => sheet("Add something", `<div class="fab-grid">${FAB_ITEMS.map(([k, e, t, s, c]) => `<button class="fab-tile" data-k="${k}" style="--c:${c}"><span class="fab-ic">${e}</span><b>${gxs(tr(t))}</b><small>${tr(s)}</small></button>`).join("")}</div>`, (sh, close) => {
   $$(".fab-tile", sh).forEach((b, i) => { b.style.setProperty("--i", i); b.onclick = () => { close(); setTimeout(() => fabGo(b.dataset.k), 220); }; }); }, { cls: "fab-sheet" });
 function fabGo(v) {
   if (v === "ch") actions.addMoment();
@@ -986,11 +990,11 @@ actions.moodHistory = () => {
 };
 
 // ═════════════ SETTINGS ═════════════
-actions.settings = () => {
-  const p = S().profile;
-  sheet("Settings", `
+const SOPEN = new Set();
+const settingsHTML = () => { const p = S().profile; return `<details class="sbar" data-k="prof"${SOPEN.has("prof") ? " open" : ""}><summary><span class="hub-ic">👤</span><span class="grow"><b>${tr("Profile")}</b><small>${tr("Names, dates, photos")}</small></span><span class="chev">›</span></summary><div class="sbody">
   <form id="pf">
     <label class="lbl">Names</label><div style="display:flex;gap:8px"><input class="field" name="n1" value="${esc(p.n1)}" required><input class="field" name="n2" value="${esc(p.n2)}" required></div>
+    <div style="display:flex;gap:8px"><select class="field" name="g1">${["m","f"].map(x => `<option value="${x}"${G(1) === x ? " selected" : ""}>${x === "m" ? tr("Male ♂") : tr("Female ♀")}</option>`).join("")}</select><select class="field" name="g2">${["m","f"].map(x => `<option value="${x}"${G(2) === x ? " selected" : ""}>${x === "m" ? tr("Male ♂") : tr("Female ♀")}</option>`).join("")}</select></div>
     <label class="lbl">We met on</label><input class="field" type="date" name="met" value="${esc(p.met || "")}" max="${keyD()}">
     <label class="lbl">Together since</label><input class="field" type="date" name="start" value="${esc(p.start)}" required>
     <label class="lbl">${esc(p.n1)}'s birthday</label><input class="field" type="date" name="b1" value="${esc(p.b1 || "")}">
@@ -999,34 +1003,28 @@ actions.settings = () => {
     <label class="lbl">Cover photo (top of home page)</label><input class="field" type="file" name="cover" accept="image/*">
     <label class="lbl">Wallpaper photo (behind the glass)</label><input class="field" type="file" name="wall" accept="image/*">
     ${p.wall ? `<label style="display:flex;gap:10px;align-items:center;margin:0 6px 14px;font-size:15px"><input type="checkbox" name="nowall" style="width:20px;height:20px;accent-color:var(--accent)"> Remove wallpaper photo</label>` : ""}
-    <button class="btn">Save</button>
-  </form>
-  <div class="section-h">Theme</div>
-  <div class="card">
-    <label class="lbl">Accent colour</label><div class="colors">${ACCENTS.map(c => `<button data-accent="${c}" class="${(ls.get("us_theme", {}).accent || ACCENTS[0]) === c ? "on" : ""}" style="background:${c}"></button>`).join("")}</div>
-    <label class="lbl">Background</label><div class="walls">${Object.entries(WALLS).map(([k, n]) => `<button data-wallk="${k}" class="wsw ws-${k}${(ls.get("us_theme", {}).wall || "rose") === k ? " on" : ""}"><span>${n}</span></button>`).join("")}</div>
-  </div>
-  <div class="section-h">Language</div>
-  <div class="choice"><button data-lang="en" class="${lang() === "en" ? "on" : ""}">English</button><button data-lang="zh" class="${lang() === "zh" ? "on" : ""}">中文</button></div>
-  <div class="section-h">Reminders</div>
-  <div class="list">
-    <button class="row plain" id="notifBtn"><div class="grow"><div class="t">Get alerts on this device</div><div class="s" id="notifS">${ls.get("us_notif") === 1 && "Notification" in window && Notification.permission === "granted" ? "On ✓ — anniversaries, birthdays, love from your partner" : "Off"}</div></div><span class="badge">🔔</span></button>
-    <button class="row plain" id="icsBtn"><div class="grow"><div class="t">Add dates to my phone calendar</div><div class="s">Reminders 1 day before, even when the site is closed</div></div><span class="badge">📅</span></button>
-  </div>
-  <div class="section-h">This device</div>
-  ${Store.mode === "cloud" ? "" : `<label class="lbl">I am</label>`}<div class="choice" style="${Store.mode === "cloud" ? "display:none" : ""}"><button data-me="1" class="${me() === 1 ? "on" : ""}">${esc(p.n1)}</button><button data-me="2" class="${me() === 2 ? "on" : ""}">${esc(p.n2)}</button></div>
-  <div class="list">
-    <button class="row plain" id="chpin" style="width:100%;text-align:left"><div class="grow t">Change passcode</div><span class="badge">›</span></button>
-    <button class="row plain" id="lockNow" style="width:100%;text-align:left"><div class="grow t">Lock now</div><span class="badge">🔒</span></button>
-  </div>
-  ${Store.mode === "cloud" ? `<div class="section-h">${tr("Partner")}</div>
+    <button class="btn">${tr("Save")}</button>
+  </form></div></details>${Store.mode === "cloud" ? `<details class="sbar" data-k="pair"${SOPEN.has("pair") ? " open" : ""}><summary><span class="hub-ic">💞</span><span class="grow"><b>${tr("Partner")}</b><small>${tr("Pairing code, unpair")}</small></span><span class="chev">›</span></summary><div class="sbody">
   <div class="list pair-box">
     <div class="row plain"><div class="grow"><div class="t">${(Store.members || []).length > 1 ? "💞 " + tr("Paired with") + " " + esc(nm(other())) : "⏳ " + tr("Waiting for your partner")}</div>
       <div class="s">${(Store.members || []).length > 1 ? tr("You both see and edit the same page") : tr("Send them this code — they tap “Join with code”")}</div></div>
       <button class="badge pair-code" data-act="copyCode" title="Copy">${esc(Store.code || "")}</button></div>
     <button class="row plain" id="unpair" style="width:100%;text-align:left;color:#ff3b30"><div class="grow t">${(Store.members || []).length > 1 ? tr("Unpair") : tr("Leave this page")}</div><span class="badge">💔</span></button>
-  </div>` : ""}
-  <div class="section-h">Data</div>
+  </div></div></details>` : ""}<details class="sbar" data-k="theme"${SOPEN.has("theme") ? " open" : ""}><summary><span class="hub-ic">🎨</span><span class="grow"><b>${tr("Theme")}</b><small>${tr("Colour and background")}</small></span><span class="chev">›</span></summary><div class="sbody">
+  <div class="card">
+    <label class="lbl">Accent colour</label><div class="colors">${ACCENTS.map(c => `<button data-accent="${c}" class="${(ls.get("us_theme", {}).accent || ACCENTS[0]) === c ? "on" : ""}" style="background:${c}"></button>`).join("")}</div>
+    <label class="lbl">Background</label><div class="walls">${Object.entries(WALLS).map(([k, n]) => `<button data-wallk="${k}" class="wsw ws-${k}${(ls.get("us_theme", {}).wall || "rose") === k ? " on" : ""}"><span>${n}</span></button>`).join("")}</div>
+  </div></div></details><details class="sbar" data-k="lang"${SOPEN.has("lang") ? " open" : ""}><summary><span class="hub-ic">🌐</span><span class="grow"><b>${tr("Language")}</b><small>${tr("English / 中文")}</small></span><span class="chev">›</span></summary><div class="sbody">
+  <div class="choice"><button data-lang="en" class="${lang() === "en" ? "on" : ""}">English</button><button data-lang="zh" class="${lang() === "zh" ? "on" : ""}">中文</button></div></div></details><details class="sbar" data-k="rem"${SOPEN.has("rem") ? " open" : ""}><summary><span class="hub-ic">🔔</span><span class="grow"><b>${tr("Reminders")}</b><small>${tr("Alerts and calendar")}</small></span><span class="chev">›</span></summary><div class="sbody">
+  <div class="list">
+    <button class="row plain" id="notifBtn"><div class="grow"><div class="t">Get alerts on this device</div><div class="s" id="notifS">${ls.get("us_notif") === 1 && "Notification" in window && Notification.permission === "granted" ? "On ✓ — anniversaries, birthdays, love from your partner" : "Off"}</div></div><span class="badge">🔔</span></button>
+    <button class="row plain" id="icsBtn"><div class="grow"><div class="t">Add dates to my phone calendar</div><div class="s">Reminders 1 day before, even when the site is closed</div></div><span class="badge">📅</span></button>
+  </div></div></details><details class="sbar" data-k="sec"${SOPEN.has("sec") ? " open" : ""}><summary><span class="hub-ic">🔒</span><span class="grow"><b>${tr("Passcode")}</b><small>${tr("Change passcode, lock now")}</small></span><span class="chev">›</span></summary><div class="sbody">
+  ${Store.mode === "cloud" ? "" : `<label class="lbl">I am</label>`}<div class="choice" style="${Store.mode === "cloud" ? "display:none" : ""}"><button data-me="1" class="${me() === 1 ? "on" : ""}">${esc(p.n1)}</button><button data-me="2" class="${me() === 2 ? "on" : ""}">${esc(p.n2)}</button></div>
+  <div class="list">
+    <button class="row plain" id="chpin" style="width:100%;text-align:left"><div class="grow t">Change passcode</div><span class="badge">›</span></button>
+    <button class="row plain" id="lockNow" style="width:100%;text-align:left"><div class="grow t">Lock now</div><span class="badge">🔒</span></button>
+  </div></div></details><details class="sbar" data-k="data"${SOPEN.has("data") ? " open" : ""}><summary><span class="hub-ic">💾</span><span class="grow"><b>${tr("Account & data")}</b><small>${tr("Sync, backup, sign out")}</small></span><span class="chev">›</span></summary><div class="sbody">
   <div class="list">
     ${Store.mode === "cloud" ? `
     <div class="row plain"><div class="grow"><div class="t">Signed in as</div><div class="s">${esc(Store.user ? Store.user.email : "")}</div></div></div>` : ""}
@@ -1034,13 +1032,16 @@ actions.settings = () => {
     <button class="row plain" id="exp" style="width:100%;text-align:left"><div class="grow t">Export backup</div><span class="badge">⬇︎</span></button>
     <label class="row plain" style="cursor:pointer"><div class="grow t">Import backup</div><span class="badge">⬆︎</span><input type="file" id="imp" accept=".json" hidden></label>
     ${Store.mode === "cloud" ? `<button class="row plain" id="so" style="width:100%;text-align:left;color:var(--accent)"><div class="grow t">Sign out</div></button>` : ""}
-  </div>`, (sh, close) => {
+  </div></div></details>`; };
+function bindSettings(sh) { const close = () => {}; if (!$("#pf", sh)) return;
+  $$("details.sbar", sh).forEach(d => d.ontoggle = () => { d.open ? SOPEN.add(d.dataset.k) : SOPEN.delete(d.dataset.k); });
+
     $("#pf", sh).onsubmit = async e => { e.preventDefault(); const f = e.target;
       const av = {}; for (const i of [1, 2]) if (f["av" + i].files[0]) av["av" + i] = await Store.addPhoto(await compressImage(f["av" + i].files[0], 400), nm(i), keyD(), "avatar");
       if (f.cover.files[0]) av.cover = await Store.addPhoto(await compressImage(f.cover.files[0], 1800, .82), "Cover", keyD(), "cover");
       if (f.wall.files[0]) av.wall = await Store.addPhoto(await compressImage(f.wall.files[0], 1400, .8), "Wallpaper", keyD(), "wall");
       else if (f.nowall && f.nowall.checked) av.wall = null;
-      Store.update(s => Object.assign(s.profile, { n1: f.n1.value.trim(), n2: f.n2.value.trim(), met: f.met.value, start: f.start.value, b1: f.b1.value, b2: f.b2.value }, av)); close(); toast("Saved"); };
+      Store.update(s => Object.assign(s.profile, { n1: f.n1.value.trim(), n2: f.n2.value.trim(), g1: f.g1.value, g2: f.g2.value, met: f.met.value, start: f.start.value, b1: f.b1.value, b2: f.b2.value }, av)); toast("Saved"); };
     $$("[data-me]", sh).forEach(b => b.onclick = () => { ls.set("us_me", +b.dataset.me); $$("[data-me]", sh).forEach(x => x.classList.toggle("on", x === b)); refresh(); });
     $$("[data-accent]", sh).forEach(b => b.onclick = () => { const t = ls.get("us_theme", {}); t.accent = b.dataset.accent; ls.set("us_theme", t); applyTheme(); $$("[data-accent]", sh).forEach(x => x.classList.toggle("on", x === b)); });
     $$("[data-wallk]", sh).forEach(b => b.onclick = () => { const t = ls.get("us_theme", {}); t.wall = b.dataset.wallk; ls.set("us_theme", t); applyTheme(); $$("[data-wallk]", sh).forEach(x => x.classList.toggle("on", x === b)); });
@@ -1049,21 +1050,21 @@ actions.settings = () => {
       if (ls.get("us_notif") === 1 && Notification.permission === "granted") { ls.set("us_notif", 0); $("#notifS", sh).textContent = tr("Off"); return; }
       const r = await Notification.requestPermission(); if (r === "granted") { ls.set("us_notif", 1); $("#notifS", sh).textContent = tr("On ✓"); notify("Notifications on ♥", "We'll remind you of your special days"); checkReminders(); } else toast("Notifications blocked in browser settings"); };
     $("#icsBtn", sh).onclick = icsExport;
-    $("#chpin", sh).onclick = () => { close(); Gate.newPin(() => toast("Passcode changed")); };
-    $("#lockNow", sh).onclick = () => { close(); Gate.lock(); };
+    $("#chpin", sh).onclick = () => { Gate.newPin(() => toast("Passcode changed")); };
+    $("#lockNow", sh).onclick = () => { Gate.lock(); };
     $("#exp", sh).onclick = () => { const blob = new Blob([JSON.stringify({ state: Store.state, photos: Store.photos })], { type: "application/json" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `us-backup-${keyD()}.json`; a.click(); };
     $("#imp", sh).onchange = async e => { const f = e.target.files[0]; if (!f || !confirm("Replace current data with this backup?")) return;
-      try { const d = JSON.parse(await f.text()); Store.update(s => Object.assign(s, d.state)); for (const p of d.photos || []) { if (Store.mode === "local") Store.photos.push(p); else await Store.pcol.doc(p.id).set(p); } if (Store.mode === "local") ls.set("us_photos", Store.photos); close(); toast("Imported ♥"); refresh(); } catch (er) { toast("Invalid backup file"); } };
+      try { const d = JSON.parse(await f.text()); Store.update(s => Object.assign(s, d.state)); for (const p of d.photos || []) { if (Store.mode === "local") Store.photos.push(p); else await Store.pcol.doc(p.id).set(p); } if (Store.mode === "local") ls.set("us_photos", Store.photos);toast("Imported ♥"); refresh(); } catch (er) { toast("Invalid backup file"); } };
     const so = $("#so", sh); if (so) so.onclick = () => Store.auth.signOut().then(() => location.reload());
     const up = $("#unpair", sh); if (up) up.onclick = async () => {
       const paired = (Store.members || []).length > 1;
       const v = await choose(paired ? tr("Unpair from") + " " + nm(other()) + "?" : tr("Leave this page?"),
         paired ? tr("You'll stop seeing this page. Everything stays saved for your partner, and you can pair again later with the same code.") : tr("You can start a new page or join your partner's page with their code."),
         [{ label: paired ? tr("Unpair") : tr("Leave"), value: 1, danger: true }]);
-      if (!v) return; close(); loading(true, tr("Unpairing…"));
+      if (!v) return; loading(true, tr("Unpairing…"));
       try { await Store.unpair(); location.reload(); } catch (e) { Gate.hide(); showErr(tr("Couldn't unpair: ") + (e.code || e.message)); } };
-  });
-};
+  }
+actions.settings = () => go("us");
 
 // ═════════════ GATE: login / setup / passcode ═════════════
 const Gate = {
@@ -1127,6 +1128,7 @@ const Gate = {
     let who = 1;
     this.show(`<div class="setup"><div style="font-size:54px">💞</div><h1>Make it yours</h1><p class="lead">Tell us about you two. You can change all of this later.</p>
       <form id="su"><label class="lbl">Your names</label><div style="display:flex;gap:8px"><input class="field" name="n1" placeholder="Name 1" required><input class="field" name="n2" placeholder="Name 2" required></div>
+      <div style="display:flex;gap:8px"><select class="field" name="g1">${["m","f"].map(x => `<option value="${x}"${"m" === x ? " selected" : ""}>${x === "m" ? tr("Male ♂") : tr("Female ♀")}</option>`).join("")}</select><select class="field" name="g2">${["m","f"].map(x => `<option value="${x}"${"f" === x ? " selected" : ""}>${x === "m" ? tr("Male ♂") : tr("Female ♀")}</option>`).join("")}</select></div>
       <label class="lbl">We met on (optional)</label><input class="field" type="date" name="met" max="${keyD()}">
       <label class="lbl">Together since</label><input class="field" type="date" name="start" max="${keyD()}" required>
       <label class="lbl">Birthday 1 (optional)</label><input class="field" type="date" name="b1">
@@ -1138,7 +1140,7 @@ const Gate = {
     f.n1.oninput = f.n2.oninput = lab; $$("[data-w]").forEach(b => b.onclick = () => { who = +b.dataset.w; lab(); });
     if (Store.mode === "cloud") { who = me(); f.n1.placeholder = tr("Your name"); f.n2.placeholder = tr("Partner's name"); }
     f.onsubmit = e => { e.preventDefault(); ls.set("us_me", who);
-      Store.update(s => s.profile = { n1: f.n1.value.trim(), n2: f.n2.value.trim(), met: f.met.value, start: f.start.value, b1: f.b1.value, b2: f.b2.value }); res(); };
+      Store.update(s => s.profile = { n1: f.n1.value.trim(), n2: f.n2.value.trim(), g1: f.g1.value, g2: f.g2.value, met: f.met.value, start: f.start.value, b1: f.b1.value, b2: f.b2.value }); res(); };
   }); },
   pickMe() { return new Promise(res => {
     const p = S().profile;
@@ -1293,7 +1295,7 @@ function herContext() { const P = HP(), o = other(), her = nm(o);
   const chat = Store.msgs.slice(-40).map(m => `${m.by === o ? her : "Me"}: ${m.t}`).join("\n");
   const ev = upcoming().slice(0, 5).map(u => `${u.t} in ${u.n} days`).join(", ");
   return `Partner's name: ${her}. Together since ${(S().profile || {}).start}.\nMY NOTES ABOUT ${her.toUpperCase()}:\n${notes}\nHER MOOD EMOJIS BY DAY: ${moods}\nUPCOMING: ${ev || "(none)"}\nRECENT CHAT:\n${chat || "(none)"}`; }
-const COACH_SYS = () => `You are a warm, practical relationship coach helping a young man in Malaysia understand and care for his girlfriend ${nm(other())}. Use ONLY the notes and data given as facts about her; do not invent facts. Be kind, specific and short (under 180 words), with clear steps. Encourage honest, respectful communication; never suggest manipulation, jealousy tricks or tracking her. If something sounds serious (safety, mental health), gently suggest talking to her directly or a professional. Reply in the language the user writes in (English or Chinese).`;
+const COACH_SYS = () => gxs(`You are a warm, practical relationship coach helping a young ${G(me()) === "m" ? "man" : "woman"} in Malaysia understand and care for their girlfriend ${nm(other())}. Use ONLY the notes and data given as facts about her; do not invent facts. Be kind, specific and short (under 180 words), with clear steps. Encourage honest, respectful communication; never suggest manipulation, jealousy tricks or tracking her. If something sounds serious (safety, mental health), gently suggest talking to her directly or a professional. Reply in the language the user writes in (English or Chinese).`);
 function aiErr(e) { const m = (e && e.message) || "";
   if (m === "demo") return tr("The AI coach works after you sign in (not in the demo).");
   if (/not.*enabled|PERMISSION_DENIED|api-not-enabled|403/i.test(m)) return tr("AI isn't switched on yet in Firebase.");
