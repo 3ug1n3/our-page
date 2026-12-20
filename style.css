@@ -803,3 +803,25 @@ button.ch-drop{width:100%;color:inherit;font:inherit;padding:0}
 .lb-mid{align-items:center}
 .lightbox.from-r .lb-strip,.lightbox.from-l .lb-strip,.lightbox .lb-strip{transform:translateX(-50%)!important}
 .lb-title:not(:focus):not(:hover){background:transparent!important}
+.gate-note{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);font-weight:600;font-size:14px;padding:10px 14px;border-radius:14px;margin:0 0 14px;animation:rise .4s var(--ease) both}
+
+/* v32 motion polish */
+@media (prefers-reduced-motion:no-preference){
+  ::view-transition-old(root),::view-transition-new(root){animation-duration:.32s;animation-timing-function:cubic-bezier(.22,1,.36,1)}
+  #screen>*{animation:pageIn .45s cubic-bezier(.22,1,.36,1) both}
+  #screen>*:nth-child(2){animation-delay:.04s}#screen>*:nth-child(3){animation-delay:.08s}#screen>*:nth-child(4){animation-delay:.12s}#screen>*:nth-child(n+5){animation-delay:.16s}
+  .list>*,.story>*,.hub>*,.gallery>*{animation:pageIn .45s cubic-bezier(.22,1,.36,1) both}
+  .list>*:nth-child(2),.story>*:nth-child(2),.hub>*:nth-child(2),.gallery>*:nth-child(2){animation-delay:.05s}
+  .list>*:nth-child(3),.story>*:nth-child(3),.hub>*:nth-child(3),.gallery>*:nth-child(3){animation-delay:.1s}
+  .list>*:nth-child(n+4),.story>*:nth-child(n+4),.hub>*:nth-child(n+4),.gallery>*:nth-child(n+4){animation-delay:.14s}
+}
+@keyframes pageIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+button,.chapter,.hub-row,.row,.w,.tile,.chip{transition:transform .2s cubic-bezier(.22,1,.36,1),background-color .2s,border-color .2s,box-shadow .2s,opacity .2s}
+.chapter:active,.hub-row:active,.w:active,.tile:active{transform:scale(.985)}
+.chip:active,.btn:active,.icon-btn:active,#fab:active{transform:scale(.94)}
+.tabbar button{transition:color .25s,background-color .25s,transform .2s}
+.tabbar button:active{transform:scale(.92)}
+.seg button{transition:color .25s}
+/* fab no longer covers content on phones */
+@media (max-width:899px){#fab{width:52px;height:52px;font-size:30px;bottom:calc(92px + var(--safe-b));right:16px}#screen{padding-bottom:170px!important}}
+.pair-code{font-size:17px!important;letter-spacing:3px;font-weight:800;color:var(--accent)!important;background:color-mix(in srgb,var(--accent) 12%,transparent)!important;padding:6px 12px!important;border-radius:12px;cursor:pointer}

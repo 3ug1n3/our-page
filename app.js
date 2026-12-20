@@ -92,7 +92,7 @@ const Store = {
       const ref = this.fs.collection("couples").doc(code);
       try { await ref.set({ members: [this.user.uid], created: Date.now() }); }
       catch (e) { if (e.code === "permission-denied") continue; throw e; }
-      await this.fs.collection("users").doc(this.user.uid).set({ couple: code, slot: 1 });
+      await this.fs.collection("users").doc(this.user.uid).set({ couple: code, slot: 1 }, { merge: true });
       return code;
     }
     throw new Error("Couldn't make a code, try again");
@@ -103,10 +103,11 @@ const Store = {
     const s = await ref.get().catch(() => null);
     if (!s || !s.exists) throw new Error("No page with that code — check the letters");
     const m = s.data().members || [];
-    if (m.includes(this.user.uid)) { await this.fs.collection("users").doc(this.user.uid).set({ couple: code, slot: m.indexOf(this.user.uid) + 1 }); return; }
+    if (m.includes(this.user.uid)) { await this.fs.collection("users").doc(this.user.uid).set({ couple: code, slot: m.indexOf(this.user.uid) + 1 }, { merge: true }); return; }
     if (m.length >= 2) throw new Error("That page already has two people");
-    await ref.update({ members: m.concat([this.user.uid]) });
-    await this.fs.collection("users").doc(this.user.uid).set({ couple: code, slot: 2 });
+    const slot = s.data().free || 2;
+    await ref.update({ members: m.concat([this.user.uid]), free: firebase.firestore.FieldValue.delete() });
+    await this.fs.collection("users").doc(this.user.uid).set({ couple: code, slot }, { merge: true });
   },
   async attachCloud(code) {
     this.code = code;
@@ -155,6 +156,9 @@ const Store = {
     promise.then(() => { this.pending--; upBar(); if (!this.pending) toast(tr("Photos uploaded ✓")); })
       .catch(e => { this.pending--; upBar(); showErr("Photo upload failed: " + (e.code || e.message)); });
     return id; },
+  async unpair() { const uid = this.user.uid, code = this.code;
+    await this.fs.collection("couples").doc(code).update({ members: firebase.firestore.FieldValue.arrayRemove(uid), free: me() });
+    await this.fs.collection("users").doc(uid).set({ couple: firebase.firestore.FieldValue.delete(), slot: firebase.firestore.FieldValue.delete() }, { merge: true }); },
   async delPhoto(id) {
     const vp = this.photo(id); if (vp && vp.type === "video" && this.mode === "cloud") { for (let i = 0; i < (vp.chunks || 0); i++) this.base.collection("vchunks").doc(id + "_" + i).delete().catch(() => {}); }
     if (this.mode !== "cloud") { this.photos = this.photos.filter(p => p.id !== id); if (this.mode === "local") ls.set("us_photos", this.photos); refresh(); }
@@ -1015,9 +1019,16 @@ actions.settings = () => {
     <button class="row plain" id="chpin" style="width:100%;text-align:left"><div class="grow t">Change passcode</div><span class="badge">›</span></button>
     <button class="row plain" id="lockNow" style="width:100%;text-align:left"><div class="grow t">Lock now</div><span class="badge">🔒</span></button>
   </div>
+  ${Store.mode === "cloud" ? `<div class="section-h">${tr("Partner")}</div>
+  <div class="list pair-box">
+    <div class="row plain"><div class="grow"><div class="t">${(Store.members || []).length > 1 ? "💞 " + tr("Paired with") + " " + esc(nm(other())) : "⏳ " + tr("Waiting for your partner")}</div>
+      <div class="s">${(Store.members || []).length > 1 ? tr("You both see and edit the same page") : tr("Send them this code — they tap “Join with code”")}</div></div>
+      <button class="badge pair-code" data-act="copyCode" title="Copy">${esc(Store.code || "")}</button></div>
+    <button class="row plain" id="unpair" style="width:100%;text-align:left;color:#ff3b30"><div class="grow t">${(Store.members || []).length > 1 ? tr("Unpair") : tr("Leave this page")}</div><span class="badge">💔</span></button>
+  </div>` : ""}
   <div class="section-h">Data</div>
   <div class="list">
-    ${Store.mode === "cloud" ? `<div class="row plain"><div class="grow"><div class="t">Pairing code</div><div class="s">Your partner uses this to join · only 2 people can ever join</div></div><span class="badge" style="font-size:18px;letter-spacing:3px;color:var(--text);font-weight:800">${esc(Store.code || "")}</span></div>
+    ${Store.mode === "cloud" ? `
     <div class="row plain"><div class="grow"><div class="t">Signed in as</div><div class="s">${esc(Store.user ? Store.user.email : "")}</div></div></div>` : ""}
     <div class="row plain"><div class="grow"><div class="t">Sync</div><div class="s">${Store.mode === "cloud" ? "On — both phones share everything" : "Off — saved on this device only (see README to turn on)"}</div></div><span class="badge">${Store.mode === "cloud" ? "☁︎" : "📱"}</span></div>
     <button class="row plain" id="exp" style="width:100%;text-align:left"><div class="grow t">Export backup</div><span class="badge">⬇︎</span></button>
@@ -1044,6 +1055,13 @@ actions.settings = () => {
     $("#imp", sh).onchange = async e => { const f = e.target.files[0]; if (!f || !confirm("Replace current data with this backup?")) return;
       try { const d = JSON.parse(await f.text()); Store.update(s => Object.assign(s, d.state)); for (const p of d.photos || []) { if (Store.mode === "local") Store.photos.push(p); else await Store.pcol.doc(p.id).set(p); } if (Store.mode === "local") ls.set("us_photos", Store.photos); close(); toast("Imported ♥"); refresh(); } catch (er) { toast("Invalid backup file"); } };
     const so = $("#so", sh); if (so) so.onclick = () => Store.auth.signOut().then(() => location.reload());
+    const up = $("#unpair", sh); if (up) up.onclick = async () => {
+      const paired = (Store.members || []).length > 1;
+      const v = await choose(paired ? tr("Unpair from") + " " + nm(other()) + "?" : tr("Leave this page?"),
+        paired ? tr("You'll stop seeing this page. Everything stays saved for your partner, and you can pair again later with the same code.") : tr("You can start a new page or join your partner's page with their code."),
+        [{ label: paired ? tr("Unpair") : tr("Leave"), value: 1, danger: true }]);
+      if (!v) return; close(); loading(true, tr("Unpairing…"));
+      try { await Store.unpair(); location.reload(); } catch (e) { Gate.hide(); showErr(tr("Couldn't unpair: ") + (e.code || e.message)); } };
   });
 };
 
@@ -1053,7 +1071,7 @@ const Gate = {
   show(html) { this.el.innerHTML = html; this.el.classList.add("show"); document.body.classList.add("gated"); },
   hide() { this.el.classList.remove("show"); this.el.innerHTML = ""; document.body.classList.remove("gated"); },
   login() { return new Promise(res => {
-    let mode = "in";
+    let mode = "in", preEmail = "", note = "";
     const ERR = { "auth/invalid-credential": "Wrong email or password", "auth/wrong-password": "Wrong email or password", "auth/user-not-found": "No account with this email yet — tap Create account",
       "auth/email-already-in-use": "This email already has an account — sign in instead", "auth/weak-password": "Password needs at least 6 characters",
       "auth/invalid-email": "That email doesn't look right", "auth/too-many-requests": "Too many tries — wait a few minutes and try again",
@@ -1061,7 +1079,7 @@ const Gate = {
     const draw = () => {
       this.show(`<div class="setup"><div style="font-size:48px">♥</div><h1>${mode === "in" ? "Welcome back" : "Create your account"}</h1>
       <p class="lead">${mode === "in" ? "Sign in to your account." : "Each of you makes your own account — you'll link them next."}</p>
-      <form id="lg"><input class="field" type="email" name="e" placeholder="Email" autocomplete="username" required>
+      ${note ? `<div class="gate-note">${note}</div>` : ""}<form id="lg"><input class="field" type="email" name="e" placeholder="Email" autocomplete="username" value="${esc(preEmail)}" required>
       <input class="field" type="password" name="p" placeholder="Password" autocomplete="${mode === "in" ? "current-password" : "new-password"}" minlength="6" required>
       ${mode === "up" ? `<input class="field" type="password" name="p2" placeholder="Password again" autocomplete="new-password" minlength="6" required>` : ""}
       <button class="btn">${mode === "in" ? "Sign in" : "Create account"}</button><p id="lerr" style="color:var(--accent);font-size:14px;min-height:20px"></p></form>
@@ -1070,14 +1088,21 @@ const Gate = {
       <div style="margin-top:28px;padding-top:20px;border-top:1px solid var(--line)"><button class="btn sec" id="ldemo">👀 Try the demo first</button>
       <p style="color:var(--sub);font-size:13px;text-align:center;margin:8px 0 0">Sample data, no account needed. Nothing is saved.</p></div></div>`);
       $("#ldemo").onclick = () => { sessionStorage.setItem("us_demo", "1"); location.reload(); };
-      $("#lsw").onclick = () => { mode = mode === "in" ? "up" : "in"; draw(); };
+      $("#lsw").onclick = () => { preEmail = ($("#lg [name=e]") || {}).value || preEmail; note = ""; mode = mode === "in" ? "up" : "in"; draw(); };
       const fg = $("#lfg"); if (fg) fg.onclick = async () => { const em = $("#lg").e.value.trim(); if (!em) { $("#lerr").textContent = tr("Type your email first"); return; }
         try { await Store.auth.sendPasswordResetEmail(em); $("#lerr").textContent = tr("Reset link sent — check your email"); } catch (er) { $("#lerr").textContent = tr(ERR[er.code] || "Couldn't send: " + er.code); } };
       $("#lg").onsubmit = async e => { e.preventDefault(); const f = e.target, btn = $("button", f); $("#lerr").textContent = "";
         if (mode === "up" && f.p.value !== f.p2.value) { $("#lerr").textContent = tr("Passwords don't match"); return; }
         btn.disabled = true; btn.style.opacity = .6;
         try { const cr = mode === "in" ? await Store.auth.signInWithEmailAndPassword(f.e.value.trim(), f.p.value) : await Store.auth.createUserWithEmailAndPassword(f.e.value.trim(), f.p.value); Store.user = cr.user; res(); }
-        catch (er) { $("#lerr").textContent = tr(ERR[er.code] || "Couldn't sign in: " + er.code); btn.disabled = false; btn.style.opacity = 1; } };
+        catch (er) {
+          if (mode === "in" && er.code === "auth/user-not-found") { preEmail = f.e.value.trim(); mode = "up"; note = tr("No account with this email yet — let's create one ♥"); draw(); return; }
+          if (mode === "in" && er.code === "auth/invalid-credential") { preEmail = f.e.value.trim();
+            $("#lerr").innerHTML = `${tr("Wrong password, or no account with this email yet.")}<br><button type="button" class="link" id="toUp" style="margin-top:8px">${tr("New here? Create an account →")}</button>`;
+            $("#toUp").onclick = () => { mode = "up"; note = tr("Let's create your account ♥"); draw(); };
+            btn.disabled = false; btn.style.opacity = 1; return; }
+          if (mode === "up" && er.code === "auth/email-already-in-use") { preEmail = f.e.value.trim(); mode = "in"; note = tr("You already have an account — sign in ♥"); draw(); return; }
+          $("#lerr").textContent = tr(ERR[er.code] || "Couldn't sign in: " + er.code); btn.disabled = false; btn.style.opacity = 1; } };
     };
     draw();
   }); },
