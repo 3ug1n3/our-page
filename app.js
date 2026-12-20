@@ -1335,4 +1335,48 @@ function upBar() { let b = document.getElementById("upbar"); const n = Store.pen
   b.textContent = "☁︎ " + tr("Uploading") + " " + n + "…"; }
 addEventListener("beforeunload", e => { if (Store.pending) { e.preventDefault(); e.returnValue = ""; } });
 addEventListener("keydown", e => { if (e.key === "Escape") { const c = document.querySelector(".lightbox [data-c]"); if (c) c.click(); } });
+
+// ═════════════ PRETTY DATE PICKER (replaces the browser's white calendar) ═════════════
+(() => {
+  let pop = null, inp = null, view = null, mode = "days";
+  const pad = n => String(n).padStart(2, "0"), ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parse = v => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(v || ""); return m ? new Date(+m[1], m[2] - 1, +m[3]) : null; };
+  const close = () => { if (!pop) return; const p = pop; pop = null; p.classList.add("out"); setTimeout(() => p.remove(), 180); document.removeEventListener("pointerdown", outside, true); };
+  const outside = e => { if (pop && !pop.contains(e.target) && e.target !== inp) close(); };
+  const set = v => { inp.value = v; inp.dispatchEvent(new Event("input", { bubbles: true })); inp.dispatchEvent(new Event("change", { bubbles: true })); close(); };
+  const draw = () => {
+    const sel = parse(inp.value), today = new Date(), y = view.getFullYear(), m = view.getMonth();
+    const min = parse(inp.min), max = parse(inp.max), out = d => (min && d < min) || (max && d > max);
+    let body;
+    if (mode === "days") {
+      const first = new Date(y, m, 1), start = new Date(y, m, 1 - first.getDay()), cells = [];
+      for (let i = 0; i < 42; i++) { const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+        cells.push(`<button type="button" class="dp-d${d.getMonth() !== m ? " other" : ""}${sel && ymd(d) === ymd(sel) ? " sel" : ""}${ymd(d) === ymd(today) ? " today" : ""}" data-v="${ymd(d)}"${out(d) ? " disabled" : ""}>${d.getDate()}</button>`); }
+      const wd = [...Array(7)].map((_, i) => new Date(2023, 0, 1 + i).toLocaleDateString(LOC(), { weekday: "narrow" }));
+      body = `<div class="dp-wd">${wd.map(x => `<span>${x}</span>`).join("")}</div><div class="dp-grid">${cells.join("")}</div>`;
+    } else if (mode === "months") {
+      body = `<div class="dp-mgrid">${[...Array(12)].map((_, i) => `<button type="button" class="dp-m${i === m ? " sel" : ""}" data-m="${i}">${new Date(2020, i, 1).toLocaleDateString(LOC(), { month: "short" })}</button>`).join("")}</div>`;
+    } else { const y0 = y - 7;
+      body = `<div class="dp-mgrid">${[...Array(15)].map((_, i) => `<button type="button" class="dp-m${y0 + i === y ? " sel" : ""}" data-y="${y0 + i}">${y0 + i}</button>`).join("")}</div>`; }
+    const title = mode === "years" ? `${y - 7} – ${y + 7}` : mode === "months" ? `${y}` : view.toLocaleDateString(LOC(), { month: "long", year: "numeric" });
+    pop.innerHTML = `<div class="dp-h"><button type="button" class="dp-t">${title} <span>▾</span></button><div class="dp-nav"><button type="button" data-n="-1" aria-label="Previous">‹</button><button type="button" data-n="1" aria-label="Next">›</button></div></div>${body}
+      <div class="dp-f"><button type="button" data-x="clear">${tr("Clear")}</button><button type="button" data-x="today">${tr("Today")}</button></div>`;
+    $(".dp-t", pop).onclick = () => { mode = mode === "days" ? "months" : mode === "months" ? "years" : "days"; draw(); };
+    $$("[data-n]", pop).forEach(b => b.onclick = () => { const n = +b.dataset.n; if (mode === "days") view = new Date(y, m + n, 1); else if (mode === "months") view = new Date(y + n, m, 1); else view = new Date(y + 15 * n, m, 1); draw(); });
+    $$("[data-v]", pop).forEach(b => b.onclick = () => set(b.dataset.v));
+    $$("[data-m]", pop).forEach(b => b.onclick = () => { view = new Date(y, +b.dataset.m, 1); mode = "days"; draw(); });
+    $$("[data-y]", pop).forEach(b => b.onclick = () => { view = new Date(+b.dataset.y, m, 1); mode = "months"; draw(); });
+    $("[data-x=clear]", pop).onclick = () => { if (!inp.required) set(""); else close(); };
+    $("[data-x=today]", pop).onclick = () => set(ymd(new Date()));
+  };
+  const open = el => { close(); inp = el; mode = "days"; view = parse(el.value) || new Date(); view = new Date(view.getFullYear(), view.getMonth(), 1);
+    pop = document.createElement("div"); pop.className = "dp"; document.body.appendChild(pop); draw();
+    const r = el.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+    let top = r.bottom + 8; if (top + h > innerHeight - 8) top = Math.max(8, r.top - h - 8);
+    pop.style.left = Math.min(Math.max(8, r.left), innerWidth - w - 8) + "px"; pop.style.top = top + "px";
+    setTimeout(() => document.addEventListener("pointerdown", outside, true)); };
+  document.addEventListener("click", e => { const el = e.target.closest && e.target.closest('input[type="date"]'); if (!el || el.disabled || el.readOnly) return; e.preventDefault(); open(el); }, true);
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && pop) { e.stopPropagation(); close(); } }, true);
+  addEventListener("resize", close); addEventListener("scroll", e => { if (pop && !pop.contains(e.target)) close(); }, true);
+})();
 })();

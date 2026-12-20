@@ -825,3 +825,29 @@ button,.chapter,.hub-row,.row,.w,.tile,.chip{transition:transform .2s cubic-bezi
 /* fab no longer covers content on phones */
 @media (max-width:899px){#fab{width:52px;height:52px;font-size:30px;bottom:calc(92px + var(--safe-b));right:16px}#screen{padding-bottom:170px!important}}
 .pair-code{font-size:17px!important;letter-spacing:3px;font-weight:800;color:var(--accent)!important;background:color-mix(in srgb,var(--accent) 12%,transparent)!important;padding:6px 12px!important;border-radius:12px;cursor:pointer}
+/* v34 pretty date picker */
+input[type=date]{cursor:pointer;color-scheme:light dark}
+input[type=date]::-webkit-calendar-picker-indicator{opacity:.55;cursor:pointer;filter:none}
+@media (prefers-color-scheme:dark){input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1)}}
+.dp{position:fixed;z-index:200;width:300px;padding:14px;border-radius:22px;background:color-mix(in srgb,var(--surface) 88%,transparent);color:var(--ink);border:1px solid var(--line);
+  -webkit-backdrop-filter:blur(30px) saturate(1.4);backdrop-filter:blur(30px) saturate(1.4);box-shadow:0 24px 60px rgba(0,0,0,.28);transform-origin:top left;animation:dpIn .22s cubic-bezier(.22,1,.36,1)}
+.dp.out{animation:dpOut .18s ease forwards}
+@keyframes dpIn{from{opacity:0;transform:scale(.94) translateY(-6px)}}@keyframes dpOut{to{opacity:0;transform:scale(.96) translateY(-4px)}}
+.dp button{background:none;border:0;color:inherit;font:inherit;cursor:pointer}
+.dp-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.dp-t{font-weight:700;font-size:16px;padding:6px 10px!important;border-radius:10px}.dp-t span{color:var(--accent);font-size:12px}
+.dp-t:hover{background:var(--surface2)}
+.dp-nav{display:flex;gap:4px}.dp-nav button{width:34px;height:34px;border-radius:50%;font-size:22px;line-height:1;color:var(--accent)}
+.dp-nav button:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.dp-wd,.dp-grid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.dp-wd span{font-size:12px;font-weight:600;color:var(--sub);padding:4px 0}
+.dp-d{height:38px;border-radius:50%;font-size:15px;font-weight:500;transition:background .15s,transform .15s}
+.dp-d:hover{background:var(--surface2)}.dp-d:active{transform:scale(.9)}
+.dp-d.other{color:var(--sub);opacity:.45}
+.dp-d.today{color:var(--accent);font-weight:700}
+.dp-d.sel{background:var(--accent)!important;color:#fff!important;font-weight:700;box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 45%,transparent)}
+.dp-d:disabled{opacity:.2;cursor:default}
+.dp-mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px 0}
+.dp-m{height:46px;border-radius:14px;font-weight:600}.dp-m:hover{background:var(--surface2)}.dp-m.sel{background:var(--accent);color:#fff}
+.dp-f{display:flex;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.dp-f button{color:var(--accent);font-weight:600;padding:6px 10px;border-radius:10px}.dp-f button:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
