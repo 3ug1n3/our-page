@@ -426,9 +426,9 @@ views.home = () => {
   ${(() => { const cv = (p.cover && Store.photo(p.cover)) || alb[0]; return `<section class="phero${cv ? " has" : ""}" style="${cv ? `--img:url(&quot;${big(cv)}&quot;)` : ""}">
     <div class="phero-in">
       <div class="couple"><div class="avs">${av(1)}${av(2)}</div><div class="names">${esc(nm(1))} &amp; ${esc(nm(2))}</div></div>
-      <div class="n">${d.toLocaleString()}</div><div class="l">days together · since ${fmtD(p.start)}</div>
+      ${p.start ? `<div class="n">${d.toLocaleString()}</div><div class="l">${tr("days together")} · ${tr("since")} ${fmtD(p.start)}</div>` : ""}
       ${p.met && parseD(p.met) <= today0() ? `<div class="known">${daysBetween(parseD(p.met), today0()).toLocaleString()} days since we met</div>` : ""}
-      <div class="ticker" id="ticker">${tickerChips()}</div>
+      ${p.start ? `<div class="ticker" id="ticker">${tickerChips()}</div>` : ""}
     </div>
     ${cv ? "" : `<button class="phero-add" data-act="settings">＋ Add a cover photo</button>`}
   </section>`; })()}
@@ -461,7 +461,7 @@ function tickerChips() { const t = tickerText().split(" · "); return t.map(x =>
 function streak() { let n = 0, d = today0(); const A = S().answers; const both = k => A[k] && A[k][1] && A[k][2];
   if (!both(keyD(d))) d = new Date(d - DAY); while (both(keyD(d))) { n++; d = new Date(d - DAY); } return n; }
 function tickerText() {
-  const p = S().profile; if (!p) return ""; const st = parseD(p.start), n = new Date();
+  const p = S().profile; if (!p || !p.start) return ""; const st = parseD(p.start), n = new Date();
   let y = n.getFullYear() - st.getFullYear(), m = n.getMonth() - st.getMonth(), dd = n.getDate() - st.getDate();
   if (dd < 0) { m--; dd += new Date(n.getFullYear(), n.getMonth(), 0).getDate(); } if (m < 0) { y--; m += 12; }
   const secs = Math.floor((n - st) / 1000);
@@ -474,11 +474,11 @@ function upcoming() {
   const p = S().profile, t = today0(), out = [];
   const add = (t2, d, e, c) => d && out.push({ t: t2, d, n: daysBetween(t, d), e, c });
   const st = parseD(p.start);
-  const an = nextYearly(p.start); if (an) { const yrs = an.getFullYear() - st.getFullYear(); if (yrs > 0) add(`${yrs} year anniversary`, an, "💍", "#ff2d55"); }
-  const dd = daysBetween(st, t), next100 = (Math.floor(dd / 100) + 1) * 100;
-  add(`${next100.toLocaleString()} days together`, new Date(st.getTime() + next100 * DAY), "💯", "#bf5af2");
+  const an = st && nextYearly(p.start); if (an) { const yrs = an.getFullYear() - st.getFullYear(); if (yrs > 0) add(`${yrs} year anniversary`, an, "💍", "#ff2d55"); }
+  const dd = st ? daysBetween(st, t) : 999, next100 = (Math.floor(dd / 100) + 1) * 100;
+  if (st) add(`${next100.toLocaleString()} days together`, new Date(st.getTime() + next100 * DAY), "💯", "#bf5af2");
   // monthly "monthsary" for the first year
-  if (dd < 365) { const md = (y, mo) => new Date(y, mo, Math.min(st.getDate(), new Date(y, mo + 1, 0).getDate())); let m = md(t.getFullYear(), t.getMonth()); if (m < t) m = md(t.getFullYear(), t.getMonth() + 1); add("Monthsary", m, "🌙", "#5e5ce6"); }
+  if (st && dd < 365) { const md = (y, mo) => new Date(y, mo, Math.min(st.getDate(), new Date(y, mo + 1, 0).getDate())); let m = md(t.getFullYear(), t.getMonth()); if (m < t) m = md(t.getFullYear(), t.getMonth() + 1); add("Monthsary", m, "🌙", "#5e5ce6"); }
   if (p.met) { const mn = nextYearly(p.met), y = mn && mn.getFullYear() - parseD(p.met).getFullYear(); if (y > 0) add(`${y} year${y > 1 ? "s" : ""} since we met`, mn, "✨", "#f59e0b"); }
   if (p.b1) add(`${nm(1)}'s birthday`, nextYearly(p.b1), "🎂", "#ff9500");
   if (p.b2) add(`${nm(2)}'s birthday`, nextYearly(p.b2), "🎂", "#ff9500");
@@ -522,11 +522,11 @@ function partnerAlerts() { const s = S(); if (!s || !s.profile) return; const k 
   prevSeen = now; }
 function icsExport() { const p = S().profile, L = []; const d8 = s => s.replace(/-/g, "");
   const ev = (title, date, yearly, id) => L.push("BEGIN:VEVENT", "UID:" + id + "@us-love", "DTSTAMP:" + d8(keyD()) + "T000000Z", "DTSTART;VALUE=DATE:" + d8(date), "SUMMARY:" + title.replace(/[,;]/g, " "), yearly ? "RRULE:FREQ=YEARLY" : "", "BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY", "DESCRIPTION:" + title.replace(/[,;]/g, " "), "END:VALARM", "END:VEVENT");
-  ev("💍 " + nm(1) + " & " + nm(2) + " anniversary", p.start, 1, "anniv");
+  if (p.start) ev("💍 " + nm(1) + " & " + nm(2) + " anniversary", p.start, 1, "anniv");
   if (p.met) ev("✨ The day we met", p.met, 1, "met");
   if (p.b1) ev("🎂 " + nm(1) + "'s birthday", p.b1, 1, "b1"); if (p.b2) ev("🎂 " + nm(2) + "'s birthday", p.b2, 1, "b2");
   S().events.forEach(e => ev(e.title, e.date, e.yearly, e.id));
-  const st = parseD(p.start); [100, 200, 300, 500, 1000, 1500, 2000, 3000].forEach(n => { const d = new Date(st.getTime() + n * DAY); if (d >= today0()) ev("💯 " + n + " days together", keyD(d), 0, "d" + n); });
+  const st = parseD(p.start); if (st) [100, 200, 300, 500, 1000, 1500, 2000, 3000].forEach(n => { const d = new Date(st.getTime() + n * DAY); if (d >= today0()) ev("💯 " + n + " days together", keyD(d), 0, "d" + n); });
   const txt = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Us//EN", ...L.filter(Boolean), "END:VCALENDAR"].join("\r\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/calendar" })); a.download = "our-dates.ics"; a.click(); toast("Open the file to add to your calendar 📅"); }
 actions.copyCode = () => { const t = Store.code; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Copied — send it to your partner ♥"), () => toast(Store.code)); };
@@ -553,7 +553,7 @@ views.memories = () => `
 
 function timelineV() {
   const p = S().profile;
-  const items = [...S().timeline, { id: "_start", date: p.start, title: "Where it all began", text: `${nm(1)} & ${nm(2)}`, fixed: true }].sort((a, b) => b.date.localeCompare(a.date));
+  const items = [...S().timeline, ...(p.start ? [{ id: "_start", date: p.start, title: "Where it all began", text: `${nm(1)} & ${nm(2)}`, fixed: true }] : [])].sort((a, b) => b.date.localeCompare(a.date));
   let lastY = "";
   return `<div class="story">${items.map(it => { const ph = it.photo && Store.photo(it.photo), y = it.date.slice(0, 4), d = parseD(it.date);
     const yr = y !== lastY ? `<div class="story-year">${y}</div>` : ""; lastY = y;
@@ -1038,7 +1038,7 @@ const settingsHTML = () => { const p = S().profile; return `${Store.mode === "cl
   </div></div><div class="section-h">${tr("More")}</div><div class="sbars"><details class="sbar" data-k="prof"${SOPEN.has("prof") ? " open" : ""}><summary><span class="hub-ic">👤</span><span class="grow"><b>${tr("Profile")}</b><small>${tr("Names, dates, photos")}</small></span><span class="chev">›</span></summary><div class="sbody">
   <form id="pf">
     <div class="pcards"><div class="pcard"><label class="ppick av" style="${(() => { const ph = p.av1 && Store.photo(p.av1); return ph ? `background-image:url(&quot;${th(ph)}&quot;)` : ""; })()}"><input type="file" name="av1" accept="image/*" hidden><span class="pp-ini">${esc((p.n1 || "?")[0].toUpperCase())}</span><span class="pp-cam">${ic("camera")}</span></label><input class="field" name="n1" value="${esc(p.n1)}" required placeholder="${tr("Name")}"><select class="field" name="g1">${["m","f"].map(x => `<option value="${x}"${G(1) === x ? " selected" : ""}>${x === "m" ? tr("Male ♂") : tr("Female ♀")}</option>`).join("")}</select><label class="lbl">🎂 ${tr("Birthday")}</label><input class="field" type="date" name="b1" value="${esc(p.b1 || "")}"></div><div class="pcard"><label class="ppick av" style="${(() => { const ph = p.av2 && Store.photo(p.av2); return ph ? `background-image:url(&quot;${th(ph)}&quot;)` : ""; })()}"><input type="file" name="av2" accept="image/*" hidden><span class="pp-ini">${esc((p.n2 || "?")[0].toUpperCase())}</span><span class="pp-cam">${ic("camera")}</span></label><input class="field" name="n2" value="${esc(p.n2)}" required placeholder="${tr("Name")}"><select class="field" name="g2">${["m","f"].map(x => `<option value="${x}"${G(2) === x ? " selected" : ""}>${x === "m" ? tr("Male ♂") : tr("Female ♀")}</option>`).join("")}</select><label class="lbl">🎂 ${tr("Birthday")}</label><input class="field" type="date" name="b2" value="${esc(p.b2 || "")}"></div></div>
-    <div class="section-sub">💞 ${tr("Our dates")}</div><div class="pgrid"><div><label class="lbl">${tr("We met on")}</label><input class="field" type="date" name="met" value="${esc(p.met || "")}" max="${keyD()}"></div><div><label class="lbl">${tr("Together since")}</label><input class="field" type="date" name="start" value="${esc(p.start)}" required></div></div>
+    <div class="section-sub">💞 ${tr("Our dates")}</div><div class="pgrid"><div><label class="lbl">${tr("We met on")}</label><input class="field" type="date" name="met" value="${esc(p.met || "")}" max="${keyD()}"></div><div><label class="lbl">${tr("Together since")}</label><input class="field" type="date" name="start" value="${esc(p.start || "")}"></div></div>
     <div class="section-sub">🖼 ${tr("Photos")}</div><div class="pgrid"><label class="ppick wide" style="${(() => { const ph = p.cover && Store.photo(p.cover); return ph ? `background-image:url(&quot;${th(ph)}&quot;)` : ""; })()}"><input type="file" name="cover" accept="image/*" hidden><span class="pp-lbl">${ic("camera")} ${tr("Cover photo")}</span></label><label class="ppick wide" style="${(() => { const ph = p.wall && Store.photo(p.wall); return ph ? `background-image:url(&quot;${th(ph)}&quot;)` : ""; })()}"><input type="file" name="wall" accept="image/*" hidden><span class="pp-lbl">${ic("camera")} ${tr("Wallpaper")}</span></label></div>
     ${p.wall ? `<label style="display:flex;gap:10px;align-items:center;margin:0 6px 14px;font-size:15px"><input type="checkbox" name="nowall" style="width:20px;height:20px;accent-color:var(--accent)"> Remove wallpaper photo</label>` : ""}
     <button class="btn">${tr("Save")}</button>
@@ -1157,7 +1157,7 @@ const Gate = {
       <form id="su"><label class="lbl">Your names</label><div style="display:flex;gap:8px"><input class="field" name="n1" placeholder="Name 1" required><input class="field" name="n2" placeholder="Name 2" required></div>
       <div style="display:flex;gap:8px"><select class="field" name="g1">${["m","f"].map(x => `<option value="${x}"${"m" === x ? " selected" : ""}>${x === "m" ? tr("Male ♂") : tr("Female ♀")}</option>`).join("")}</select><select class="field" name="g2">${["m","f"].map(x => `<option value="${x}"${"f" === x ? " selected" : ""}>${x === "m" ? tr("Male ♂") : tr("Female ♀")}</option>`).join("")}</select></div>
       <label class="lbl">We met on (optional)</label><input class="field" type="date" name="met" max="${keyD()}">
-      <label class="lbl">Together since</label><input class="field" type="date" name="start" max="${keyD()}" required>
+      <label class="lbl">Together since (optional)</label><input class="field" type="date" name="start" max="${keyD()}">
       <label class="lbl">Birthday 1 (optional)</label><input class="field" type="date" name="b1">
       <label class="lbl">Birthday 2 (optional)</label><input class="field" type="date" name="b2">
       ${Store.mode === "cloud" ? "" : `<label class="lbl">Who is using this phone?</label><div class="choice"><button type="button" data-w="1" class="on">Name 1</button><button type="button" data-w="2">Name 2</button></div>`}
@@ -1194,7 +1194,7 @@ const Gate = {
       <form id="fgf"><label class="lbl">Date you got together</label><input class="field" type="date" name="d" required><button class="btn">Reset passcode</button><p id="fge" style="color:var(--accent);font-size:14px"></p></form>
       <button class="link" id="fgb" style="margin-top:6px">← Back</button></div></div>`);
     $("#fgb").onclick = () => this.lock(this._cb);
-    $("#fgf").onsubmit = e => { e.preventDefault(); if (e.target.d.value === S().profile.start) this.newPin(() => { toast("Passcode reset ♥"); this._cb && this._cb(); }); else $("#fge").textContent = tr("That's not the right date") ; };
+    $("#fgf").onsubmit = e => { e.preventDefault(); if (e.target.d.value && (e.target.d.value === S().profile.start || e.target.d.value === S().profile.met)) this.newPin(() => { toast("Passcode reset ♥"); this._cb && this._cb(); }); else $("#fge").textContent = tr("That's not the right date") ; };
   },
   done() { document.removeEventListener("keydown", this._key); this.hide(); },
   newPin(cb) { this.keypad("Create a 4-digit passcode", c1 => this.keypad("Enter it again", async (c2, bad) => {
@@ -1213,7 +1213,9 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) hidde
 // ═════════════ boot ═════════════
 $$("[data-icon]").forEach(e => e.innerHTML = ic(e.dataset.icon));
 applyTheme(); document.documentElement.lang = lang() === "zh" ? "zh" : "en"; translateTree(document.body);
-function showErr(msg) { let b = document.getElementById("errbar"); if (!b) { b = document.createElement("div"); b.id = "errbar"; b.style.cssText = "position:fixed;left:12px;right:12px;bottom:12px;z-index:500;background:#b91c1c;color:#fff;padding:12px 16px;border-radius:16px;font-size:13px;font-family:monospace;white-space:pre-wrap;box-shadow:0 10px 30px rgba(0,0,0,.4)"; b.onclick = () => b.remove(); document.body.appendChild(b); } b.textContent = "⚠ " + msg + "  (tap to hide)"; }
+function showErr(msg) { try { console.warn("[Us]", msg); } catch (e) {}
+  const s = String(msg || ""); if (/ResizeObserver|Script error|permission-denied|Promise: undefined|network|unavailable|offline/i.test(s)) return;
+  if (showErr._t && Date.now() - showErr._t < 8000) return; showErr._t = Date.now(); toast(tr("Something went wrong — please refresh")); }
 addEventListener("error", e => showErr((e.message || "Error") + (e.filename ? " @ " + e.filename.split("/").pop() + ":" + e.lineno : "")));
 addEventListener("unhandledrejection", e => showErr("Promise: " + (e.reason && (e.reason.code || e.reason.message) || e.reason)));
 function loading(on, text) { if (on) Gate.show(`<div class="setup" style="align-items:center;text-align:center"><div style="font-size:46px;animation:beat 1.4s infinite">♥</div><p class="lead" style="margin-top:14px">${esc(tr(text || "Loading…"))}</p></div>`); }
@@ -1227,7 +1229,8 @@ function loading(on, text) { if (on) Gate.show(`<div class="setup" style="align-
     let link = null;
     try { link = await Store.myLink(); } catch (e) { showErr("Database: " + (e.code || e.message)); }
     clearTimeout(t);
-    if (!link) link = await Gate.link();
+    if (link && link.couple) { try { const cs = await Store.fs.collection("couples").doc(link.couple).get(); if (!cs.exists || !(cs.data().members || []).includes(Store.user.uid)) link = null; } catch (e) { link = null; } }
+    if (!link || !link.couple) link = await Gate.link();
     ls.set("us_me", link.slot); ls.set("us_me_set", 1);
     loading(true, "Loading your page…");
     try { await Store.attachCloud(link.couple); } catch (e) { showErr("Database: " + (e.code || e.message)); }
