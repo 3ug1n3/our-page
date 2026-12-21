@@ -1053,7 +1053,7 @@ const settingsHTML = () => { const p = S().profile; return `${Store.mode === "cl
   </div></div></details></div>`; };
 function bindSettings(sh) { const close = () => {}; if (!$("#pf", sh)) return;
   $$(".ppick input[type=file]", sh).forEach(inp => inp.onchange = () => { const f = inp.files[0], l = inp.closest(".ppick"); if (!f) return; l.style.backgroundImage = `url("${URL.createObjectURL(f)}")`; l.classList.add("picked"); });
-  $$("details.sbar", sh).forEach(d => d.ontoggle = () => { d.open ? SOPEN.add(d.dataset.k) : SOPEN.delete(d.dataset.k); });
+  $$("details.sbar", sh).forEach(d => d.ontoggle = () => { d.open ? SOPEN.add(d.dataset.k) : SOPEN.delete(d.dataset.k); if (d.open) setTimeout(() => d.scrollIntoView({ behavior: "smooth", block: "start" }), 60); });
 
     $("#pf", sh).onsubmit = async e => { e.preventDefault(); const f = e.target;
       const av = {}; for (const i of [1, 2]) if (f["av" + i].files[0]) av["av" + i] = await Store.addPhoto(await compressImage(f["av" + i].files[0], 400), nm(i), keyD(), "avatar");
@@ -1069,7 +1069,15 @@ function bindSettings(sh) { const close = () => {}; if (!$("#pf", sh)) return;
       if (ls.get("us_notif") === 1 && Notification.permission === "granted") { ls.set("us_notif", 0); $("#notifS", sh).textContent = tr("Off"); return; }
       const r = await Notification.requestPermission(); if (r === "granted") { ls.set("us_notif", 1); $("#notifS", sh).textContent = tr("On ✓"); notify("Notifications on ♥", "We'll remind you of your special days"); checkReminders(); } else toast("Notifications blocked in browser settings"); };
     $("#icsBtn", sh).onclick = icsExport;
-    $("#chpin", sh).onclick = () => { Gate.newPin(() => toast("Passcode changed")); };
+    $("#chpin", sh).onclick = () => {
+      if (!ls.get("us_pin")) return Gate.newPin(() => toast("Passcode changed"));
+      Gate.keypad("Enter current passcode", async (c, bad) => {
+        const L = ls.get("us_pinlock", { n: 0, until: 0 });
+        if (Date.now() < L.until) { bad(); toast(`Too many tries — wait ${Math.ceil((L.until - Date.now()) / 1000)}s`); return; }
+        if (await sha(c) === ls.get("us_pin")) { ls.set("us_pinlock", { n: 0, until: 0 }); Gate.newPin(() => toast("Passcode changed")); }
+        else { L.n++; if (L.n >= 5) L.until = Date.now() + 30000 * Math.pow(2, Math.min(5, L.n - 5)); ls.set("us_pinlock", L); bad(); }
+      }, true);
+    };
     $("#lockNow", sh).onclick = () => { Gate.lock(); };
     $("#exp", sh).onclick = () => { const blob = new Blob([JSON.stringify({ state: Store.state, photos: Store.photos })], { type: "application/json" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `us-backup-${keyD()}.json`; a.click(); };
     $("#imp", sh).onchange = async e => { const f = e.target.files[0]; if (!f || !confirm("Replace current data with this backup?")) return;
@@ -1166,15 +1174,16 @@ const Gate = {
     this.show(`<div class="setup"><div style="font-size:48px">👋</div><h1>Who's this?</h1><p class="lead">Pick your name for this phone.</p><div class="choice"><button data-w="1">${esc(p.n1)}</button><button data-w="2">${esc(p.n2)}</button></div></div>`);
     $$("[data-w]").forEach(b => b.onclick = () => { ls.set("us_me", +b.dataset.w); ls.set("us_me_set", 1); res(); });
   }); },
-  keypad(title, onDone) {
+  keypad(title, onDone, cancel) {
     let code = ""; if (this._key) document.removeEventListener("keydown", this._key);
     this.show(`<div class="lock"><div class="clock" id="lockClock">${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</div><div class="ld">${new Date().toLocaleDateString(LOC(), { weekday: "long", day: "numeric", month: "long" })}</div><h2>♥ ${esc(title)}</h2><div class="pins" id="pins">${"<i></i>".repeat(4)}</div>
-      <div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-k="${n}">${n}</button>`).join("")}${title === "Enter passcode" ? `<button class="txt" id="forgot">Forgot?</button>` : "<span></span>"}<button data-k="0">0</button><button class="txt" data-k="del">Delete</button></div></div>`);
+      <div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-k="${n}">${n}</button>`).join("")}${title === "Enter passcode" ? `<button class="txt" id="forgot">Forgot?</button>` : cancel ? `<button class="txt" id="kpCancel">Cancel</button>` : "<span></span>"}<button data-k="0">0</button><button class="txt" data-k="del">Delete</button></div></div>`);
     const pins = $$("#pins i"), draw = () => pins.forEach((p, i) => p.classList.toggle("on", i < code.length));
     const press = k => { haptic(); if (k === "del") code = code.slice(0, -1); else if (code.length < 4) code += k; draw();
       if (code.length === 4) setTimeout(() => onDone(code, () => { const pp = $("#pins"); pp.classList.add("shake"); setTimeout(() => { pp.classList.remove("shake"); code = ""; draw(); }, 450); }), 120); };
     $$("[data-k]").forEach(b => b.onclick = () => press(b.dataset.k));
     const fg = $("#forgot"); if (fg) fg.onclick = () => this.forgot();
+    const kc = $("#kpCancel"); if (kc) kc.onclick = () => this.done();
     this._key = e => { if (/^\d$/.test(e.key)) press(e.key); else if (e.key === "Backspace") press("del"); };
     document.addEventListener("keydown", this._key);
   },
