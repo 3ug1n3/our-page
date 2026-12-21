@@ -886,7 +886,7 @@ html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-r
 input,textarea{caret-color:var(--accent)}
 button,a,summary,[data-act]{touch-action:manipulation}
 :focus{outline:none}
-:focus-visible{outline:none;box-shadow:var(--focus)!important;border-radius:inherit}
+:focus-visible{outline:none;box-shadow:var(--focus)!important}
 .field:focus-visible,.field:focus{box-shadow:var(--focus)!important;border-color:color-mix(in srgb,var(--accent) 60%,transparent)!important}
 h1,h2,h3,.large,.section-h{text-wrap:balance}
 p,.cap,.s,small,.lead{text-wrap:pretty}
@@ -898,3 +898,39 @@ img{-webkit-user-drag:none}
 @media (hover:hover){.btn:hover{filter:brightness(1.06)}.icon-btn:hover{background:var(--surface2)}}
 .btn:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* v40 consistency + smooth corners */
+/* 1. selected states never change size (no more uneven edges) */
+.choice button.on,.wsw.on{transform:none!important}
+.choice{gap:10px;margin:0}
+.choice button{border-radius:16px}
+.choice button.on{box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 35%,transparent)}
+.wsw{border:0!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.wsw.on{box-shadow:0 0 0 2px var(--surface,#000),0 0 0 4px var(--text)}
+.colors button.on{transform:none;box-shadow:0 0 0 2px var(--surface,#000),0 0 0 4px var(--text);border-color:transparent}
+.walls{gap:12px}
+/* 2. every block shares the same left/right edges */
+.story,.inline-add{max-width:none}
+#screen .seg{max-width:none}
+.us-sec>.card,.us-sec>.list,.us-sec>.choice,.us-sec>.seg{width:100%;margin-left:0;margin-right:0}
+.us-sec .card{padding:20px}
+/* 3. concentric radii: inner = outer - padding */
+:root{--r-xl:28px;--r-lg:22px;--r-md:16px;--r-sm:12px}
+.card,.list,.w,.tile,.chapter,.hub-row,.sbar,.install-card,.hub-head,.otd-card,.spin-box{border-radius:var(--r-lg)!important}
+.field,.btn.sec,.choice button,.wsw,.inline-add .btn{border-radius:var(--r-md)!important}
+.list>.row:first-child{border-top-left-radius:var(--r-lg);border-top-right-radius:var(--r-lg)}
+.list>.row:last-child{border-bottom-left-radius:var(--r-lg);border-bottom-right-radius:var(--r-lg)}
+/* 4. smooth (squircle) corners like iOS where the browser supports it */
+@supports (corner-shape:squircle){
+  .card,.list,.w,.tile,.chapter,.hub-row,.sbar,.install-card,.hub-head,.otd-card,.sheet,.field,.btn,.choice button,.wsw,.seg,.seg button,.icon-btn,.tabbar,.sidebar,.side,.dp,.lb-strip button,.ch-photo,.ch-mosaic,.hub-ic,.pair-code,.fab-tile,img.round{corner-shape:squircle}
+  :root{--r-xl:40px;--r-lg:32px;--r-md:24px;--r-sm:18px}
+  .sheet{border-top-left-radius:44px;border-top-right-radius:44px}
+}
+/* 5. hairlines: crisper, never doubled */
+@media (min-resolution:2dppx){.card,.list,.sbar,.hub-row,.w,.tile,.chapter{border-width:.5px!important}}
+.list>.row+.row{border-top:.5px solid var(--line)}
+/* 6. nav: no focus ring flash on mouse click */
+.tabbar button:focus-visible{box-shadow:none!important}
+.tabbar button:focus-visible .ti{filter:drop-shadow(0 0 6px var(--accent))}
+/* 7. labels in sentence case, calmer */
+label.lbl,.w .wl,.date-sub{text-transform:none;letter-spacing:0;font-size:13px}
