@@ -934,3 +934,11 @@ img{-webkit-user-drag:none}
 .tabbar button:focus-visible .ti{filter:drop-shadow(0 0 6px var(--accent))}
 /* 7. labels in sentence case, calmer */
 label.lbl,.w .wl,.date-sub{text-transform:none;letter-spacing:0;font-size:13px}
+/* v41 keypad centering */
+.keypad{justify-items:center;align-items:center}
+.keypad button{display:grid;place-items:center;padding:0;margin:0;line-height:1;text-align:center;font-variant-numeric:tabular-nums;font-feature-settings:"tnum","lnum";box-sizing:border-box;corner-shape:round}
+.keypad button[data-k]:not([data-k=del]){padding-bottom:2px}
+.keypad button.txt{background:transparent!important;border:0!important;-webkit-backdrop-filter:none;backdrop-filter:none;font-size:16px;font-weight:600;color:rgba(255,255,255,.9)}
+.keypad button.txt:active{background:rgba(255,255,255,.12)!important}
+.keypad>span{width:80px;height:80px}
+body:has(.lock) #fab{display:none}
