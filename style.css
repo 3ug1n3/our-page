@@ -1021,3 +1021,26 @@ html.back ::view-transition-new(page){animation-name:iosInB!important}
   @keyframes iosOutB{from{transform:none;opacity:1}55%{opacity:0}to{transform:translateX(25%);opacity:0}}
   ::view-transition-new(page){box-shadow:none}
 }
+/* v49 profile form */
+#pf .pcards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:6px}
+#pf .pcard{background:var(--surface2);border-radius:var(--r-lg);padding:16px;display:flex;flex-direction:column;gap:8px;align-items:stretch}
+#pf .pcard .lbl{margin:6px 2px 0}
+#pf .ppick{position:relative;display:grid;place-items:center;cursor:pointer;background:color-mix(in srgb,var(--accent) 14%,var(--surface2)) center/cover no-repeat;overflow:hidden;transition:transform .45s var(--bounce),box-shadow .3s}
+#pf .ppick:hover{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent)}
+#pf .ppick:active{transform:scale(.95)}
+#pf .ppick.av{width:84px;height:84px;border-radius:50%;margin:0 auto 6px;border:3px solid var(--surface)}
+#pf .ppick .pp-ini{font-size:32px;font-weight:800;color:var(--accent-ink)}
+#pf .ppick[style*="background-image"] .pp-ini{display:none}
+#pf .ppick .pp-cam{position:absolute;right:2px;bottom:2px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#pf .ppick .pp-cam svg{width:15px;height:15px}
+#pf .ppick.av{overflow:visible}
+#pf .ppick.wide{height:110px;border-radius:var(--r-md);align-items:end;justify-items:start;padding:10px}
+#pf .ppick.wide .pp-lbl{display:inline-flex;gap:6px;align-items:center;font-size:13px;font-weight:700;padding:6px 10px;border-radius:999px;background:rgba(0,0,0,.45);color:#fff;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#pf .ppick.wide .pp-lbl svg{width:14px;height:14px}
+#pf .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#pf .section-sub{font-weight:700;font-size:15px;margin:16px 2px 8px}
+#pf .btn{margin-top:18px}
+@media (max-width:560px){#pf .pcards{gap:8px}#pf .pcard{padding:12px}#pf .pgrid{grid-template-columns:1fr}}
+#pf .pcards,#pf .pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#pf .field{min-width:0;width:100%;box-sizing:border-box}
+@media (max-width:560px){#pf .pgrid{grid-template-columns:minmax(0,1fr)}#pf .pcards{grid-template-columns:minmax(0,1fr)}#pf .pcard{display:grid;grid-template-columns:72px minmax(0,1fr);column-gap:12px;align-items:center}#pf .pcard .ppick.av{width:68px;height:68px;margin:0;grid-row:span 4}#pf .pcard .lbl{margin:2px 2px -4px}}
