@@ -1093,13 +1093,14 @@ function bindSettings(sh) { const close = () => {}; if (!$("#pf", sh)) return;
   }
 actions.settings = () => go("us");
 
+const JOIN = (() => { try { const q = new URLSearchParams(location.search).get("join"); if (q) { sessionStorage.setItem("us_join", q.trim().toUpperCase()); history.replaceState(null, "", location.pathname); } return sessionStorage.getItem("us_join") || ""; } catch (e) { return ""; } })();
 // ═════════════ GATE: login / setup / passcode ═════════════
 const Gate = {
   el: $("#gate"),
   show(html) { this.el.innerHTML = html; this.el.classList.add("show"); document.body.classList.add("gated"); },
   hide() { this.el.classList.remove("show"); this.el.innerHTML = ""; document.body.classList.remove("gated"); },
   login() { return new Promise(res => {
-    let mode = "in", preEmail = "", note = "";
+    let mode = JOIN ? "up" : "in", preEmail = "", note = JOIN ? tr("Create your account to join our page ♥") : "";
     const ERR = { "auth/invalid-credential": "Wrong email or password", "auth/wrong-password": "Wrong email or password", "auth/user-not-found": "No account with this email yet — tap Create account",
       "auth/email-already-in-use": "This email already has an account — sign in instead", "auth/weak-password": "Password needs at least 6 characters",
       "auth/invalid-email": "That email doesn't look right", "auth/too-many-requests": "Too many tries — wait a few minutes and try again",
@@ -1149,9 +1150,13 @@ const Gate = {
       $("#lkNew").onclick = async () => { loading(true, "Creating your page…"); try { const c = await Store.createCouple(); res({ couple: c, slot: 1, fresh: true }); } catch (e) { draw(e.message || e.code); } };
       $("#lkJoin").onsubmit = async e => { e.preventDefault(); const c = e.target.c.value; loading(true, "Joining…"); try { await Store.joinCouple(c); const l = await Store.myLink(); res(l); } catch (er) { draw(er.code === "permission-denied" ? "That page already has two people" : (er.message || er.code)); } };
     };
+    if (JOIN && !this._triedJoin) { this._triedJoin = 1; loading(true, "Joining…");
+      Store.joinCouple(JOIN).then(() => Store.myLink()).then(l => { try { sessionStorage.removeItem("us_join"); } catch (e) {} res(l); })
+        .catch(er => { try { sessionStorage.removeItem("us_join"); } catch (e) {} draw(er.code === "permission-denied" ? "That page already has two people" : (er.message || er.code)); });
+      return; }
     draw();
   }); },
-  setup() { return new Promise(res => {
+  setup() { if (this._sp) return this._sp; return this._sp = new Promise(res0 => { const res = v => { this._sp = null; res0(v); };
     let who = 1;
     this.show(`<div class="setup"><div style="font-size:54px">💞</div><h1>Make it yours</h1><p class="lead">Tell us about you two. You can change all of this later.</p>
       <form id="su"><label class="lbl">Your names</label><div style="display:flex;gap:8px"><input class="field" name="n1" placeholder="Name 1" required><input class="field" name="n2" placeholder="Name 2" required></div>
