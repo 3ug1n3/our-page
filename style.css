@@ -947,3 +947,11 @@ body:has(.lock) #fab{display:none}
 .seg button{transition:color .3s}
 .view>.swap,.swap{animation:swapIn .4s cubic-bezier(.22,1,.36,1) both!important}
 @keyframes swapIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* v44 fixed header position on every page */
+#screen .top{position:relative;padding-top:22px;min-height:70px;align-items:flex-end;margin-bottom:22px}
+#screen .top .date-sub{position:absolute;top:0;left:0;margin:0;line-height:20px;white-space:nowrap}
+#screen .top>div:has(>.date-sub){position:static;min-width:0}
+#screen .top h1.large{margin:0;line-height:48px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#screen .top>div:first-child{min-width:0;flex:1}
+#screen .top-btns{flex:none}
+#screen .seg{margin-left:0!important;margin-right:0!important}

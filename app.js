@@ -1257,7 +1257,7 @@ const HP = () => { const p = Store.priv; p.her = p.her || []; p.coach = p.coach 
 sub.her = sub.her || "notes"; let herFilter = "all";
 views.her = () => { const P = HP(), who = esc(nm(other()));
   const body = sub.her === "notes" ? herNotesV() : sub.her === "coach" ? herCoachV() : herInsightsV();
-  return `<div class="top"><div><div class="date-sub">🔒 ${tr("Only you can see this")}</div><h1 class="large">${tr("Know")} ${who}</h1></div><div class="top-btns"><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button><button class="icon-btn" data-act="herAdd" aria-label="Add">${ic("plus")}</button></div></div>
+  return `<div class="top"><div><div class="date-sub">🔒 ${tr("Only you can see this")}</div><h1 class="large">${who}</h1></div><div class="top-btns"><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button><button class="icon-btn" data-act="herAdd" aria-label="Add">${ic("plus")}</button></div></div>
   ${seg("her", [["notes", "Notebook"], ["coach", "AI coach"], ["insights", "Insights"]])}${body}`; };
 function herNotesV() { const P = HP(), list = P.her.filter(x => herFilter === "all" || x.cat === herFilter).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
   const count = k => P.her.filter(x => x.cat === k).length;
