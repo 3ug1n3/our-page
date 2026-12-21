@@ -298,6 +298,13 @@ function morph(from, to) {
   tc.forEach((t, i) => { if (fc[i]) morph(fc[i], t); else from.appendChild(t.cloneNode(true)); });
   for (let i = tc.length; i < fc.length; i++) fc[i].remove();
 }
+// smooth list changes (FLIP): items glide to their new spot
+function flipSnap(el) { const m = new Map(); $$("[data-id]", el).forEach(e => { if (e.offsetParent) m.set(e.dataset.id + "|" + (e.dataset.act || e.className), e.getBoundingClientRect()); }); return m; }
+function flipPlay(el, before) { if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  $$("[data-id]", el).forEach(e => { const k = e.dataset.id + "|" + (e.dataset.act || e.className), r0 = before.get(k);
+    if (!r0) { if (e.offsetParent && e.closest(".list,.tl,.notes,.gallery,.tiles")) e.animate([{ opacity: 0, transform: "scale(.96) translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: "cubic-bezier(.32,.72,0,1)" }); return; }
+    const r1 = e.getBoundingClientRect(), dx = r0.left - r1.left, dy = r0.top - r1.top; if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    e.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: "none" }], { duration: 520, easing: "cubic-bezier(.32,.72,0,1)" }); }); }
 function render(anim) {
   const el = $("#screen");
   { const f = $("#fab"); if (f) f.hidden = tab === "chat"; }
@@ -306,7 +313,7 @@ function render(anim) {
   let inner; try { inner = views[tab](); if (tab === "her") inner = gxs(inner); } catch (e) { showErr("Render " + tab + ": " + e.message); console.error(e); inner = `<div class="card empty">Something went wrong showing this page.<br><small>${esc(e.message)}</small></div>`; }
   const html = `<div class="${anim ? "view" : "still"}">${inner}</div>`;
   if (anim || !el.firstElementChild) { el.innerHTML = html; }
-  else { const t = document.createElement("div"); t.innerHTML = html; morph(el.firstElementChild, t.firstElementChild); }
+  else { const before = flipSnap(el); const t = document.createElement("div"); t.innerHTML = html; morph(el.firstElementChild, t.firstElementChild); flipPlay(el, before); }
   $$(".widgets>*,.tiles>*,.gallery>*,.tl>*", el).forEach((c, i) => { c.style.setProperty("--i", i); if (!anim) c.style.animation = "none"; });
 
   if (tab === "us" && !usPage) bindSettings(el);
