@@ -332,11 +332,26 @@ function seg(name, items) {
   return `<div class="seg" data-seg="${name}"><span class="pill"></span>${items.map(([k, l]) => `<button data-segk="${k}" class="${k === cur ? "on" : ""}">${l}</button>`).join("")}</div>`;
 }
 function swapBelowSeg() {
-  const el = $("#screen"); el.innerHTML = `<div class="still">${views[tab]()}</div>`; bind(el); placePills(); placeInd();
-  $$(".widgets>*,.tiles>*,.gallery>*,.tl>*", el).forEach(c => c.style.animation = "none");
-  afterRender();
-  const s = $(".seg", el); let n = s && s.nextElementSibling;
-  while (n) { if (n.tagName !== "INPUT") n.classList.add("swap"); n = n.nextElementSibling; }
+  const el = $("#screen"), oldSeg = $(".seg", el);
+  const tmp = document.createElement("div"); tmp.innerHTML = `<div class="still">${views[tab]()}</div>`;
+  const newSeg = $(".seg", tmp);
+  if (!oldSeg || !newSeg || oldSeg.dataset.seg !== newSeg.dataset.seg || oldSeg.parentNode.children.length === 0) {
+    el.innerHTML = tmp.innerHTML; bind(el); placePills(); placeInd(); afterRender();
+    const s = $(".seg", el); let n = s && s.nextElementSibling; while (n) { if (n.tagName !== "INPUT") n.classList.add("swap"); n = n.nextElementSibling; } return;
+  }
+  // keep title + segmented bar; only replace what is below it
+  let n = oldSeg.nextElementSibling; while (n) { const x = n.nextElementSibling; n.remove(); n = x; }
+  const add = []; let m = newSeg.nextElementSibling; while (m) { add.push(m); m = m.nextElementSibling; }
+  add.forEach(f => { if (f.tagName !== "INPUT") f.classList.add("swap"); oldSeg.parentNode.appendChild(f); });
+  // anything before the bar that changed (e.g. header buttons) is swapped quietly
+  const oldTop = [...oldSeg.parentNode.children].filter(c => c !== oldSeg && !add.includes(c));
+  const newTop = [...newSeg.parentNode.children].filter(c => c !== newSeg && !add.includes(c) && c.parentNode === newSeg.parentNode);
+  const patch = (o, nw) => { if (!nw || o.outerHTML === nw.outerHTML) return;
+    if (o.tagName === nw.tagName && o.className === nw.className && o.children.length && o.children.length === nw.children.length) { [...o.children].forEach((c, i) => patch(c, nw.children[i])); return; }
+    nw.style.animation = "none"; o.replaceWith(nw); };
+  oldTop.forEach((o, i) => patch(o, newTop[i]));
+  $$("button[data-segk]", oldSeg).forEach(b => b.classList.toggle("on", sub[oldSeg.dataset.seg] === b.dataset.segk));
+  bind(el); placePills(); afterRender();
 }
 function placePills() { $$(".seg").forEach(s => { const on = $("button.on", s), p = $(".pill", s); if (on && p) { p.style.left = on.offsetLeft + "px"; p.style.width = on.offsetWidth + "px"; } }); }
 window.addEventListener("resize", () => { placePills(); placeInd(); });
