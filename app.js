@@ -1124,7 +1124,7 @@ const Gate = {
       $("#lg").onsubmit = async e => { e.preventDefault(); const f = e.target, btn = $("button", f); $("#lerr").textContent = "";
         if (mode === "up" && f.p.value !== f.p2.value) { $("#lerr").textContent = tr("Passwords don't match"); return; }
         btn.disabled = true; btn.style.opacity = .6;
-        try { const cr = mode === "in" ? await Store.auth.signInWithEmailAndPassword(f.e.value.trim(), f.p.value) : await Store.auth.createUserWithEmailAndPassword(f.e.value.trim(), f.p.value); Store.user = cr.user; res(); }
+        try { const cr = mode === "in" ? await Store.auth.signInWithEmailAndPassword(f.e.value.trim(), f.p.value) : await Store.auth.createUserWithEmailAndPassword(f.e.value.trim(), f.p.value); Store.user = cr.user; if (mode !== "in" || ls.get("us_uid") !== cr.user.uid) { localStorage.removeItem("us_pin"); localStorage.removeItem("us_pinlock"); } ls.set("us_uid", cr.user.uid); res(); }
         catch (er) {
           if (mode === "in" && er.code === "auth/user-not-found") { preEmail = f.e.value.trim(); mode = "up"; note = tr("No account with this email yet — let's create one ♥"); draw(); return; }
           if (mode === "in" && er.code === "auth/invalid-credential") { preEmail = f.e.value.trim();
@@ -1182,7 +1182,7 @@ const Gate = {
   }); },
   keypad(title, onDone, cancel) {
     let code = ""; if (this._key) document.removeEventListener("keydown", this._key);
-    this.show(`<div class="lock"><div class="clock" id="lockClock">${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</div><div class="ld">${new Date().toLocaleDateString(LOC(), { weekday: "long", day: "numeric", month: "long" })}</div><h2>♥ ${esc(title)}</h2><div class="pins" id="pins">${"<i></i>".repeat(4)}</div>
+    this.show(`<div class="lock"><div class="clock" id="lockClock">${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</div><div class="ld">${new Date().toLocaleDateString(LOC(), { weekday: "long", day: "numeric", month: "long" })}</div><h2>♥ ${esc(tr(title))}</h2><div class="pins" id="pins">${"<i></i>".repeat(4)}</div>
       <div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-k="${n}">${n}</button>`).join("")}${title === "Enter passcode" ? `<button class="txt" id="forgot">Forgot?</button>` : cancel ? `<button class="txt" id="kpCancel">Cancel</button>` : "<span></span>"}<button data-k="0">0</button><button class="txt" data-k="del">Delete</button></div></div>`);
     const pins = $$("#pins i"), draw = () => pins.forEach((p, i) => p.classList.toggle("on", i < code.length));
     const press = k => { haptic(); if (k === "del") code = code.slice(0, -1); else if (code.length < 4) code += k; draw();
@@ -1203,8 +1203,8 @@ const Gate = {
     $("#fgf").onsubmit = e => { e.preventDefault(); if (e.target.d.value && (e.target.d.value === S().profile.start || e.target.d.value === S().profile.met)) this.newPin(() => { toast("Passcode reset ♥"); this._cb && this._cb(); }); else $("#fge").textContent = tr("That's not the right date") ; };
   },
   done() { document.removeEventListener("keydown", this._key); this.hide(); },
-  newPin(cb) { this.keypad("Create a 4-digit passcode", c1 => this.keypad("Enter it again", async (c2, bad) => {
-    if (c1 !== c2) { bad(); setTimeout(() => this.newPin(cb), 500); return; }
+  newPin(cb) { this.keypad("Create a new 4-digit passcode", c1 => this.keypad("Confirm your new passcode", async (c2, bad) => {
+    if (c1 !== c2) { bad(); toast("Passcodes didn't match — try again"); setTimeout(() => this.newPin(cb), 500); return; }
     ls.set("us_pin", await sha(c2)); this.done(); cb && cb(); })); },
   lock(cb) { this._cb = cb; this.keypad("Enter passcode", async (c, bad) => {
     const L = ls.get("us_pinlock", { n: 0, until: 0 });
