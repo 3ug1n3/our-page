@@ -844,7 +844,7 @@ function fabGo(v) {
   else if (v === "ph") { sub.memories = "gallery"; if (tab === "memories") swapBelowSeg(); else go("memories"); setTimeout(() => { const i = $("#photoIn"); if (i) i.click(); }, 500); }
   else if (v === "dt") actions.addEvent();
   else if (v === "hr") actions.herAdd();
-  else { sub.together = v === "nt" ? "notes" : "bucket"; if (tab === "plans") render(true); else go("plans"); setTimeout(() => { const f = $(".inline-add .field, #screen textarea.field"); if (f) f.focus(); }, 500); } }
+  else { sub.together = v === "nt" ? "notes" : "bucket"; if (tab === "plans") { swapBelowSeg(); placePills(); } else go("plans"); setTimeout(() => { const f = $(".inline-add .field, #screen textarea.field"); if (f) f.focus(); }, 500); } }
 views.plans = () => views.together();
 views.together = () => `
   <div class="top"><h1 class="large">Plans</h1><div class="top-btns"><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button></div></div>
@@ -1227,7 +1227,7 @@ function loading(on, text) { if (on) Gate.show(`<div class="setup" style="align-
   if ("serviceWorker" in navigator && location.protocol === "https:") { navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r => r.update()).catch(() => {});
     let reloaded = false; navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded && !document.querySelector(".sheet.show") && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) { reloaded = true; location.reload(); } }); }
 })();
-const nav = t => { if (t === tab) render(true); else go(t); };
+const nav = t => { if (t === tab) { $(".seg", $("#screen")) ? swapBelowSeg() : render(false); window.scrollTo({ top: 0, behavior: "smooth" }); } else go(t); };
 // ═════════════ SEARCH ═════════════
 function searchAll(q) { q = q.trim().toLowerCase(); if (q.length < 2) return [];
   const has = (...xs) => xs.some(x => x && String(x).toLowerCase().includes(q)), s = S(), out = [];
