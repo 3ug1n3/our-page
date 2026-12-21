@@ -1093,6 +1093,7 @@ function bindSettings(sh) { const close = () => {}; if (!$("#pf", sh)) return;
   }
 actions.settings = () => go("us");
 
+const SINCE = (() => { try { const q = new URLSearchParams(location.search).get("since"); if (q && /^\d{4}-\d{2}-\d{2}$/.test(q)) sessionStorage.setItem("us_since", q); return sessionStorage.getItem("us_since") || ""; } catch (e) { return ""; } })();
 const JOIN = (() => { try { const q = new URLSearchParams(location.search).get("join"); if (q) { sessionStorage.setItem("us_join", q.trim().toUpperCase()); history.replaceState(null, "", location.pathname); } return sessionStorage.getItem("us_join") || ""; } catch (e) { return ""; } })();
 // ═════════════ GATE: login / setup / passcode ═════════════
 const Gate = {
@@ -1239,6 +1240,7 @@ function loading(on, text) { if (on) Gate.show(`<div class="setup" style="align-
     ls.set("us_me", link.slot); ls.set("us_me_set", 1);
     loading(true, "Loading your page…");
     try { await Store.attachCloud(link.couple); } catch (e) { showErr("Database: " + (e.code || e.message)); }
+    if (SINCE) { const p = S().profile; if (p && !p.start) Store.update(s => s.profile = { ...p, start: SINCE }); try { sessionStorage.removeItem("us_since"); } catch (e) {} }
   }
   Store.ready = true;
   if (Store.mode === "demo") { ls.set("us_me", 1); Gate.hide(); render(true); requestAnimationFrame(placeInd);
