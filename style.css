@@ -959,3 +959,8 @@ body:has(.lock) #fab{display:none}
 html{scrollbar-gutter:stable;overflow-y:scroll}
 #screen .tl,#screen .inline-add,#screen form[data-act=addNote],#screen [data-act=doodle],#screen .spin-box,#screen [data-act=spin],#screen [data-act=addEvent],#screen .list,#screen .story,#screen .notes,#screen .card{max-width:none!important}
 #screen .spin-box,#screen [data-act=spin]{width:100%}
+#screen .top h1.large{line-height:1.15;padding-bottom:.12em;margin-bottom:-.12em;overflow:hidden;overflow-clip-margin:content-box}
+#fab{display:grid;place-items:center;padding:0;line-height:0}
+#fab[hidden]{display:none}
+#fab>*{display:block;margin:0}
+#fab svg{width:26px;height:26px;display:block}
