@@ -955,3 +955,7 @@ body:has(.lock) #fab{display:none}
 #screen .top>div:first-child{min-width:0;flex:1}
 #screen .top-btns{flex:none}
 #screen .seg{margin-left:0!important;margin-right:0!important}
+/* v45 no horizontal jump between pages */
+html{scrollbar-gutter:stable;overflow-y:scroll}
+#screen .tl,#screen .inline-add,#screen form[data-act=addNote],#screen [data-act=doodle],#screen .spin-box,#screen [data-act=spin],#screen [data-act=addEvent],#screen .list,#screen .story,#screen .notes,#screen .card{max-width:none!important}
+#screen .spin-box,#screen [data-act=spin]{width:100%}
