@@ -196,11 +196,14 @@ function videoPoster(file) { return new Promise(res => { const v = document.crea
   v.onerror = fail; setTimeout(fail, 8000); }); }
 function shrink(src, max, q) { return new Promise((res, rej) => { const img = new Image(); img.onload = () => { const s = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement("canvas"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); res(c.toDataURL("image/jpeg", q)); }; img.onerror = rej; img.src = src; }); }
 async function updatePhoto(p, fields) { Object.assign(p, fields); if (Store.mode === "demo") { refresh(true); return; } if (Store.mode === "local") { ls.set("us_photos", Store.photos); refresh(true); } else await Store.pcol.doc(p.id).update(fields); }
-const th = p => p.thumb || p.data;
+// security: only allow real image/video data or https links into src/url()/href
+const safeSrc = u => { u = String(u || ""); return /^(data:(image|video)\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=\s]+|blob:https?:\/\/[^"'()\s]+|https:\/\/[^"'()<>\s]+)$/i.test(u) ? u : ""; };
+const safeHref = u => { u = String(u || "").trim(); if (/^www\./i.test(u)) u = "https://" + u; return /^https?:\/\//i.test(u) ? u : ""; };
+const th = p => safeSrc(p.thumb || p.data);
 const chPhotos = c => (c.photos && c.photos.length ? c.photos : (c.photo ? [c.photo] : [])).filter(id => Store.photo(id));
 // full-size photo: inline (old/local/demo) or loaded once from pfull and cached; shows the thumb meanwhile
 const FULL = {}, FULL_WAIT = {};
-function big(p) { if (!p) return ""; if (p.data) return p.data; if (FULL[p.id]) return FULL[p.id]; loadFull(p); return p.thumb || ""; }
+function big(p) { if (!p) return ""; if (p.data) return safeSrc(p.data); if (FULL[p.id]) return safeSrc(FULL[p.id]); loadFull(p); return safeSrc(p.thumb); }
 function loadFull(p) { if (FULL_WAIT[p.id] || Store.mode !== "cloud") return FULL_WAIT[p.id];
   return FULL_WAIT[p.id] = Store.base.collection("pfull").doc(p.id).get().then(d => { const v = d.exists && d.data().d; if (v) { FULL[p.id] = v; refresh(); } return v || p.thumb; }).catch(() => p.thumb); }
 // one-off: move big inline photos into pfull so the album loads fast (a few per visit)
@@ -285,7 +288,7 @@ function placeInd() { const b = $("#tabbar button.active"), i = $("#tabInd"); if
 const ACCENTS = ["#ff2d6f", "#e11d48", "#a855f7", "#3b82f6", "#10b981", "#f97316"];
 const WALLS = { rose: "Rose", ocean: "Ocean", sunset: "Sunset", mint: "Mint", lavender: "Lavender", night: "Night" };
 function applyTheme() { const t = ls.get("us_theme", {}); document.documentElement.style.setProperty("--accent", t.accent || "#ff2d6f"); document.body.dataset.wall = t.wall || "rose"; }
-function applyWall() { const p = S().profile, ph = p && p.wall && Store.photo(p.wall), w = $("#wall"); w.classList.toggle("has-photo", !!ph); if (ph) $("#wallPhoto").style.backgroundImage = `url(${ph.data})`; }
+function applyWall() { const p = S().profile, ph = p && p.wall && Store.photo(p.wall), w = $("#wall"); w.classList.toggle("has-photo", !!ph); if (ph) $("#wallPhoto").style.backgroundImage = `url("${safeSrc(ph.data)}")`; }
 function morph(from, to) {
   if (from.nodeType !== to.nodeType || from.nodeName !== to.nodeName) { from.replaceWith(to.cloneNode(true)); return; }
   if (from.nodeType === 3) { if (from.nodeValue !== to.nodeValue) from.nodeValue = to.nodeValue; return; }
@@ -403,7 +406,7 @@ views.home = () => {
   const p = S().profile, start = parseD(p.start || keyD()), now = new Date();
   const d = Math.max(0, daysBetween(start, today0()));
   const tk = keyD(), mood = S().moods[tk] || {}, ans = S().answers[tk] || {};
-  const av = i => { const ph = p["av" + i] && Store.photo(p["av" + i]); return `<div class="avatar" style="${ph ? `background-image:url(${ph.data})` : ""}">${ph ? "" : esc((nm(i)[0] || "?").toUpperCase())}</div>`; };
+  const av = i => { const ph = p["av" + i] && Store.photo(p["av" + i]); return `<div class="avatar" style="${ph ? `background-image:url(&quot;${safeSrc(ph.data)}&quot;)` : ""}">${ph ? "" : esc((nm(i)[0] || "?").toUpperCase())}</div>`; };
   const up = upcoming();
   const nx = up[0];
   const ann = up.find(u => u.e === "💍") || nx;
@@ -420,7 +423,7 @@ views.home = () => {
     <div style="font-size:38px;font-weight:800;letter-spacing:10px;margin:8px 0" class="grad">${esc(Store.code)}</div>
     <button class="btn small" data-act="copyCode">Copy code</button></div>` : ""}
   ${(() => { const s = up.filter(u => u.n <= 1); return s.length ? `<div class="banner">${s.map(u => `<span>${u.e} <b>${esc(u.t)}</b> · ${inDays(u.n)}</span>`).join("")}</div>` : ""; })()}
-  ${(() => { const cv = (p.cover && Store.photo(p.cover)) || alb[0]; return `<section class="phero${cv ? " has" : ""}" style="${cv ? `--img:url(${big(cv)})` : ""}">
+  ${(() => { const cv = (p.cover && Store.photo(p.cover)) || alb[0]; return `<section class="phero${cv ? " has" : ""}" style="${cv ? `--img:url(&quot;${big(cv)}&quot;)` : ""}">
     <div class="phero-in">
       <div class="couple"><div class="avs">${av(1)}${av(2)}</div><div class="names">${esc(nm(1))} &amp; ${esc(nm(2))}</div></div>
       <div class="n">${d.toLocaleString()}</div><div class="l">days together · since ${fmtD(p.start)}</div>
@@ -807,7 +810,7 @@ views.me = () => { const w = (S().wish || {})[me()] || [], pw = (S().wish || {})
   if (sub.me === "gifts") body = `<p class="hint">🔒 Only you can see this.</p>
       <form class="inline-add" data-act="addGift"><input class="field" name="t" placeholder="Gift idea for ${esc(nm(other()))}…" required><button class="btn">Add</button></form>
       <div class="list">${P.gifts.length ? P.gifts.map(g => `<div class="row plain ${g.done ? "done" : ""}"><button class="check ${g.done ? "on" : ""}" data-act="togGift" data-id="${g.id}">${g.done ? "✓" : ""}</button><div class="grow" data-act="editGift" data-id="${g.id}" style="cursor:text"><div class="t">${esc(g.t)}</div></div><button class="del" data-act="delGift" data-id="${g.id}">✕</button></div>`).join("") : `<div class="empty">No ideas yet</div>`}</div>
-      ${pw.length ? `<div class="section-h">${esc(nm(other()))}'s wishlist</div><div class="list">${pw.map(x => `<div class="row plain"><div class="grow"><div class="t">${esc(x.t)}</div>${x.link ? `<a class="s" href="${esc(x.link)}" target="_blank" rel="noopener" style="color:var(--accent)">Open link ↗</a>` : ""}</div>
+      ${pw.length ? `<div class="section-h">${esc(nm(other()))}'s wishlist</div><div class="list">${pw.map(x => `<div class="row plain"><div class="grow"><div class="t">${esc(x.t)}</div>${x.link ? `<a class="s" href="${esc(safeHref(x.link))}" target="_blank" rel="noopener" style="color:var(--accent)">Open link ↗</a>` : ""}</div>
         <button class="btn small ${x.got ? "" : "sec"}" data-act="gotWish" data-id="${x.id}">${x.got ? "🎁 Got it" : "I'll get this"}</button></div>`).join("")}</div><p class="hint">${esc(nm(other()))} can't see what you mark.</p>` : ""}`;
   else if (sub.me === "diary") body = `<p class="hint">🔒 Private diary — only you can read it.</p>
       <form data-act="addDiary" class="card"><textarea class="field" name="t" placeholder="How was today?" required style="min-height:100px"></textarea><button class="btn">Save entry</button></form>
@@ -924,7 +927,7 @@ actions.doodle = () => sheet("Doodle", `<canvas class="doodle" id="cv" width="70
 });
 actions.editNote = b => { const n = S().notes.find(x => x.id === b.dataset.id); if (!n || n.by !== me()) return; editText("Edit note", n.t, v => Store.update(s => { s.notes.find(x => x.id === n.id).t = v; }), true); };
 actions.delNote = b => { const n = S().notes.find(x => x.id === b.dataset.id); if (n && n.pid) Store.delPhoto(n.pid); Store.update(s => s.notes = s.notes.filter(x => x.id !== b.dataset.id)); };
-function noteImg(n) { if (n.img) return n.img; const p = n.pid && Store.photo(n.pid); return p ? big(p) : ""; }
+function noteImg(n) { if (n.img) return safeSrc(n.img); const p = n.pid && Store.photo(n.pid); return p ? big(p) : ""; }
 
 // ═════════════ FUN ═════════════
 views.fun = () => {
@@ -998,7 +1001,7 @@ actions.song = () => {
   const embed = url => { if (!url || !/^https?:\/\//i.test(url)) return url ? `<div class="cap" style="color:var(--sub)">Use a link starting with https://</div>` : "";
     let m = url.match(/(?:youtu\.be\/|v=|shorts\/)([\w-]{11})/); if (m) return `<iframe class="embed" style="aspect-ratio:16/9" src="https://www.youtube-nocookie.com/embed/${m[1]}" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
     m = url.match(/open\.spotify\.com\/(track|album|playlist)\/(\w+)/); if (m) return `<iframe class="embed" height="152" src="https://open.spotify.com/embed/${m[1]}/${m[2]}" allow="autoplay; clipboard-write; encrypted-media"></iframe>`;
-    return `<a href="${esc(url)}" target="_blank" rel="noopener" class="btn sec" style="display:block;text-align:center;text-decoration:none;margin-top:10px">Open song ↗</a>`; };
+    return `<a href="${esc(safeHref(url))}" target="_blank" rel="noopener" class="btn sec" style="display:block;text-align:center;text-decoration:none;margin-top:10px">Open song ↗</a>`; };
   sheet("Our song", `<div id="se">${embed(S().song)}</div><form id="sf" style="margin-top:16px"><label class="lbl">YouTube or Spotify link</label><input class="field" name="u" value="${esc(S().song)}" placeholder="https://…"><button class="btn">Save</button></form>`, sh => {
     $("#sf", sh).onsubmit = e => { e.preventDefault(); const u = e.target.u.value.trim(); Store.update(s => s.song = u); $("#se", sh).innerHTML = embed(u); toast("Saved 🎵"); };
   });
@@ -1193,7 +1196,11 @@ const Gate = {
   newPin(cb) { this.keypad("Create a 4-digit passcode", c1 => this.keypad("Enter it again", async (c2, bad) => {
     if (c1 !== c2) { bad(); setTimeout(() => this.newPin(cb), 500); return; }
     ls.set("us_pin", await sha(c2)); this.done(); cb && cb(); })); },
-  lock(cb) { this._cb = cb; this.keypad("Enter passcode", async (c, bad) => { if (await sha(c) === ls.get("us_pin")) { this.done(); cb && cb(); } else bad(); }); }
+  lock(cb) { this._cb = cb; this.keypad("Enter passcode", async (c, bad) => {
+    const L = ls.get("us_pinlock", { n: 0, until: 0 });
+    if (Date.now() < L.until) { bad(); toast(`Too many tries — wait ${Math.ceil((L.until - Date.now()) / 1000)}s`); return; }
+    if (await sha(c) === ls.get("us_pin")) { ls.set("us_pinlock", { n: 0, until: 0 }); this.done(); cb && cb(); }
+    else { L.n++; if (L.n >= 5) { L.until = Date.now() + 30000 * Math.pow(2, Math.min(5, L.n - 5)); toast(`Too many tries — wait ${Math.round((L.until - Date.now()) / 1000)}s`); } ls.set("us_pinlock", L); bad(); } }); }
 };
 // re-lock after 2 min in background
 let hiddenAt = 0;
