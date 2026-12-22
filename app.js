@@ -577,10 +577,20 @@ function timelineV() {
         const shown = ids.slice(0, 3), more = ids.length - 3;
         return `<div class="ch-mosaic n${shown.length}">${shown.map((id, i) => `<button data-act="openPhoto" data-id="${id}"><img src="${i ? th(Store.photo(id)) : big(Store.photo(id))}" loading="lazy" decoding="async" alt="">${i === shown.length - 1 && more > 0 ? `<span>+${more}</span>` : ""}</button>`).join("")}</div>`; })()}
       <div class="ch-body"><div class="ch-date">${d ? d.toLocaleDateString(LOC(), { day: "numeric", month: "long" }) : ""}</div>
-      <h3>${esc(it.title)}${it.fixed ? " ♥" : ""}</h3>${it.loc ? `<button class="loc-tag" data-act="showOnMap" data-id="${it.id}">📍 ${esc(it.loc.name || tr("On the map"))}</button>` : ""}${it.text ? `<p class="ch-text">${esc(it.text)}</p>` : !it.fixed && mine(it) ? `<button class="ch-write" data-act="editMoment" data-id="${it.id}"><span>✍️</span><span><b>${tr("Write about this day")}</b><small>${tr("What happened? How did it feel?")}</small></span></button>` : ""}
+      <h3>${esc(it.title)}${it.fixed ? " ♥" : ""}</h3>${it.loc ? `<button class="loc-tag" data-act="showOnMap" data-id="${it.id}">📍 ${esc(it.loc.name || tr("On the map"))}</button>` : ""}${it.text ? `<p class="ch-text">${esc(it.text)}</p>` : ""}${it.fixed ? "" : chBadges(it)}${it.loc && isFinite(it.loc.lat) ? miniMap(it) : ""}
       ${it.fixed ? "" : !mine(it) ? `<div class="ch-by">Added by ${esc(nm(it.by))}</div>` : `<div class="ch-actions"><button class="ch-del" data-act="editMoment" data-id="${it.id}">Edit</button><button class="ch-del" data-act="delMoment" data-id="${it.id}">Delete</button></div>`}</div></article>`; }).join("")}
     <button class="chapter add" data-act="addMoment"><span>＋</span> Add the next chapter</button></div>`;
 }
+function miniMap(it) { const z = 14, n = 2 ** z, lat = it.loc.lat * Math.PI / 180;
+  const fx = (it.loc.lng + 180) / 360 * n, fy = (1 - Math.log(Math.tan(lat) + 1 / Math.cos(lat)) / Math.PI) / 2 * n;
+  const tx = Math.floor(fx), ty = Math.floor(fy), ox = (fx - tx) * 256, oy = (fy - ty) * 256; let t = "";
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) t += `<img src="https://tile.openstreetmap.org/${z}/${(tx + dx + n) % n}/${ty + dy}.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'" style="left:${(dx + 1) * 256}px;top:${(dy + 1) * 256}px">`;
+  return `<button class="ch-map" data-act="showOnMap" data-id="${it.id}" aria-label="${esc(it.loc.name || "Map")}"><div class="tiles" style="transform:translate(calc(-${256 + ox}px + 50%),calc(-${256 + oy}px + 50%))">${t}</div><span class="pin">📍</span></button>`; }
+function chBadges(it) { const n = chPhotos(it).length, d = parseD(it.date), b = [];
+  if (n) b.push(`📷 ${n}`);
+  if (d) { const ago = daysBetween(d, today0()); b.push(`🕐 ${ago <= 0 ? tr("Today") : ago === 1 ? tr("Yesterday") : ago < 30 ? ago + " " + tr("days ago") : ago < 365 ? Math.round(ago / 30) + " " + tr("mo ago") : Math.floor(ago / 365) + " " + tr("yr ago")}`);
+    const st = S().profile.start && parseD(S().profile.start); if (st && d >= st) b.push(`💞 ${tr("Day")} ${(daysBetween(st, d) + 1).toLocaleString()}`); }
+  return b.length ? `<div class="ch-badges">${b.map(x => `<span>${x}</span>`).join("")}</div>` : ""; }
 function galleryV() {
   const all = Store.album, albums = [...new Set(all.map(p => p.album).filter(Boolean))].sort();
   const cur = sub.album && albums.includes(sub.album) ? sub.album : "";
