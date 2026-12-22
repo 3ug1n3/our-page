@@ -1051,3 +1051,13 @@ html.back ::view-transition-new(page){animation-name:iosInB!important}
 @media (min-width:761px){.sheet{transition:transform .5s var(--spring-pop),opacity .2s ease!important}.sheet:not(.show){transform:translate(-50%,-50%) scale(.85)!important}}
 .sheet{background:#fbfbfd!important}
 @media (prefers-color-scheme:dark){.sheet{background:#1d1c22!important}}
+/* v56 story card right side */
+.chapter .ch-body{display:flex;flex-direction:column;min-width:0}
+.chapter .ch-text{margin:12px 0 0;padding:2px 0 2px 14px;border-left:3px solid color-mix(in srgb,var(--accent) 55%,transparent);font-size:15.5px;line-height:1.55;color:var(--text);opacity:.9;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.ch-write{margin-top:14px;display:flex;gap:12px;align-items:center;text-align:left;width:100%;padding:14px 16px;border-radius:var(--r-md);border:1.5px dashed color-mix(in srgb,var(--accent) 40%,var(--line));background:color-mix(in srgb,var(--accent) 6%,transparent);color:var(--text);cursor:pointer;transition:background .25s,border-color .25s,transform .45s var(--bounce)}
+.ch-write>span:first-child{font-size:22px}
+.ch-write b{display:block;font-size:15px}.ch-write small{display:block;color:var(--sub);font-size:13px;margin-top:2px}
+.ch-write:hover{background:color-mix(in srgb,var(--accent) 12%,transparent);border-color:var(--accent)}
+.ch-write:active{transform:scale(.97)}
+.chapter .ch-actions{margin-top:auto;padding-top:12px}
+.chapter:not(.with-photo) .ch-text{border-left-color:rgba(255,255,255,.55);color:inherit}

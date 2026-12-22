@@ -563,7 +563,7 @@ function timelineV() {
         const shown = ids.slice(0, 3), more = ids.length - 3;
         return `<div class="ch-mosaic n${shown.length}">${shown.map((id, i) => `<button data-act="openPhoto" data-id="${id}"><img src="${i ? th(Store.photo(id)) : big(Store.photo(id))}" loading="lazy" decoding="async" alt="">${i === shown.length - 1 && more > 0 ? `<span>+${more}</span>` : ""}</button>`).join("")}</div>`; })()}
       <div class="ch-body"><div class="ch-date">${d ? d.toLocaleDateString(LOC(), { day: "numeric", month: "long" }) : ""}</div>
-      <h3>${esc(it.title)}${it.fixed ? " ♥" : ""}</h3>${it.loc ? `<button class="loc-tag" data-act="showOnMap" data-id="${it.id}">📍 ${esc(it.loc.name || tr("On the map"))}</button>` : ""}${it.text ? `<p>${esc(it.text)}</p>` : ""}
+      <h3>${esc(it.title)}${it.fixed ? " ♥" : ""}</h3>${it.loc ? `<button class="loc-tag" data-act="showOnMap" data-id="${it.id}">📍 ${esc(it.loc.name || tr("On the map"))}</button>` : ""}${it.text ? `<p class="ch-text">${esc(it.text)}</p>` : !it.fixed && mine(it) ? `<button class="ch-write" data-act="editMoment" data-id="${it.id}"><span>✍️</span><span><b>${tr("Write about this day")}</b><small>${tr("What happened? How did it feel?")}</small></span></button>` : ""}
       ${it.fixed ? "" : !mine(it) ? `<div class="ch-by">Added by ${esc(nm(it.by))}</div>` : `<div class="ch-actions"><button class="ch-del" data-act="editMoment" data-id="${it.id}">Edit</button><button class="ch-del" data-act="delMoment" data-id="${it.id}">Delete</button></div>`}</div></article>`; }).join("")}
     <button class="chapter add" data-act="addMoment"><span>＋</span> Add the next chapter</button></div>`;
 }
