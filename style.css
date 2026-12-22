@@ -1158,3 +1158,12 @@ html.back ::view-transition-new(page){animation-name:iosInB!important}
 .stk-pick button{width:44px;height:44px;border-radius:14px;border:0;background:var(--surface2);font-size:22px;cursor:pointer;transition:transform .4s var(--bounce)}
 .stk-pick button.on{box-shadow:0 0 0 2px var(--accent);transform:scale(1.06)}
 @media (max-width:700px){.chapter.with-photo{grid-template-columns:minmax(0,1fr)}.ch-scrap{border-radius:var(--r-lg) var(--r-lg) 0 0;min-height:260px}.chapter.with-photo .ch-body{padding:20px}}
+
+/* v63: blurred photo backdrop, clean corners, wider map */
+.chapter.with-photo{overflow:hidden}
+.ch-scrap{border-radius:0!important;background:#2a1f26;isolation:isolate}
+.ch-scrap .scrap-bg{position:absolute;inset:-30px;width:calc(100% + 60px);height:calc(100% + 60px);object-fit:cover;filter:blur(22px) saturate(1.2) brightness(.75);transform:scale(1.1);z-index:-1;pointer-events:none}
+.ch-map .tiles{width:1280px!important;left:50%!important;top:50%!important}
+.lightbox.closing{background:rgba(0,0,0,0)!important;-webkit-backdrop-filter:blur(0)!important;backdrop-filter:blur(0)!important;pointer-events:none}
+.lightbox.closing .bar,.lightbox.closing .cap,.lightbox.closing .lb-strip,.lightbox.closing .lb-nav{opacity:0!important;transition:opacity .2s!important}
+.lightbox img{transition:transform .55s cubic-bezier(.32,.72,0,1),border-radius .55s,opacity .3s,box-shadow .55s}

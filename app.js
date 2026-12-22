@@ -574,7 +574,7 @@ function timelineV() {
     return yr + `<article class="chapter${ph ? " with-photo" : ""}${it.fixed ? " first" : ""}" data-chid="${it.id}">
       ${(() => { const ids = chPhotos(it); if (!ids.length) return "";
         const shown = ids.slice(0, 3), more = ids.length - shown.length;
-        return `<div class="ch-scrap n${shown.length}">${shown.map((id, k) => `<button class="pola p${k}" data-act="openPhoto" data-id="${id}"><img src="${k ? th(Store.photo(id)) : big(Store.photo(id))}" loading="lazy" decoding="async" alt="">${k === shown.length - 1 && more > 0 ? `<span class="more">+${more}</span>` : ""}</button>`).join("")}</div>`; })()}
+        return `<div class="ch-scrap n${shown.length}"><img class="scrap-bg" src="${th(Store.photo(shown[0]))}" alt="" aria-hidden="true">${shown.map((id, k) => `<button class="pola p${k}" data-act="openPhoto" data-id="${id}"><img src="${k ? th(Store.photo(id)) : big(Store.photo(id))}" loading="lazy" decoding="async" alt="">${k === shown.length - 1 && more > 0 ? `<span class="more">+${more}</span>` : ""}</button>`).join("")}</div>`; })()}
       <div class="ch-body">${ph && !it.fixed ? `<span class="ch-sticker">${esc(it.mood || "❤️")}</span>` : ""}<div class="ch-date">${d ? d.toLocaleDateString(LOC(), { day: "numeric", month: "long" }) : ""}</div>
       <h3 class="${ph ? "hand" : ""}">${esc(it.title)}${it.fixed ? " ♥" : ""}</h3>${it.loc ? `<button class="loc-tag" data-act="showOnMap" data-id="${it.id}">📍 ${esc(it.loc.name || tr("On the map"))}</button>` : ""}${it.text ? `<p class="ch-text">${esc(it.text)}</p>` : ""}${it.fixed ? "" : chBadges(it)}${it.loc && isFinite(it.loc.lat) ? miniMap(it) : ""}
       ${it.fixed ? "" : !mine(it) ? `<div class="ch-by">Added by ${esc(nm(it.by))}</div>` : `<div class="ch-actions"><button class="ch-del" data-act="editMoment" data-id="${it.id}">Edit</button><button class="ch-del" data-act="delMoment" data-id="${it.id}">Delete</button></div>`}</div></article>`; }).join("")}
@@ -584,8 +584,8 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
 function miniMap(it) { const z = 14, n = 2 ** z, lat = it.loc.lat * Math.PI / 180;
   const fx = (it.loc.lng + 180) / 360 * n, fy = (1 - Math.log(Math.tan(lat) + 1 / Math.cos(lat)) / Math.PI) / 2 * n;
   const tx = Math.floor(fx), ty = Math.floor(fy), ox = (fx - tx) * 256, oy = (fy - ty) * 256; let t = "";
-  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) t += `<img src="https://tile.openstreetmap.org/${z}/${(tx + dx + n) % n}/${ty + dy}.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'" style="left:${(dx + 1) * 256}px;top:${(dy + 1) * 256}px">`;
-  return `<button class="ch-map" data-act="showOnMap" data-id="${it.id}" aria-label="${esc(it.loc.name || "Map")}"><div class="tiles" style="transform:translate(calc(-${256 + ox}px + 50%),calc(-${256 + oy}px + 50%))">${t}</div><span class="pin">📍</span></button>`; }
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -2; dx <= 2; dx++) t += `<img src="https://tile.openstreetmap.org/${z}/${(tx + dx + n) % n}/${ty + dy}.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'" style="left:${(dx + 2) * 256}px;top:${(dy + 1) * 256}px">`;
+  return `<button class="ch-map" data-act="showOnMap" data-id="${it.id}" aria-label="${esc(it.loc.name || "Map")}"><div class="tiles" style="transform:translate(-${512 + ox}px,-${256 + oy}px)">${t}</div><span class="pin">📍</span></button>`; }
 function chBadges(it) { const n = chPhotos(it).length, d = parseD(it.date), b = [];
   if (n) b.push(`📷 ${n}`);
   if (d) { const ago = daysBetween(d, today0()); b.push(`🕐 ${ago <= 0 ? tr("Today") : ago === 1 ? tr("Yesterday") : ago < 30 ? ago + " " + tr("days ago") : ago < 365 ? Math.round(ago / 30) + " " + tr("mo ago") : Math.floor(ago / 365) + " " + tr("yr ago")}`);
@@ -692,13 +692,16 @@ actions.openPhoto = b => {
   }
   if (b.slide) lb.classList.add(b.slide > 0 ? "from-r" : "from-l");
   if (p.type === "video") { const v = $("video", lb); lb.classList.add("on"); Store.videoSrc(p).then(s => { if (s) v.src = s; else toast("Couldn't load video"); }).catch(() => toast("Couldn't load video")); }
-  const img = $("img", lb), src = b.getBoundingClientRect();
+  const img = $("img", lb); let src = b.getBoundingClientRect(); const srcEl = b.nodeType === 1 ? (b.querySelector("img") || b) : null;
+  if (srcEl && !b.slide) { src = srcEl.getBoundingClientRect(); srcEl.style.visibility = "hidden"; setTimeout(() => { if (lb.classList.contains("on")) srcEl.style.visibility = ""; }, 650); }
   const flip = () => { if (b.slide) return null; const r = img.getBoundingClientRect(); if (!r.width) return null; return `translate(${src.left + src.width / 2 - (r.left + r.width / 2)}px,${src.top + src.height / 2 - (r.top + r.height / 2)}px) scale(${Math.max(src.width / r.width, src.height / r.height)})`; };
   img.style.transition = "none"; img.onload = () => { img.style.transform = flip() || ""; img.getBoundingClientRect(); img.style.transition = ""; lb.classList.add("on"); img.style.transform = ""; };
   if (img.complete) img.onload();
   img.onerror = () => lb.classList.add("on"); setTimeout(() => lb.classList.add("on"), b.slide ? 60 : 700); // never leave an invisible viewer on screen
   if (!p.data && !FULL[p.id] && p.type !== "video") Promise.resolve(loadFull(p)).then(s => { if (s && img.isConnected) img.src = s; });
-  const shut = () => { lb.classList.remove("on"); img.style.transform = flip() || "scale(.8)"; img.style.transition = "transform .42s cubic-bezier(.4,0,.2,1),opacity .18s .26s,border-radius .42s"; img.style.borderRadius = "14px"; img.style.opacity = "0"; setTimeout(() => lb.remove(), 450); };
+  const shut = () => { const back = srcEl && srcEl.isConnected && !b.slide; if (back) { const r = srcEl.getBoundingClientRect(); if (r.width && r.bottom > 0 && r.top < innerHeight) src = r; else src = { left: innerWidth / 2, top: innerHeight / 2, width: 1, height: 1 }; }
+    lb.classList.remove("on"); lb.classList.add("closing"); const t = flip(); img.style.transition = "transform .5s cubic-bezier(.32,.72,0,1),border-radius .5s,box-shadow .5s" + (t && back ? "" : ",opacity .3s"); img.style.transform = t || "scale(.85)"; img.style.borderRadius = "4px"; if (!(t && back)) img.style.opacity = "0";
+    setTimeout(() => { if (srcEl) srcEl.style.visibility = ""; lb.remove(); }, 500); };
   const close = async () => { const ins = $$("input", lb), c = ins[0].value.trim(), al = ins[1] ? ins[1].value.trim() : (p.album || "");
     shut(); if (c !== (p.caption || "") || al !== (p.album || "")) await updatePhoto(p, { caption: c, album: al }); };
   lb.onclick = e => { if (e.target === lb) close(); };
