@@ -706,7 +706,9 @@ actions.openPhoto = b => {
     if (b.slide || !srcImg || !r.width) { lb.classList.remove("morph"); lb.classList.add("on"); return; }
     requestAnimationFrame(() => lb.classList.add("on"));
     ghost(src, r, "4px", "18px", 520).then(g => { img.style.transition = "none"; lb.classList.remove("morph"); img.getBoundingClientRect(); setTimeout(() => { img.style.transition = ""; }, 50); requestAnimationFrame(() => requestAnimationFrame(() => g.remove())); }); };
-  img.onload = () => { if (!opened) requestAnimationFrame(show); };
+  const fixSize = () => { if (img.naturalWidth && img.hasAttribute("width")) { img.removeAttribute("width"); img.removeAttribute("height"); img.style.height = ""; } };
+  img.addEventListener("load", fixSize);
+  img.onload = () => { fixSize(); if (!opened) requestAnimationFrame(show); };
   if (srcImg && srcImg.naturalWidth && !b.slide) requestAnimationFrame(show);
   if (img.complete && img.naturalWidth) img.onload();
   img.onerror = show; setTimeout(show, b.slide ? 60 : 500); // never leave an invisible viewer on screen
