@@ -573,14 +573,14 @@ function timelineV() {
     const yr = y !== lastY ? `<div class="story-year">${y}</div>` : ""; lastY = y;
     return yr + `<article class="chapter${ph ? " with-photo" : ""}${it.fixed ? " first" : ""}" data-chid="${it.id}">
       ${(() => { const ids = chPhotos(it); if (!ids.length) return "";
-        if (ids.length === 1) return `<div class="ch-photo" data-act="openPhoto" data-id="${ids[0]}"><img src="${big(Store.photo(ids[0]))}" loading="lazy" decoding="async" alt=""></div>`;
-        const shown = ids.slice(0, 3), more = ids.length - 3;
-        return `<div class="ch-mosaic n${shown.length}">${shown.map((id, i) => `<button data-act="openPhoto" data-id="${id}"><img src="${i ? th(Store.photo(id)) : big(Store.photo(id))}" loading="lazy" decoding="async" alt="">${i === shown.length - 1 && more > 0 ? `<span>+${more}</span>` : ""}</button>`).join("")}</div>`; })()}
-      <div class="ch-body"><div class="ch-date">${d ? d.toLocaleDateString(LOC(), { day: "numeric", month: "long" }) : ""}</div>
-      <h3>${esc(it.title)}${it.fixed ? " ♥" : ""}</h3>${it.loc ? `<button class="loc-tag" data-act="showOnMap" data-id="${it.id}">📍 ${esc(it.loc.name || tr("On the map"))}</button>` : ""}${it.text ? `<p class="ch-text">${esc(it.text)}</p>` : ""}${it.fixed ? "" : chBadges(it)}${it.loc && isFinite(it.loc.lat) ? miniMap(it) : ""}
+        const shown = ids.slice(0, 3), more = ids.length - shown.length;
+        return `<div class="ch-scrap n${shown.length}">${shown.map((id, k) => `<button class="pola p${k}" data-act="openPhoto" data-id="${id}"><img src="${k ? th(Store.photo(id)) : big(Store.photo(id))}" loading="lazy" decoding="async" alt="">${k === shown.length - 1 && more > 0 ? `<span class="more">+${more}</span>` : ""}</button>`).join("")}</div>`; })()}
+      <div class="ch-body">${ph && !it.fixed ? `<span class="ch-sticker">${esc(it.mood || "❤️")}</span>` : ""}<div class="ch-date">${d ? d.toLocaleDateString(LOC(), { day: "numeric", month: "long" }) : ""}</div>
+      <h3 class="${ph ? "hand" : ""}">${esc(it.title)}${it.fixed ? " ♥" : ""}</h3>${it.loc ? `<button class="loc-tag" data-act="showOnMap" data-id="${it.id}">📍 ${esc(it.loc.name || tr("On the map"))}</button>` : ""}${it.text ? `<p class="ch-text">${esc(it.text)}</p>` : ""}${it.fixed ? "" : chBadges(it)}${it.loc && isFinite(it.loc.lat) ? miniMap(it) : ""}
       ${it.fixed ? "" : !mine(it) ? `<div class="ch-by">Added by ${esc(nm(it.by))}</div>` : `<div class="ch-actions"><button class="ch-del" data-act="editMoment" data-id="${it.id}">Edit</button><button class="ch-del" data-act="delMoment" data-id="${it.id}">Delete</button></div>`}</div></article>`; }).join("")}
     <button class="chapter add" data-act="addMoment"><span>＋</span> Add the next chapter</button></div>`;
 }
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-stk]"); if (!b) return; const f = b.closest("form"); if (!f || !f.mood) return; f.mood.value = b.dataset.stk; $$("[data-stk]", f).forEach(x => x.classList.toggle("on", x === b)); });
 function miniMap(it) { const z = 14, n = 2 ** z, lat = it.loc.lat * Math.PI / 180;
   const fx = (it.loc.lng + 180) / 360 * n, fy = (1 - Math.log(Math.tan(lat) + 1 / Math.cos(lat)) / Math.PI) / 2 * n;
   const tx = Math.floor(fx), ty = Math.floor(fy), ox = (fx - tx) * 256, oy = (fy - ty) * 256; let t = "";
@@ -745,7 +745,7 @@ function chapterSheet(m, preset = {}) { const ed = !!(m && m.id); let loc = (m &
     <div id="chPics"></div>
     <input type="file" name="photo" accept="image/*" multiple hidden>
     <p class="hint" id="chAuto" style="display:none"></p>
-    <label class="lbl">Title</label><input class="field" name="title" value="${esc((m && m.title) || "")}" placeholder="Our first trip to Penang" required>
+    <label class="lbl">Title</label><input class="field" name="title" value="${esc((m && m.title) || "")}" placeholder="Our first trip to Penang" required><label class="lbl">${tr("Sticker")}</label><input type="hidden" name="mood" value="${esc((m && m.mood) || "❤️")}"><div class="stk-pick">${["❤️", "🥰", "😍", "🥳", "😋", "🥹", "😂", "✨", "🌸", "🎉"].map(e => `<button type="button" data-stk="${e}" class="${((m && m.mood) || "❤️") === e ? "on" : ""}">${e}</button>`).join("")}</div>
     <label class="lbl">Date</label><input class="field" type="date" name="date" value="${esc((m && m.date) || preset.date || keyD())}" required>
     <label class="lbl">Where?</label>
     <div id="chLoc"></div>
@@ -783,7 +783,7 @@ function chapterSheet(m, preset = {}) { const ed = !!(m && m.id); let loc = (m &
     f.onsubmit = async e => { e.preventDefault(); const btn = $("#chSave", f); btn.disabled = true; btn.style.opacity = .6;
       btn.textContent = tr("Saving…");
       const ids = (await Promise.all(pics.map(async p => p.id || await Store.addPhoto(await compressImage(p.file), f.title.value.trim(), f.date.value).catch(() => null)))).filter(Boolean);
-      const v = { date: f.date.value, title: f.title.value.trim(), text: f.text.value.trim(), photo: ids[0] || null, photos: ids, loc: loc ? { lat: loc.lat, lng: loc.lng, name: loc.name || "" } : null };
+      const v = { mood: (f.mood && f.mood.value) || "❤️", date: f.date.value, title: f.title.value.trim(), text: f.text.value.trim(), photo: ids[0] || null, photos: ids, loc: loc ? { lat: loc.lat, lng: loc.lng, name: loc.name || "" } : null };
       Store.update(s => { if (ed) Object.assign(s.timeline.find(y => y.id === m.id), v); else s.timeline.push(Object.assign({ id: uid(), by: me() }, v)); });
       close(); toast(ed ? "Saved" : "Chapter saved ♥"); if (MAP) { MAP._fitted = false; drawPins(); } };
   }); }

@@ -1136,3 +1136,25 @@ html.back ::view-transition-new(page){animation-name:iosInB!important}
 @media (prefers-color-scheme:dark){.ch-map .tiles{filter:invert(.92) hue-rotate(180deg) saturate(.6) brightness(.95)}}
 .ch-map .pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-90%);font-size:30px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
 .ch-map::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:inherit;pointer-events:none}
+/* v62 scrapbook story cards */
+.chapter.with-photo{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:0;overflow:visible}
+.ch-scrap{position:relative;min-height:290px;background:color-mix(in srgb,var(--accent) 7%,var(--surface2));border-radius:var(--r-lg) 0 0 var(--r-lg);overflow:hidden}
+.ch-scrap .pola{position:absolute;padding:8px 8px 30px;background:#fff;border:0;border-radius:4px;box-shadow:0 8px 22px rgba(0,0,0,.28);cursor:zoom-in;transition:transform .5s var(--bounce),z-index 0s .1s;corner-shape:round}
+.ch-scrap .pola img{display:block;width:100%;height:100%;object-fit:cover;border-radius:2px}
+.ch-scrap.n1 .p0{left:50%;top:50%;width:200px;height:220px;transform:translate(-50%,-50%) rotate(-3deg)}
+.ch-scrap.n2 .p0{left:22px;top:28px;width:170px;height:190px;transform:rotate(-7deg)}
+.ch-scrap.n2 .p1{right:22px;bottom:26px;width:160px;height:180px;transform:rotate(6deg)}
+.ch-scrap.n3 .p0{left:16px;top:22px;width:160px;height:180px;transform:rotate(-8deg)}
+.ch-scrap.n3 .p1{right:18px;top:40px;width:140px;height:160px;transform:rotate(7deg)}
+.ch-scrap.n3 .p2{left:90px;bottom:16px;width:140px;height:150px;transform:rotate(-2deg)}
+.ch-scrap .pola:hover{z-index:5;transform:scale(1.05) rotate(0)!important;transition:transform .5s var(--bounce)}
+.ch-scrap.n1 .p0:hover{transform:translate(-50%,-50%) scale(1.04) rotate(0)!important}
+.ch-scrap .more{position:absolute;right:8px;bottom:6px;font:700 14px/1 Caveat,cursive;color:#555}
+.chapter.with-photo .ch-body{position:relative;padding:26px 28px}
+.ch-sticker{position:absolute;top:14px;right:18px;font-size:44px;line-height:1;transform:rotate(10deg);filter:drop-shadow(0 4px 6px rgba(0,0,0,.25));animation:stkIn .7s var(--bounce) both}
+@keyframes stkIn{from{transform:rotate(-20deg) scale(.4);opacity:0}}
+.chapter h3.hand{font-family:Caveat,var(--font-voice,cursive);font-size:38px;font-weight:700;letter-spacing:.2px;line-height:1.05;margin:4px 60px 8px 0}
+.stk-pick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.stk-pick button{width:44px;height:44px;border-radius:14px;border:0;background:var(--surface2);font-size:22px;cursor:pointer;transition:transform .4s var(--bounce)}
+.stk-pick button.on{box-shadow:0 0 0 2px var(--accent);transform:scale(1.06)}
+@media (max-width:700px){.chapter.with-photo{grid-template-columns:minmax(0,1fr)}.ch-scrap{border-radius:var(--r-lg) var(--r-lg) 0 0;min-height:260px}.chapter.with-photo .ch-body{padding:20px}}
