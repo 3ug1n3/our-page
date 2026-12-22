@@ -405,8 +405,8 @@ function sheet(title, html, mount, opts = {}) {
 }
 
 // ═════════════ HOME ═════════════
-const WIDGETS = [["mood", "😊", "Mood"], ["love", "💗", "Thinking of you"], ["next", "📅", "Next date / anniversary"], ["q", "🔥", "Daily question"], ["safe", "🏠", "I'm-safe check-in"]];
-function widgetOrder() { const all = WIDGETS.map(w => w[0]); let o = ls.get("us_widgets"); if (!Array.isArray(o)) o = ["mood", "love", "next", "q", "safe"]; return o.filter(k => all.includes(k)); }
+const WIDGETS = [["mood", "😊", "Mood"], ["love", "💗", "Thinking of you"], ["next", "📅", "Next date / anniversary"], ["q", "🔥", "Daily question"]];
+function widgetOrder() { const all = WIDGETS.map(w => w[0]); let o = ls.get("us_widgets"); if (!Array.isArray(o)) o = ["mood", "love", "next", "q"]; return o.filter(k => all.includes(k)); }
 actions.editWidgets = () => { let o = widgetOrder();
   const draw = sh => { $("#wl", sh).innerHTML = [...o, ...WIDGETS.map(w => w[0]).filter(k => !o.includes(k))].map(k => { const w = WIDGETS.find(x => x[0] === k), on = o.includes(k), i = o.indexOf(k);
       return `<div class="row wrow${on ? "" : " off"}"><span class="w-ic">${w[1]}</span><div class="grow t">${tr(w[2])}</div>${on ? `<button class="icon-btn sm" data-up="${k}" ${i === 0 ? "disabled" : ""}>↑</button><button class="icon-btn sm" data-dn="${k}" ${i === o.length - 1 ? "disabled" : ""}>↓</button>` : ""}<label class="sw"><input type="checkbox" data-on="${k}" ${on ? "checked" : ""}><i></i></label></div>`; }).join("");
@@ -438,8 +438,7 @@ views.home = () => {
       <div class="cap" style="text-align:center;margin-top:8px">${nud[other()] ? `${esc(nm(other()))} sent ${nud[other()]} ♥ today` : `Tap to send love`}</div></div></div>`,
     next: () => `<button class="w w-s" data-act="goCal"><div class="wl">${ic("cal")} ${ann ? (ann.e === "💍" ? "Anniversary" : esc(ann.t)) : "Next"}</div>${ann ? ring(annPct, ann.n) : ""}<div class="cap" style="text-align:center">${ann ? (ann.n === 0 ? "Today! 🎉" : "days to go") : ""}</div></button>`,
     q: () => `<button class="w w-s" data-act="qSheet"><div class="wl">${ic("flame")} Daily question</div>
-      <div class="wb"><div class="big">${streak()}<span style="font-size:22px">🔥</span></div><div class="cap">${ans[me()] ? (ans[other()] ? "Both answered — tap to read" : `Waiting for ${esc(nm(other()))}`) : "Answer today's question"}</div></div></button>`,
-    safe: () => { const lastS = [...Store.msgs].reverse().find(m => m.kind === "safe"); return `<button class="w w-s" data-act="safe"><div class="wl">🏠 ${tr("Check-in")}</div><div class="wb" style="justify-content:center;align-items:center"><div class="safe-ic">✓</div><div class="cap" style="text-align:center;margin-top:8px">${lastS ? `${esc(nm(lastS.by))} · ${new Date(lastS.ts).toLocaleTimeString(LOC() || [], { hour: "2-digit", minute: "2-digit" })}` : tr("Tap: I'm home safe")}</div></div></button>`; }
+      <div class="wb"><div class="big">${streak()}<span style="font-size:22px">🔥</span></div><div class="cap">${ans[me()] ? (ans[other()] ? "Both answered — tap to read" : `Waiting for ${esc(nm(other()))}`) : "Answer today's question"}</div></div></button>`
   };
   const order = widgetOrder();
   return `
@@ -807,7 +806,7 @@ const REACTS = ["❤️", "😂", "😮", "😢", "👍", "🥰"];
 views.chat = () => { const ms = Store.msgs; let lastD = "";
   const seenTs = (((Store.liveData || {}).seen) || {})[other()] || 0;
   const lastMine = [...ms].reverse().find(m => m.by === me());
-  return `<div class="top"><h1 class="large">Chat</h1><div class="top-btns"><button class="icon-btn" data-act="safe" aria-label="I'm safe">🏠</button><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button></div></div>
+  return `<div class="top"><h1 class="large">Chat</h1><div class="top-btns"><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button></div></div>
   <div class="chat card" style="padding:0"><div class="chat-list" id="chatList">${ms.length ? ms.map(m => { const d = keyD(new Date(m.ts)), mm = m.by === me();
     const sep = d !== lastD ? `<div class="chat-day">${fmtD(d)}</div>` : ""; lastD = d;
     const rx = Object.values(m.r || {}).filter(Boolean);
@@ -823,7 +822,6 @@ actions.msgMenu = (b, e) => { if (e && e.target && e.target.dataset && e.target.
     $$("[data-r]", sh).forEach(x => x.onclick = () => { const cur = (m.r || {})[me()]; Store.patchMsg(m.id, { r: { [me()]: cur === x.dataset.r ? "" : x.dataset.r } }); close(); });
     const d = $("#mdel", sh); if (d) d.onclick = async () => { close(); if (await choose("Delete this message?", "It will be removed for both of you.", [{ label: "Delete message", value: 1, danger: true }])) Store.delMsg(m.id); }; }); };
 actions.chatImg = b => { const m = Store.msgs.find(x => x.id === b.dataset.id); if (!m || !safeSrc(m.img)) return; sheet("", `<img src="${safeSrc(m.img)}" alt="" style="width:100%;border-radius:18px;display:block">`); };
-actions.safe = async () => { try { await Store.sendMsg("🏠 " + tr("I'm home safe") + " ❤️", { kind: "safe" }); toast(tr("Sent — ") + nm(other()) + tr(" knows you're safe ❤️")); } catch (e) { showErr("Send failed"); } };
 // chat: typing + photo + seen
 document.addEventListener("input", e => { if (tab === "chat" && e.target.closest && e.target.closest(".chat-bar")) { const n = Date.now(); if (!actions._tp || n - actions._tp > 3000) { actions._tp = n; Store.setLive("typing", n); } } });
 document.addEventListener("change", async e => { if (e.target.id !== "chatPic") return; const f = e.target.files[0]; e.target.value = ""; if (!f) return;
@@ -877,13 +875,12 @@ views.us = () => { if (usPage && views[usPage]) return `<button class="back-btn"
 actions.usBack = () => go("us");
 actions.usPlans = () => go("together"); actions.usFun = () => go("fun"); actions.usMe = () => go("me");
 // one big + button
-const FAB_ITEMS = [["sf", "🏠", "I'm home safe", "Let them know you're safe", "#34c759"], ["ch", "📖", "New chapter", "A story with photo & place", "#ff2d6f"], ["ph", "🖼", "Photos", "Add photos or videos", "#ff9500"], ["dt", "📅", "Plan a date", "Put it on our calendar", "#5856d6"],
+const FAB_ITEMS = [["ch", "📖", "New chapter", "A story with photo & place", "#ff2d6f"], ["ph", "🖼", "Photos", "Add photos or videos", "#ff9500"], ["dt", "📅", "Plan a date", "Put it on our calendar", "#5856d6"],
   ["nt", "💌", "Love note", "Stick a note for them", "#ff6b9a"], ["bk", "✨", "Bucket list", "Something to do together", "#34c759"], ["hr", "💡", "About her", "Save something you noticed", "#af52de"]];
 actions.fab = () => sheet("Add something", `<div class="fab-grid">${FAB_ITEMS.map(([k, e, t, s, c]) => `<button class="fab-tile" data-k="${k}" style="--c:${c}"><span class="fab-ic">${e}</span><b>${gxs(tr(t))}</b><small>${tr(s)}</small></button>`).join("")}</div>`, (sh, close) => {
   $$(".fab-tile", sh).forEach((b, i) => { b.style.setProperty("--i", i); b.onclick = () => { close(); setTimeout(() => fabGo(b.dataset.k), 220); }; }); }, { cls: "fab-sheet" });
 function fabGo(v) {
-  if (v === "sf") actions.safe();
-  else if (v === "ch") actions.addMoment();
+  if (v === "ch") actions.addMoment();
   else if (v === "ph") { sub.memories = "gallery"; if (tab === "memories") swapBelowSeg(); else go("memories"); setTimeout(() => { const i = $("#photoIn"); if (i) i.click(); }, 500); }
   else if (v === "dt") actions.addEvent();
   else if (v === "hr") actions.herAdd();
@@ -1080,7 +1077,7 @@ const settingsHTML = () => { const p = S().profile; return `${Store.mode === "cl
     ${Store.mode === "cloud" ? `
     <div class="row plain"><div class="grow"><div class="t">Signed in as</div><div class="s">${esc(Store.user ? Store.user.email : "")}</div></div></div>` : ""}
     <div class="row plain"><div class="grow"><div class="t">Sync</div><div class="s">${Store.mode === "cloud" ? "On — both phones share everything" : "Off — saved on this device only (see README to turn on)"}</div></div><span class="badge">${Store.mode === "cloud" ? "☁︎" : "📱"}</span></div>
-    <div class="row plain space-row"><div class="grow"><div class="t">${tr("Space used")}</div><div class="space-bar"><i id="spBar"></i></div><small class="cap" id="spTxt">…</small></div></div><button class="row plain" id="exp" style="width:100%;text-align:left"><div class="grow t">Export backup<small class="cap" style="display:block">${tr("Auto backup once a month")} · ${ls.get("us_lastbk") ? tr("last") + " " + fmtD(keyD(new Date(ls.get("us_lastbk")))) : tr("not yet")}</small></div><span class="badge">⬇︎</span></button>
+    <div class="row plain space-row"><div class="grow"><div class="t">${tr("Space used")}</div><div class="space-bar"><i id="spBar"></i></div><small class="cap" id="spTxt">…</small></div></div><button class="row plain" id="exp" style="width:100%;text-align:left"><div class="grow t">Export backup</div><span class="badge">⬇︎</span></button>
     <label class="row plain" style="cursor:pointer"><div class="grow t">Import backup</div><span class="badge">⬆︎</span><input type="file" id="imp" accept=".json" hidden></label>
     ${Store.mode === "cloud" ? `<button class="row plain" id="so" style="width:100%;text-align:left;color:var(--accent)"><div class="grow t">Sign out</div></button>` : ""}
   </div></div></details></div>`; };
@@ -1092,7 +1089,6 @@ async function doBackup(auto) { try { if (!auto) toast(tr("Preparing backup…")
     const blob = new Blob([JSON.stringify({ v: 2, at: Date.now(), state: Store.state, photos, msgs: Store.msgs })], { type: "application/json" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `our-page-backup-${keyD()}.json`; document.body.appendChild(a); a.click(); a.remove();
     ls.set("us_lastbk", Date.now()); toast(auto ? tr("Monthly backup saved to your Downloads 💾") : tr("Backup downloaded")); } catch (e) { if (!auto) showErr("Backup failed"); } }
-setTimeout(() => { if (Store.mode === "cloud" && Store.state && Store.state.profile && Date.now() - (ls.get("us_lastbk") || 0) > 30 * 864e5 && !matchMedia("(max-width:760px)").matches) { if (!ls.get("us_lastbk")) { ls.set("us_lastbk", Date.now()); return; } doBackup(true); } }, 15000);
 function bindSettings(sh) { const close = () => {}; if (!$("#pf", sh)) return;
   $$(".ppick input[type=file]", sh).forEach(inp => inp.onchange = () => { const f = inp.files[0], l = inp.closest(".ppick"); if (!f) return; l.style.backgroundImage = `url("${URL.createObjectURL(f)}")`; l.classList.add("picked"); });
   $$("details.sbar", sh).forEach(d => d.ontoggle = () => { d.open ? SOPEN.add(d.dataset.k) : SOPEN.delete(d.dataset.k); if (d.open) setTimeout(() => d.scrollIntoView({ behavior: "smooth", block: "start" }), 60); });
