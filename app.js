@@ -658,7 +658,7 @@ actions.photosChosen = async inp => {
 };
 actions.openPhoto = b => {
   const p = Store.photo(b.dataset.id); if (!p) return;
-  const lb = document.createElement("div"); lb.className = "lightbox";
+  const lb = document.createElement("div"); lb.className = "lightbox" + (b.nodeType === 1 && !b.slide && b.querySelector && b.querySelector("img") ? " morph" : "");
   const own = mine(p);
   lb.innerHTML = `<div class="bar"><button data-c>Done</button>${own ? `<button data-d>Delete</button>` : `<span style="color:rgba(255,255,255,.6);font-size:13px;align-self:center">Added by ${esc(nm(p.by))}</span>`}</div>${p.type === "video" ? `<video controls playsinline autoplay poster="${big(p)}" style="max-width:94%;max-height:70vh;border-radius:20px;background:#000"></video><img src="${big(p)}" style="display:none">` : `<img src="${big(p)}">`}<div class="cap"><input class="field" ${own ? "" : "disabled"} style="background:rgba(255,255,255,.12);color:#fff;text-align:center" placeholder="Add a caption" value="${esc(p.caption)}">
   ${p.kind ? "" : `<input class="field" list="albList" style="background:rgba(255,255,255,.12);color:#fff;text-align:center" placeholder="Album name" value="${esc(p.album || "")}"><datalist id="albList">${[...new Set(Store.album.map(x => x.album).filter(Boolean))].map(x => `<option value="${esc(x)}">`).join("")}</datalist>`}<div style="opacity:.6;font-size:13px">${fmtD(p.date)}</div></div>`;
@@ -700,15 +700,17 @@ actions.openPhoto = b => {
     const box = (r, rad) => ({ left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", borderRadius: rad });
     return g.animate([box(from, rFrom), box(to, rTo)], { duration: dur, easing: EASE, fill: "forwards" }).finished.then(() => g, () => g); };
   let opened = false;
-  const show = () => { if (opened) return; opened = true; lb.classList.add("on");
+  if (srcImg && srcImg.naturalWidth && !b.slide) { img.width = srcImg.naturalWidth; img.height = srcImg.naturalHeight; img.style.height = "auto"; }
+  const show = () => { if (opened) return; opened = true;
     const r = img.getBoundingClientRect();
-    if (b.slide || !srcImg || !r.width) { img.style.opacity = ""; return; }
-    img.style.opacity = "0"; ghost(src, r, "4px", "18px", 480).then(g => { img.style.opacity = ""; requestAnimationFrame(() => g.remove()); }); };
-  img.style.transition = "opacity .15s"; if (srcImg && !b.slide) img.style.opacity = "0";
-  img.onload = () => requestAnimationFrame(show);
+    if (b.slide || !srcImg || !r.width) { lb.classList.remove("morph"); lb.classList.add("on"); return; }
+    requestAnimationFrame(() => lb.classList.add("on"));
+    ghost(src, r, "4px", "18px", 520).then(g => { img.style.transition = "none"; lb.classList.remove("morph"); img.getBoundingClientRect(); setTimeout(() => { img.style.transition = ""; }, 50); requestAnimationFrame(() => requestAnimationFrame(() => g.remove())); }); };
+  img.onload = () => { if (!opened) requestAnimationFrame(show); };
+  if (srcImg && srcImg.naturalWidth && !b.slide) requestAnimationFrame(show);
   if (img.complete && img.naturalWidth) img.onload();
   img.onerror = show; setTimeout(show, b.slide ? 60 : 500); // never leave an invisible viewer on screen
-  if (!p.data && !FULL[p.id] && p.type !== "video") Promise.resolve(loadFull(p)).then(s => { if (s && img.isConnected) img.src = s; });
+  if (!p.data && !FULL[p.id] && p.type !== "video") Promise.resolve(loadFull(p)).then(s => { if (!s || !img.isConnected) return; const pre = new Image(); pre.onload = () => { if (img.isConnected) img.src = s; }; pre.src = s; });
   const shut = () => { lb.classList.remove("on"); lb.classList.add("closing");
     const r = img.getBoundingClientRect(), t = srcEl && srcEl.isConnected && !b.slide ? srcEl.getBoundingClientRect() : null;
     const vis = t && t.width && t.bottom > 0 && t.top < innerHeight;
