@@ -700,13 +700,16 @@ actions.openPhoto = b => {
     const box = (r, rad) => ({ left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", borderRadius: rad });
     return g.animate([box(from, rFrom), box(to, rTo)], { duration: dur, easing: EASE, fill: "forwards" }).finished.then(() => g, () => g); };
   let opened = false;
-  if (srcImg && srcImg.naturalWidth && !b.slide) { img.width = srcImg.naturalWidth; img.height = srcImg.naturalHeight; img.style.height = "auto"; }
+  if (srcImg && srcImg.naturalWidth && !b.slide) { const ar = srcImg.naturalWidth / srcImg.naturalHeight, mw = innerWidth * .94, mh = innerHeight * .66;
+    let w = mw, h = w / ar; if (h > mh) { h = mh; w = h * ar; } img.width = Math.round(w); img.height = Math.round(h); img.style.width = w + "px"; img.style.height = h + "px"; }
   const show = () => { if (opened) return; opened = true;
     const r = img.getBoundingClientRect();
     if (b.slide || !srcImg || !r.width) { lb.classList.remove("morph"); lb.classList.add("on"); return; }
     requestAnimationFrame(() => lb.classList.add("on"));
     ghost(src, r, "4px", "18px", 520).then(g => { img.style.transition = "none"; lb.classList.remove("morph"); img.getBoundingClientRect(); setTimeout(() => { img.style.transition = ""; }, 50); requestAnimationFrame(() => requestAnimationFrame(() => g.remove())); }); };
-  const fixSize = () => { if (img.naturalWidth && img.hasAttribute("width")) { img.removeAttribute("width"); img.removeAttribute("height"); img.style.height = ""; } };
+  const fixSize = () => { if (!img.naturalWidth || !img.hasAttribute("width")) return; const ar = img.naturalWidth / img.naturalHeight, cur = img.width / img.height;
+    if (Math.abs(ar - cur) / cur < .03) return; const mw = innerWidth * .94, mh = innerHeight * .66; let w = mw, h = w / ar; if (h > mh) { h = mh; w = h * ar; }
+    img.width = Math.round(w); img.height = Math.round(h); img.style.width = w + "px"; img.style.height = h + "px"; };
   img.addEventListener("load", fixSize);
   img.onload = () => { fixSize(); if (!opened) requestAnimationFrame(show); };
   if (srcImg && srcImg.naturalWidth && !b.slide) requestAnimationFrame(show);
