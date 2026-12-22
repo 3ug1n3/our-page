@@ -1102,3 +1102,19 @@ html.back ::view-transition-new(page){animation-name:iosInB!important}
 .space-bar{height:8px;border-radius:999px;background:var(--surface2);overflow:hidden;margin:8px 0 6px}
 .space-bar i{display:block;height:100%;width:1%;border-radius:999px;background:linear-gradient(90deg,#34c759,#30b0c7);transition:width .8s var(--ios)}
 .space-bar i.warn{background:linear-gradient(90deg,#ff9500,#ff3b30)}
+/* v59 phone: keep bar on top during page slide + roomier tab bar */
+.tabbar{view-transition-name:tabbar}
+#fab{view-transition-name:fab}
+::view-transition-group(tabbar),::view-transition-group(fab){z-index:50;animation:none}
+::view-transition-old(tabbar),::view-transition-old(fab){display:none}
+::view-transition-new(tabbar),::view-transition-new(fab){animation:none}
+@media (max-width:899px){
+  .tabbar{width:calc(100% - 20px);max-width:520px;padding:6px;bottom:calc(10px + var(--safe-b))}
+  .tabbar button{flex:1 1 0;min-width:0;flex-direction:row;justify-content:center;gap:6px;padding:12px 0;font-size:13px;transition:flex-grow .45s var(--ios),color .3s}
+  .tabbar button>span:last-child{display:none;white-space:nowrap}
+  .tabbar button.active{flex-grow:3}
+  .tabbar button.active>span:last-child{display:inline;animation:tlIn .35s var(--ios)}
+  .tabbar .ti{font-size:22px}
+  .tabbar .ti svg{width:22px;height:22px}
+}
+@keyframes tlIn{from{opacity:0;transform:translateX(-4px)}}

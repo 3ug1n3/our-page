@@ -289,6 +289,7 @@ addEventListener("pointerdown", e => { lastClick = { x: e.clientX, y: e.clientY 
   const rp = document.createElement("span"); rp.className = "ripple"; rp.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
   if (getComputedStyle(c).position === "static") c.style.position = "relative"; c.style.overflow = "hidden"; c.appendChild(rp); setTimeout(() => rp.remove(), 700); }, { passive: true });
 function placeInd() { const b = $("#tabbar button.active"), i = $("#tabInd"); if (b && i) { i.style.left = b.offsetLeft + "px"; i.style.width = b.offsetWidth + "px"; i.style.top = b.offsetTop + "px"; i.style.height = b.offsetHeight + "px"; i.style.bottom = "auto"; } }
+if (window.ResizeObserver) { const ro = new ResizeObserver(() => placeInd()); setTimeout(() => $$("#tabbar button").forEach(b => ro.observe(b)), 0); }
 const ACCENTS = ["#ff2d6f", "#e11d48", "#a855f7", "#3b82f6", "#10b981", "#f97316"];
 const WALLS = { rose: "Rose", ocean: "Ocean", sunset: "Sunset", mint: "Mint", lavender: "Lavender", night: "Night" };
 function applyTheme() { const t = ls.get("us_theme", {}); document.documentElement.style.setProperty("--accent", t.accent || "#ff2d6f"); document.body.dataset.wall = t.wall || "rose"; }
