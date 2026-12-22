@@ -118,6 +118,8 @@ const Store = {
       if (!firstMsgs) { const last = this.msgs[this.msgs.length - 1]; if (last && last.by !== me() && this.msgs.length > prev && tab !== "chat") { notify(nm(last.by) + " 💬", last.t.slice(0, 80)); toast(nm(last.by) + ": " + last.t.slice(0, 40)); } }
       firstMsgs = false; refresh(); }, () => {});
     this.doc = base.collection("data").doc("main");
+    this.live = base.collection("data").doc("live");
+    this.live.onSnapshot(s => { const o = this.liveData; this.liveData = s.data() || {}; if (tab === "chat") { const t = $("#typing"); if (t) t.outerHTML = typingV(); const sn = JSON.stringify((o || {}).seen), nn = JSON.stringify(this.liveData.seen); if (sn !== nn) refresh(); } }, () => {});
     this.pcol = base.collection("photos");
     await new Promise(resolve => {
       let first = true;
@@ -141,7 +143,7 @@ const Store = {
     refresh(true);
   },
   async addPhoto(dataUrl, caption = "", date = keyD(), kind = "", album = "") {
-    const p = { id: uid(), data: dataUrl, caption, date, ts: Date.now(), kind, album, by: me() };
+    const p = { id: uid(), data: dataUrl, caption, date, ts: Date.now(), kind, album, by: me(), sz: dataUrl.length };
     if (!kind) try { p.thumb = await shrink(dataUrl, 360, .7); } catch (e) {}
     if (this.mode === "cloud" && !kind && p.thumb) { FULL[p.id] = dataUrl; delete p.data; p.split = 1;
       return this.bg(Promise.all([this.base.collection("pfull").doc(p.id).set({ d: dataUrl }), this.pcol.doc(p.id).set(p)]), p.id); }
@@ -165,8 +167,10 @@ const Store = {
     else { await this.pcol.doc(id).delete(); this.base.collection("pfull").doc(id).delete().catch(() => {}); }
   },
   photo(id) { return this.photos.find(p => p.id === id); },
-  msgs: [], priv: { gifts: [], diary: [] },
-  async sendMsg(t) { const m = { id: uid(), t, by: me(), ts: Date.now() };
+  msgs: [], priv: { gifts: [], diary: [] }, liveData: {},
+  setLive(k, v) { this.liveData = { ...this.liveData, [k]: { ...(this.liveData[k] || {}), [me()]: v } }; if (this.mode === "cloud") this.live.set({ [k]: { [me()]: v } }, { merge: true }).catch(() => {}); },
+  async patchMsg(id, ch) { if (this.mode === "cloud") await this.base.collection("messages").doc(id).set(ch, { merge: true }); else { const m = this.msgs.find(x => x.id === id); if (m) Object.assign(m, ch); if (this.mode === "local") ls.set("us_msgs", this.msgs.slice(-500)); refresh(true); } },
+  async sendMsg(t, extra) { const m = { id: uid(), t, by: me(), ts: Date.now(), ...(extra || {}) };
     if (this.mode === "cloud") await this.base.collection("messages").doc(m.id).set(m);
     else { this.msgs.push(m); if (this.mode === "local") ls.set("us_msgs", this.msgs.slice(-500)); refresh(true); } },
   async delMsg(id) { if (this.mode === "cloud") await this.base.collection("messages").doc(id).delete(); else { this.msgs = this.msgs.filter(m => m.id !== id); if (this.mode === "local") ls.set("us_msgs", this.msgs); refresh(true); } },
@@ -401,6 +405,16 @@ function sheet(title, html, mount, opts = {}) {
 }
 
 // ═════════════ HOME ═════════════
+const WIDGETS = [["mood", "😊", "Mood"], ["love", "💗", "Thinking of you"], ["next", "📅", "Next date / anniversary"], ["q", "🔥", "Daily question"], ["safe", "🏠", "I'm-safe check-in"]];
+function widgetOrder() { const all = WIDGETS.map(w => w[0]); let o = ls.get("us_widgets"); if (!Array.isArray(o)) o = ["mood", "love", "next", "q", "safe"]; return o.filter(k => all.includes(k)); }
+actions.editWidgets = () => { let o = widgetOrder();
+  const draw = sh => { $("#wl", sh).innerHTML = [...o, ...WIDGETS.map(w => w[0]).filter(k => !o.includes(k))].map(k => { const w = WIDGETS.find(x => x[0] === k), on = o.includes(k), i = o.indexOf(k);
+      return `<div class="row wrow${on ? "" : " off"}"><span class="w-ic">${w[1]}</span><div class="grow t">${tr(w[2])}</div>${on ? `<button class="icon-btn sm" data-up="${k}" ${i === 0 ? "disabled" : ""}>↑</button><button class="icon-btn sm" data-dn="${k}" ${i === o.length - 1 ? "disabled" : ""}>↓</button>` : ""}<label class="sw"><input type="checkbox" data-on="${k}" ${on ? "checked" : ""}><i></i></label></div>`; }).join("");
+    $$("[data-up]", sh).forEach(b => b.onclick = () => { const i = o.indexOf(b.dataset.up); [o[i - 1], o[i]] = [o[i], o[i - 1]]; save(sh); });
+    $$("[data-dn]", sh).forEach(b => b.onclick = () => { const i = o.indexOf(b.dataset.dn); [o[i + 1], o[i]] = [o[i], o[i + 1]]; save(sh); });
+    $$("[data-on]", sh).forEach(c => c.onchange = () => { const k = c.dataset.on; o = c.checked ? [...o, k] : o.filter(x => x !== k); save(sh); }); };
+  const save = sh => { ls.set("us_widgets", o); draw(sh); render(false); };
+  sheet(tr("Home widgets"), `<p class="cap" style="margin:0 0 12px">${tr("Turn widgets on or off and change their order.")}</p><div class="list" id="wl"></div>`, sh => draw(sh)); };
 views.home = () => {
   const alb = Store.album;
   const p = S().profile, start = parseD(p.start || keyD()), now = new Date();
@@ -416,6 +430,18 @@ views.home = () => {
   const bk = S().bucket, bdone = bk.filter(x => x.done).length, bpct = bk.length ? bdone / bk.length : 0;
   const lastNote = S().notes[S().notes.length - 1];
   const ring = (pct, label) => { const C = 2 * Math.PI * 38; return `<div class="ring"><svg viewBox="0 0 86 86"><circle class="bg" cx="43" cy="43" r="38"/><circle class="fg" cx="43" cy="43" r="38" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}"/></svg><div class="c">${label}</div></div>`; };
+  const WG = {
+    mood: () => `<button class="w w-s" data-act="moodSheet"><div class="wl">${ic("smile")} Mood</div>
+      <div class="mood-pair"><div><div class="e">${mood[1] || "🫥"}</div><div class="who">${esc(nm(1))}</div></div><div><div class="e">${mood[2] || "🫥"}</div><div class="who">${esc(nm(2))}</div></div></div></button>`,
+    love: () => `<div class="w w-s"><div class="wl">${ic("heart")} Thinking of you</div>
+      <div class="wb" style="justify-content:center"><button class="nudge-btn" data-act="nudge" aria-label="Send love">♥</button>
+      <div class="cap" style="text-align:center;margin-top:8px">${nud[other()] ? `${esc(nm(other()))} sent ${nud[other()]} ♥ today` : `Tap to send love`}</div></div></div>`,
+    next: () => `<button class="w w-s" data-act="goCal"><div class="wl">${ic("cal")} ${ann ? (ann.e === "💍" ? "Anniversary" : esc(ann.t)) : "Next"}</div>${ann ? ring(annPct, ann.n) : ""}<div class="cap" style="text-align:center">${ann ? (ann.n === 0 ? "Today! 🎉" : "days to go") : ""}</div></button>`,
+    q: () => `<button class="w w-s" data-act="qSheet"><div class="wl">${ic("flame")} Daily question</div>
+      <div class="wb"><div class="big">${streak()}<span style="font-size:22px">🔥</span></div><div class="cap">${ans[me()] ? (ans[other()] ? "Both answered — tap to read" : `Waiting for ${esc(nm(other()))}`) : "Answer today's question"}</div></div></button>`,
+    safe: () => { const lastS = [...Store.msgs].reverse().find(m => m.kind === "safe"); return `<button class="w w-s" data-act="safe"><div class="wl">🏠 ${tr("Check-in")}</div><div class="wb" style="justify-content:center;align-items:center"><div class="safe-ic">✓</div><div class="cap" style="text-align:center;margin-top:8px">${lastS ? `${esc(nm(lastS.by))} · ${new Date(lastS.ts).toLocaleTimeString(LOC() || [], { hour: "2-digit", minute: "2-digit" })}` : tr("Tap: I'm home safe")}</div></div></button>`; }
+  };
+  const order = widgetOrder();
   return `
   <div class="top"><div><div class="date-sub">${now.toLocaleDateString(LOC(), { weekday: "long", day: "numeric", month: "long" })}</div><h1 class="large">Hi, ${esc(nm(me()))}</h1></div>
   <div class="top-btns"><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button></div></div>
@@ -433,20 +459,8 @@ views.home = () => {
     ${cv ? "" : `<button class="phero-add" data-act="settings">＋ Add a cover photo</button>`}
   </section>`; })()}
   ${onThisDayV()}
-  <div class="widgets">
-    <button class="w w-s" data-act="moodSheet"><div class="wl">${ic("smile")} Mood</div>
-      <div class="mood-pair"><div><div class="e">${mood[1] || "🫥"}</div><div class="who">${esc(nm(1))}</div></div><div><div class="e">${mood[2] || "🫥"}</div><div class="who">${esc(nm(2))}</div></div></div></button>
-
-    <div class="w w-s"><div class="wl">${ic("heart")} Thinking of you</div>
-      <div class="wb" style="justify-content:center"><button class="nudge-btn" data-act="nudge" aria-label="Send love">♥</button>
-      <div class="cap" style="text-align:center;margin-top:8px">${nud[other()] ? `${esc(nm(other()))} sent ${nud[other()]} ♥ today` : `Tap to send love`}</div></div></div>
-
-    <button class="w w-s" data-act="goCal"><div class="wl">${ic("cal")} ${ann ? (ann.e === "💍" ? "Anniversary" : esc(ann.t)) : "Next"}</div>${ann ? ring(annPct, ann.n) : ""}<div class="cap" style="text-align:center">${ann ? (ann.n === 0 ? "Today! 🎉" : "days to go") : ""}</div></button>
-
-    <button class="w w-s" data-act="qSheet"><div class="wl">${ic("flame")} Daily question</div>
-      <div class="wb"><div class="big">${streak()}<span style="font-size:22px">🔥</span></div><div class="cap">${ans[me()] ? (ans[other()] ? "Both answered — tap to read" : `Waiting for ${esc(nm(other()))}`) : "Answer today's question"}</div></div></button>
-
-  </div>`;
+  <div class="widgets">${order.map(k => WG[k] ? WG[k]() : "").join("")}</div>
+  <button class="edit-w" data-act="editWidgets">✏️ ${tr("Edit widgets")}</button>`;
 };
 function onThisDay() { const t = new Date(), md = keyD(t).slice(5), y = t.getFullYear(), out = [];
   Store.album.forEach(p => { if (p.date && p.date.slice(5) === md && +p.date.slice(0, 4) < y) out.push({ y: +p.date.slice(0, 4), ph: p, t: p.caption }); });
@@ -787,17 +801,35 @@ actions.delMoment = async b => {
 };
 
 // ═════════════ CHAT ═════════════
+function typingV() { const t = ((Store.liveData || {}).typing || {})[other()] || 0; return `<div id="typing" class="typing${Date.now() - t < 6000 ? " on" : ""}"><i></i><i></i><i></i><span>${esc(nm(other()))} ${tr("is typing…")}</span></div>`; }
+setInterval(() => { if (tab === "chat") { const t = $("#typing"); if (t) { const on = Date.now() - (((Store.liveData || {}).typing || {})[other()] || 0) < 6000; t.classList.toggle("on", on); } } }, 2000);
+const REACTS = ["❤️", "😂", "😮", "😢", "👍", "🥰"];
 views.chat = () => { const ms = Store.msgs; let lastD = "";
-  return `<div class="top"><h1 class="large">Chat</h1><div class="top-btns"><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button></div></div>
+  const seenTs = (((Store.liveData || {}).seen) || {})[other()] || 0;
+  const lastMine = [...ms].reverse().find(m => m.by === me());
+  return `<div class="top"><h1 class="large">Chat</h1><div class="top-btns"><button class="icon-btn" data-act="safe" aria-label="I'm safe">🏠</button><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button></div></div>
   <div class="chat card" style="padding:0"><div class="chat-list" id="chatList">${ms.length ? ms.map(m => { const d = keyD(new Date(m.ts)), mm = m.by === me();
     const sep = d !== lastD ? `<div class="chat-day">${fmtD(d)}</div>` : ""; lastD = d;
-    return sep + `<div class="bub ${mm ? "me" : "them"}" ${mm ? `data-act="msgMenu" data-id="${m.id}"` : ""}><div>${esc(m.t)}</div><small>${new Date(m.ts).toLocaleTimeString(LOC() || [], { hour: "2-digit", minute: "2-digit" })}</small></div>`; }).join("")
-    : `<div class="empty" style="padding:60px 20px">Say something sweet to ${esc(nm(other()))} 💬</div>`}</div>
-  <form class="chat-bar" data-act="sendMsg"><input class="field" name="t" placeholder="Message ${esc(nm(other()))}…" autocomplete="off" maxlength="2000"><button class="send" aria-label="Send">${ic("send")}</button></form></div>`; };
-actions.sendMsg = async f => { const t = f.t.value.trim(); if (!t) return; f.t.value = ""; try { await Store.sendMsg(t); } catch (e) { showErr("Send failed: " + (e.code || e.message)); }
+    const rx = Object.values(m.r || {}).filter(Boolean);
+    const img = m.img && safeSrc(m.img);
+    const tick = mm ? (m === lastMine ? `<span class="tick${seenTs >= m.ts ? " seen" : ""}">${seenTs >= m.ts ? "✓✓ " + tr("Seen") : "✓"}</span>` : "") : "";
+    return sep + `<div class="bub ${mm ? "me" : "them"}${m.kind === "safe" ? " safe" : ""}${img ? " pic" : ""}" data-act="msgMenu" data-id="${m.id}">${img ? `<img src="${img}" alt="" loading="lazy" data-act="chatImg" data-id="${m.id}">` : ""}${m.t ? `<div>${esc(m.t)}</div>` : ""}<small>${new Date(m.ts).toLocaleTimeString(LOC() || [], { hour: "2-digit", minute: "2-digit" })}${tick}</small>${rx.length ? `<span class="rx">${rx.join("")}</span>` : ""}</div>`; }).join("")
+    : `<div class="empty" style="padding:60px 20px">Say something sweet to ${esc(nm(other()))} 💬</div>`}${typingV()}</div>
+  <form class="chat-bar" data-act="sendMsg"><label class="icon-btn attach" aria-label="Send a photo">${ic("camera")}<input type="file" accept="image/*" id="chatPic" hidden></label><input class="field" name="t" placeholder="Message ${esc(nm(other()))}…" autocomplete="off" maxlength="2000"><button class="send" aria-label="Send">${ic("send")}</button></form></div>`; };
+actions.sendMsg = async f => { const t = f.t.value.trim(); if (!t) return; f.t.value = ""; Store.setLive("typing", 0); try { await Store.sendMsg(t); } catch (e) { showErr("Send failed: " + (e.code || e.message)); }
   setTimeout(() => { const i = $("#chatList"); if (i) i.scrollTop = i.scrollHeight; const inp = $(".chat-bar input"); if (inp) inp.focus(); }, 60); };
-actions.msgMenu = async b => { if (await choose("Delete this message?", "It will be removed for both of you.", [{ label: "Delete message", value: 1, danger: true }])) Store.delMsg(b.dataset.id); };
-function markChatSeen() { const l = Store.msgs[Store.msgs.length - 1]; if (l) ls.set("us_seen", l.ts); }
+actions.msgMenu = (b, e) => { if (e && e.target && e.target.dataset && e.target.dataset.act === "chatImg") return; const m = Store.msgs.find(x => x.id === b.dataset.id); if (!m) return; const mine = m.by === me();
+  sheet(tr("React"), `<div class="rx-pick">${REACTS.map(r => `<button data-r="${r}" class="${(m.r || {})[me()] === r ? "on" : ""}">${r}</button>`).join("")}</div>${mine ? `<button class="btn sec danger" id="mdel" style="width:100%;margin-top:14px">${tr("Delete message")}</button>` : ""}`, (sh, close) => {
+    $$("[data-r]", sh).forEach(x => x.onclick = () => { const cur = (m.r || {})[me()]; Store.patchMsg(m.id, { r: { [me()]: cur === x.dataset.r ? "" : x.dataset.r } }); close(); });
+    const d = $("#mdel", sh); if (d) d.onclick = async () => { close(); if (await choose("Delete this message?", "It will be removed for both of you.", [{ label: "Delete message", value: 1, danger: true }])) Store.delMsg(m.id); }; }); };
+actions.chatImg = b => { const m = Store.msgs.find(x => x.id === b.dataset.id); if (!m || !safeSrc(m.img)) return; sheet("", `<img src="${safeSrc(m.img)}" alt="" style="width:100%;border-radius:18px;display:block">`); };
+actions.safe = async () => { try { await Store.sendMsg("🏠 " + tr("I'm home safe") + " ❤️", { kind: "safe" }); toast(tr("Sent — ") + nm(other()) + tr(" knows you're safe ❤️")); } catch (e) { showErr("Send failed"); } };
+// chat: typing + photo + seen
+document.addEventListener("input", e => { if (tab === "chat" && e.target.closest && e.target.closest(".chat-bar")) { const n = Date.now(); if (!actions._tp || n - actions._tp > 3000) { actions._tp = n; Store.setLive("typing", n); } } });
+document.addEventListener("change", async e => { if (e.target.id !== "chatPic") return; const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try { toast(tr("Sending photo…")); const url = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); const img = await shrink(url, 1080, .78);
+    await Store.sendMsg("", { img }); setTimeout(() => { const i = $("#chatList"); if (i) i.scrollTop = i.scrollHeight; }, 80); } catch (er) { showErr("Photo failed"); } });
+function markChatSeen() { const l = Store.msgs[Store.msgs.length - 1]; if (l) { ls.set("us_seen", l.ts); if (document.visibilityState === "visible" && l.by !== me() && ((((Store.liveData || {}).seen) || {})[me()] || 0) < l.ts) Store.setLive("seen", l.ts); } }
 function updateBadges() { const seen = ls.get("us_seen", 0), n = tab === "chat" ? 0 : Store.msgs.filter(m => m.by !== me() && m.ts > seen).length;
   const btn = $('#tabbar [data-tab="chat"]'); if (!btn) return; let bd = $(".tbadge", btn); if (!bd) { bd = document.createElement("i"); bd.className = "tbadge"; $(".ti", btn).appendChild(bd); }
   bd.textContent = n > 9 ? "9+" : n; bd.style.display = n ? "" : "none"; }
@@ -845,12 +877,13 @@ views.us = () => { if (usPage && views[usPage]) return `<button class="back-btn"
 actions.usBack = () => go("us");
 actions.usPlans = () => go("together"); actions.usFun = () => go("fun"); actions.usMe = () => go("me");
 // one big + button
-const FAB_ITEMS = [["ch", "📖", "New chapter", "A story with photo & place", "#ff2d6f"], ["ph", "🖼", "Photos", "Add photos or videos", "#ff9500"], ["dt", "📅", "Plan a date", "Put it on our calendar", "#5856d6"],
+const FAB_ITEMS = [["sf", "🏠", "I'm home safe", "Let them know you're safe", "#34c759"], ["ch", "📖", "New chapter", "A story with photo & place", "#ff2d6f"], ["ph", "🖼", "Photos", "Add photos or videos", "#ff9500"], ["dt", "📅", "Plan a date", "Put it on our calendar", "#5856d6"],
   ["nt", "💌", "Love note", "Stick a note for them", "#ff6b9a"], ["bk", "✨", "Bucket list", "Something to do together", "#34c759"], ["hr", "💡", "About her", "Save something you noticed", "#af52de"]];
 actions.fab = () => sheet("Add something", `<div class="fab-grid">${FAB_ITEMS.map(([k, e, t, s, c]) => `<button class="fab-tile" data-k="${k}" style="--c:${c}"><span class="fab-ic">${e}</span><b>${gxs(tr(t))}</b><small>${tr(s)}</small></button>`).join("")}</div>`, (sh, close) => {
   $$(".fab-tile", sh).forEach((b, i) => { b.style.setProperty("--i", i); b.onclick = () => { close(); setTimeout(() => fabGo(b.dataset.k), 220); }; }); }, { cls: "fab-sheet" });
 function fabGo(v) {
-  if (v === "ch") actions.addMoment();
+  if (v === "sf") actions.safe();
+  else if (v === "ch") actions.addMoment();
   else if (v === "ph") { sub.memories = "gallery"; if (tab === "memories") swapBelowSeg(); else go("memories"); setTimeout(() => { const i = $("#photoIn"); if (i) i.click(); }, 500); }
   else if (v === "dt") actions.addEvent();
   else if (v === "hr") actions.herAdd();
@@ -1047,10 +1080,19 @@ const settingsHTML = () => { const p = S().profile; return `${Store.mode === "cl
     ${Store.mode === "cloud" ? `
     <div class="row plain"><div class="grow"><div class="t">Signed in as</div><div class="s">${esc(Store.user ? Store.user.email : "")}</div></div></div>` : ""}
     <div class="row plain"><div class="grow"><div class="t">Sync</div><div class="s">${Store.mode === "cloud" ? "On — both phones share everything" : "Off — saved on this device only (see README to turn on)"}</div></div><span class="badge">${Store.mode === "cloud" ? "☁︎" : "📱"}</span></div>
-    <button class="row plain" id="exp" style="width:100%;text-align:left"><div class="grow t">Export backup</div><span class="badge">⬇︎</span></button>
+    <div class="row plain space-row"><div class="grow"><div class="t">${tr("Space used")}</div><div class="space-bar"><i id="spBar"></i></div><small class="cap" id="spTxt">…</small></div></div><button class="row plain" id="exp" style="width:100%;text-align:left"><div class="grow t">Export backup<small class="cap" style="display:block">${tr("Auto backup once a month")} · ${ls.get("us_lastbk") ? tr("last") + " " + fmtD(keyD(new Date(ls.get("us_lastbk")))) : tr("not yet")}</small></div><span class="badge">⬇︎</span></button>
     <label class="row plain" style="cursor:pointer"><div class="grow t">Import backup</div><span class="badge">⬆︎</span><input type="file" id="imp" accept=".json" hidden></label>
     ${Store.mode === "cloud" ? `<button class="row plain" id="so" style="width:100%;text-align:left;color:var(--accent)"><div class="grow t">Sign out</div></button>` : ""}
   </div></div></details></div>`; };
+function fmtMB(b) { return b > 1024 * 1024 * 100 ? (b / 1073741824).toFixed(2) + " GB" : (b / 1048576).toFixed(1) + " MB"; }
+function spaceUsed() { let n = JSON.stringify(Store.state || {}).length + JSON.stringify(Store.msgs || []).length;
+  (Store.photos || []).forEach(p => { if (p.type === "video") n += (p.chunks || 1) * 900000; else n += (p.thumb || "").length + (p.data || "").length + (p.split ? (p.sz || (p.thumb || "").length * 9) : 0); }); return n; }
+async function doBackup(auto) { try { if (!auto) toast(tr("Preparing backup…"));
+    const photos = []; for (const p of Store.photos || []) { const q = { ...p }; if (p.split && !p.data && Store.mode === "cloud") { try { q.data = FULL[p.id] || (await Store.base.collection("pfull").doc(p.id).get()).data().d; } catch (e) {} } photos.push(q); }
+    const blob = new Blob([JSON.stringify({ v: 2, at: Date.now(), state: Store.state, photos, msgs: Store.msgs })], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `our-page-backup-${keyD()}.json`; document.body.appendChild(a); a.click(); a.remove();
+    ls.set("us_lastbk", Date.now()); toast(auto ? tr("Monthly backup saved to your Downloads 💾") : tr("Backup downloaded")); } catch (e) { if (!auto) showErr("Backup failed"); } }
+setTimeout(() => { if (Store.mode === "cloud" && Store.state && Store.state.profile && Date.now() - (ls.get("us_lastbk") || 0) > 30 * 864e5 && !matchMedia("(max-width:760px)").matches) { if (!ls.get("us_lastbk")) { ls.set("us_lastbk", Date.now()); return; } doBackup(true); } }, 15000);
 function bindSettings(sh) { const close = () => {}; if (!$("#pf", sh)) return;
   $$(".ppick input[type=file]", sh).forEach(inp => inp.onchange = () => { const f = inp.files[0], l = inp.closest(".ppick"); if (!f) return; l.style.backgroundImage = `url("${URL.createObjectURL(f)}")`; l.classList.add("picked"); });
   $$("details.sbar", sh).forEach(d => d.ontoggle = () => { d.open ? SOPEN.add(d.dataset.k) : SOPEN.delete(d.dataset.k); if (d.open) setTimeout(() => d.scrollIntoView({ behavior: "smooth", block: "start" }), 60); });
@@ -1079,7 +1121,8 @@ function bindSettings(sh) { const close = () => {}; if (!$("#pf", sh)) return;
       }, true);
     };
     $("#lockNow", sh).onclick = () => { Gate.lock(); };
-    $("#exp", sh).onclick = () => { const blob = new Blob([JSON.stringify({ state: Store.state, photos: Store.photos })], { type: "application/json" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `us-backup-${keyD()}.json`; a.click(); };
+    $("#exp", sh).onclick = () => doBackup(false);
+    (() => { const u = spaceUsed(), pct = Math.min(100, u / (1024 * 1024 * 1024) * 100); const b = $("#spBar", sh), t = $("#spTxt", sh); if (b) { b.style.width = Math.max(1, pct) + "%"; b.classList.toggle("warn", pct >= 80); } if (t) t.textContent = `≈ ${fmtMB(u)} ${tr("of")} 1 GB ${tr("free space")} (${pct < 1 ? "<1" : Math.round(pct)}%)` + (pct >= 80 ? " — " + tr("almost full") : ""); })();
     $("#imp", sh).onchange = async e => { const f = e.target.files[0]; if (!f || !confirm("Replace current data with this backup?")) return;
       try { const d = JSON.parse(await f.text()); Store.update(s => Object.assign(s, d.state)); for (const p of d.photos || []) { if (Store.mode === "local") Store.photos.push(p); else await Store.pcol.doc(p.id).set(p); } if (Store.mode === "local") ls.set("us_photos", Store.photos);toast("Imported ♥"); refresh(); } catch (er) { toast("Invalid backup file"); } };
     const so = $("#so", sh); if (so) so.onclick = () => Store.auth.signOut().then(() => location.reload());
