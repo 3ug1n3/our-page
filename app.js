@@ -693,15 +693,29 @@ actions.openPhoto = b => {
   if (b.slide) lb.classList.add(b.slide > 0 ? "from-r" : "from-l");
   if (p.type === "video") { const v = $("video", lb); lb.classList.add("on"); Store.videoSrc(p).then(s => { if (s) v.src = s; else toast("Couldn't load video"); }).catch(() => toast("Couldn't load video")); }
   const img = $("img", lb); let src = b.getBoundingClientRect(); const srcEl = b.nodeType === 1 ? (b.querySelector("img") || b) : null;
-  if (srcEl && !b.slide) { src = srcEl.getBoundingClientRect(); srcEl.style.visibility = "hidden"; setTimeout(() => { if (lb.classList.contains("on")) srcEl.style.visibility = ""; }, 650); }
+  if (srcEl && !b.slide) { src = srcEl.getBoundingClientRect(); srcEl.style.visibility = "hidden"; }
   const flip = () => { if (b.slide) return null; const r = img.getBoundingClientRect(); if (!r.width) return null; return `translate(${src.left + src.width / 2 - (r.left + r.width / 2)}px,${src.top + src.height / 2 - (r.top + r.height / 2)}px) scale(${Math.max(src.width / r.width, src.height / r.height)})`; };
-  img.style.transition = "none"; img.onload = () => { img.style.transform = flip() || ""; img.getBoundingClientRect(); img.style.transition = ""; lb.classList.add("on"); img.style.transform = ""; };
-  if (img.complete) img.onload();
-  img.onerror = () => lb.classList.add("on"); setTimeout(() => lb.classList.add("on"), b.slide ? 60 : 700); // never leave an invisible viewer on screen
+  const EASE = "cubic-bezier(.32,.72,0,1)", srcImg = srcEl && srcEl.tagName === "IMG" ? srcEl : null;
+  const ghost = (from, to, rFrom, rTo, dur) => { const g = document.createElement("img"); g.src = (srcImg && srcImg.currentSrc) || img.src; g.className = "lb-ghost"; document.body.appendChild(g);
+    const box = (r, rad) => ({ left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", borderRadius: rad });
+    return g.animate([box(from, rFrom), box(to, rTo)], { duration: dur, easing: EASE, fill: "forwards" }).finished.then(() => g, () => g); };
+  let opened = false;
+  const show = () => { if (opened) return; opened = true; lb.classList.add("on");
+    const r = img.getBoundingClientRect();
+    if (b.slide || !srcImg || !r.width) { img.style.opacity = ""; return; }
+    img.style.opacity = "0"; ghost(src, r, "4px", "18px", 480).then(g => { img.style.opacity = ""; requestAnimationFrame(() => g.remove()); }); };
+  img.style.transition = "opacity .15s"; if (srcImg && !b.slide) img.style.opacity = "0";
+  img.onload = () => requestAnimationFrame(show);
+  if (img.complete && img.naturalWidth) img.onload();
+  img.onerror = show; setTimeout(show, b.slide ? 60 : 500); // never leave an invisible viewer on screen
   if (!p.data && !FULL[p.id] && p.type !== "video") Promise.resolve(loadFull(p)).then(s => { if (s && img.isConnected) img.src = s; });
-  const shut = () => { const back = srcEl && srcEl.isConnected && !b.slide; if (back) { const r = srcEl.getBoundingClientRect(); if (r.width && r.bottom > 0 && r.top < innerHeight) src = r; else src = { left: innerWidth / 2, top: innerHeight / 2, width: 1, height: 1 }; }
-    lb.classList.remove("on"); lb.classList.add("closing"); const t = flip(); img.style.transition = "transform .5s cubic-bezier(.32,.72,0,1),border-radius .5s,box-shadow .5s" + (t && back ? "" : ",opacity .3s"); img.style.transform = t || "scale(.85)"; img.style.borderRadius = "4px"; if (!(t && back)) img.style.opacity = "0";
-    setTimeout(() => { if (srcEl) srcEl.style.visibility = ""; lb.remove(); }, 500); };
+  const shut = () => { lb.classList.remove("on"); lb.classList.add("closing");
+    const r = img.getBoundingClientRect(), t = srcEl && srcEl.isConnected && !b.slide ? srcEl.getBoundingClientRect() : null;
+    const vis = t && t.width && t.bottom > 0 && t.top < innerHeight;
+    if (srcImg && vis && r.width) { img.style.transition = "none"; img.style.opacity = "0";
+      ghost(r, t, "18px", "4px", 420).then(g => { srcEl.style.visibility = ""; requestAnimationFrame(() => g.remove()); lb.remove(); }); setTimeout(() => lb.remove(), 520); return; }
+    img.style.transition = "transform .35s " + EASE + ",opacity .3s"; img.style.transform = "scale(.88)"; img.style.opacity = "0";
+    setTimeout(() => { if (srcEl) srcEl.style.visibility = ""; lb.remove(); }, 360); };
   const close = async () => { const ins = $$("input", lb), c = ins[0].value.trim(), al = ins[1] ? ins[1].value.trim() : (p.album || "");
     shut(); if (c !== (p.caption || "") || al !== (p.album || "")) await updatePhoto(p, { caption: c, album: al }); };
   lb.onclick = e => { if (e.target === lb) close(); };

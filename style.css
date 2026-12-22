@@ -1167,3 +1167,10 @@ html.back ::view-transition-new(page){animation-name:iosInB!important}
 .lightbox.closing{background:rgba(0,0,0,0)!important;-webkit-backdrop-filter:blur(0)!important;backdrop-filter:blur(0)!important;pointer-events:none}
 .lightbox.closing .bar,.lightbox.closing .cap,.lightbox.closing .lb-strip,.lightbox.closing .lb-nav{opacity:0!important;transition:opacity .2s!important}
 .lightbox img{transition:transform .55s cubic-bezier(.32,.72,0,1),border-radius .55s,opacity .3s,box-shadow .55s}
+
+/* v64: true morph from the polaroid */
+.lb-ghost{position:fixed;z-index:61;object-fit:cover;pointer-events:none;box-shadow:0 20px 60px rgba(0,0,0,.45);will-change:left,top,width,height}
+.lightbox{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(10,6,12,0)!important;transition:background .45s cubic-bezier(.32,.72,0,1)!important}
+.lightbox.on{background:rgba(10,6,12,.88)!important}
+.lightbox.closing{background:rgba(10,6,12,0)!important;transition:background .4s cubic-bezier(.32,.72,0,1)!important}
+.lightbox img{transform:none}
