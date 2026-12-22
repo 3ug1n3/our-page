@@ -1044,3 +1044,10 @@ html.back ::view-transition-new(page){animation-name:iosInB!important}
 #pf .pcards,#pf .pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
 #pf .field{min-width:0;width:100%;box-sizing:border-box}
 @media (max-width:560px){#pf .pgrid{grid-template-columns:minmax(0,1fr)}#pf .pcards{grid-template-columns:minmax(0,1fr)}#pf .pcard{display:grid;grid-template-columns:72px minmax(0,1fr);column-gap:12px;align-items:center}#pf .pcard .ppick.av{width:68px;height:68px;margin:0;grid-row:span 4}#pf .pcard .lbl{margin:2px 2px -4px}}
+/* v55 smooth pop-ups: no live blur while animating (blur over big photos was causing lag) */
+.sheet{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:color-mix(in srgb,var(--surface) 97%,transparent)!important;will-change:transform,opacity;contain:layout paint;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.backdrop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(8,4,16,.42)!important;transition:opacity .35s var(--ios)!important;will-change:opacity}
+.sheet .card,.sheet .list,.sheet .tile{background:var(--surface2)!important}
+@media (min-width:761px){.sheet{transition:transform .5s var(--spring-pop),opacity .2s ease!important}.sheet:not(.show){transform:translate(-50%,-50%) scale(.85)!important}}
+.sheet{background:#fbfbfd!important}
+@media (prefers-color-scheme:dark){.sheet{background:#1d1c22!important}}
