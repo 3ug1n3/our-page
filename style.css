@@ -158,7 +158,7 @@ svg.i{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-l
 
 /* segmented */
 .seg{display:flex;border-radius:22px;padding:4px;margin:0 0 18px;position:relative}
-.seg button{flex:1;padding:9px 4px;font-size:14px;font-weight:600;border-radius:18px;z-index:1;color:var(--sub);transition:color .3s}
+.seg button{flex:1 1 0;min-width:0;padding:9px 4px;font-size:14px;font-weight:600;border-radius:18px;z-index:1;color:var(--sub);transition:color .3s}
 .seg button.on{color:var(--text)}
 .seg .pill{position:absolute;top:4px;bottom:4px;border-radius:18px;background:var(--g-bg2);border:1px solid var(--g-bd);
   box-shadow:inset 0 1px 0 var(--g-in),0 4px 14px rgba(0,0,0,.12);transition:left .6s var(--spring),width .6s var(--spring)}
@@ -1243,3 +1243,37 @@ html.back ::view-transition-new(page){animation-name:iosInB!important}
 @supports (color:oklch(from red l c h)){:root{--accent-btn:oklch(from var(--accent) min(l,.565) calc(c*1.04) h)}}
 body:has(.coach-bar) #fab{display:none}
 .row .del{margin-left:-8px}
+
+/* ═════ audit fixes (v78) ═════ */
+/* toast sits below the fixed demo banner instead of on top of it */
+body.is-demo #toast{top:calc(var(--safe-t) + 64px);transform:translate(-50%,calc(-100% - 90px)) scale(.9)}
+body.is-demo #toast.show{transform:translate(-50%,0) scale(1)}
+/* enough room under the last card for the floating tab bar + FAB */
+@media (max-width:899px){#screen{padding-bottom:calc(190px + var(--safe-b))!important}}
+@media (min-width:900px){#screen:not(:has(.chat)){padding-bottom:140px!important}}
+/* dark mode: brighter accent text so links/secondary buttons pass WCAG AA on dark surfaces */
+@media (prefers-color-scheme:dark){
+  :root{--accent-ink:color-mix(in srgb,var(--accent) 55%,#fff)}
+  #lsw,.link{color:var(--accent-ink)!important}
+  #ldemo,.btn.sec{color:var(--accent-ink)!important;border-color:color-mix(in srgb,var(--accent) 60%,#fff)!important}
+  #screen .list .row .t{color:var(--text)}
+  .list .row .btn.small.sec{background:color-mix(in srgb,var(--accent) 22%,transparent)!important;color:#fff!important}
+  [data-act=doodle]{color:#fff!important;background:color-mix(in srgb,var(--accent) 28%,transparent)!important}
+  .note small,.notes.stk .note small{color:#2b1d00!important}
+  .notes.stk .note small button,.note small button{opacity:1!important;color:#1a1000!important}
+}
+
+/* ═══ v79 ═══ */
+/* 1. grabber is a touch hint: never with a mouse, never on centred desktop modals */
+@media (min-width:900px),(hover:hover) and (pointer:fine){.sheet .grab{display:none!important}}
+/* 2. login / passcode: the page behind must not draw its own scrollbar (the gate scrolls itself if it's ever too tall) */
+html:has(body.gated){overflow:hidden!important;scrollbar-gutter:auto!important}
+/* 3. disabled reorder buttons: still readable, clearly inactive */
+.icon-btn.sm:disabled{opacity:1!important;background:transparent!important;border:1px dashed color-mix(in srgb,var(--sub) 55%,transparent)!important;color:var(--sub)!important}
+/* 4. AI is locked in the demo */
+.btn.locked{background:var(--surface2)!important;color:var(--sub)!important;border:1px solid var(--line)!important;font-size:14px}
+.chip.locked{border-style:dashed!important;color:var(--sub)!important}
+.ai-lock{display:inline-block;margin:0 0 12px;padding:6px 13px;border-radius:999px;font-size:13px;font-weight:600;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent-ink)}
+/* 5. phone tab bar: bigger, bolder, darker icons */
+@media (max-width:899px){.tabbar button:not(.active){color:color-mix(in srgb,var(--ink) 88%,transparent)}.tabbar button .ti svg{width:25px;height:25px;stroke-width:2.1}}
+body.gated #fab{display:none!important}
