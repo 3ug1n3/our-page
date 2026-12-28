@@ -60,7 +60,11 @@ Cards use 20px corners, sheets use 28px, and buttons and chips are pills.
 ## Components
 Primary button (pill, accent), secondary button (tinted fill), card, list row, segmented control, collapsible bar (`details.sbar`), date picker (`.dp`), lightbox.
 
+## Scrapbook signature
+Memories look like paper: white tilted polaroids, taped notes, and handwriting (Caveat, LXGW WenKai TC for Chinese). Use it only for things the couple made (stories, notes, On this day, the two of them). Menus, forms and settings stay plain.
+
 ## Do's and Don'ts
+- Do use `--accent-btn` (a deeper accent) behind white text, never `--accent`.
 - Do show a visible focus ring (accent, 3px) for keyboard users.
 - Do keep press feedback at scale .97–.985 and transitions around .2–.5s.
 - Do respect "reduce motion".
