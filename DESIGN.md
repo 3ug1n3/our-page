@@ -63,6 +63,9 @@ Primary button (pill, accent), secondary button (tinted fill), card, list row, s
 ## Scrapbook signature
 Memories look like paper: white tilted polaroids, taped notes, and handwriting (Caveat, LXGW WenKai TC for Chinese). Use it only for things the couple made (stories, notes, On this day, the two of them). Menus, forms and settings stay plain.
 
+## Light and dark
+`html[data-mode]` is `light` or `dark`, set from Us > Theme (Light, Dark, Auto). Write dark rules as `:where(html[data-mode=dark]) .thing{}`, never `@media (prefers-color-scheme)`.
+
 ## Do's and Don'ts
 - Do use `--accent-btn` (a deeper accent) behind white text, never `--accent`.
 - Do show a visible focus ring (accent, 3px) for keyboard users.
