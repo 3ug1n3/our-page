@@ -1340,3 +1340,10 @@ html[data-mode=dark] :is(.card,.list,.tile,.w,.chapter,.sbar,.spin-box){box-shad
  .notes-board .notes{columns:2}
  .bub{max-width:68%}
 }
+
+/* ═══ v83 ═══ menu glass: same rounded cut at rest and while pages change; more solid so text can't ghost through */
+:root{--menu-r:var(--r-lg)}
+@media (max-width:899px){:root{--menu-r:30px}}
+.tabbar{--tr:var(--menu-r)!important;isolation:isolate;overflow:hidden;background:color-mix(in srgb,var(--page) 80%,transparent)!important}
+@media (min-width:900px){.tabbar{background:color-mix(in srgb,var(--page) 55%,transparent)!important}}
+::view-transition-group(tabbar){border-radius:var(--menu-r);clip-path:inset(0 round var(--menu-r))}

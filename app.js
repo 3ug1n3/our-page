@@ -272,12 +272,14 @@ function transition(fn, back) {
     $("#screen").classList.add("vt"); const vt = document.startViewTransition(fn); return vt.finished;
   } fn();
 }
-function go(t) { if (t === "together") t = "plans"; if (US_PAGES.includes(t)) { const same = tab === "us" && usPage === t; usPage = t; if (tab === "us") { if (!same) transition(() => { window.scrollTo({ top: 0 }); render(true); }); return; } t = "us"; }
-  else if (t === "us" && tab === "us" && usPage) { usPage = null; transition(() => { window.scrollTo({ top: 0 }); render(true); }, true); return; }
+// every page opens at its top; the second pass beats a phone swipe that is still gliding
+function toTop() { const z = () => window.scrollTo({ top: 0, left: 0, behavior: "instant" }); z(); requestAnimationFrame(z); }
+function go(t) { if (t === "together") t = "plans"; if (US_PAGES.includes(t)) { const same = tab === "us" && usPage === t; usPage = t; if (tab === "us") { if (!same) transition(() => { toTop(); render(true); toTop(); }); return; } t = "us"; }
+  else if (t === "us" && tab === "us" && usPage) { usPage = null; transition(() => { toTop(); render(true); toTop(); }, true); return; }
   if (t === tab) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
   const back = ORDER.indexOf(t) < ORDER.indexOf(tab); tab = t;
   $$("#tabbar [data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === t)); placeInd(); haptic();
-  transition(() => { window.scrollTo({ top: 0 }); render(true); }, back); }
+  transition(() => { toTop(); render(true); toTop(); }, back); }
 // keep tab / sub-tab / scroll / unread state across the reload a language switch needs
 function saveResume() { try { const seen = ls.get("us_seen", 0), unread = Store.msgs.filter(m => m.by !== me() && m.ts > seen).length;
   sessionStorage.setItem("us_resume", JSON.stringify({ tab, usPage, sub, y: window.scrollY, unread, at: Date.now() })); } catch (e) {} }
