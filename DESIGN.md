@@ -49,10 +49,10 @@ Feels like a calm iPhone app made for two people. Soft and warm, with nothing lo
 System font (SF Pro on Apple devices). Large titles are tight (−2.5% letter-spacing). Headings use balanced wrapping and paragraphs use pretty wrapping. Numbers use tabular figures.
 
 ## Layout
-Sidebar on computer, bottom tab bar on phone. Content max ~960px. Spacing follows the 4/8/16/24/40 scale.
+Sidebar on computer, bottom tab bar on phone. Content is one 720px column on every page, so titles and edges never move between tabs. Spacing follows the 4/8/16/24/40 scale.
 
 ## Elevation & Depth
-Flat cards with a light border and a very soft shadow. The only glass is the menu/tab bar.
+Flat cards with a light border. In dark mode cards are smoked glass (translucent over the blurred wall, no extra blur). Real blur is only on the menu/tab bar. Floating things use `--solid`.
 
 ## Shapes
 Cards use 20px corners, sheets use 28px, and buttons and chips are pills.

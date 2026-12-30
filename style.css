@@ -1290,3 +1290,53 @@ body.gated #fab{display:none!important}
 /* Night in light mode is a pale dusk, so dark text stays readable */
 html[data-mode=light] body[data-wall=night] .wall{--c1:#c4b5fd;--c2:#f0abfc;--c3:#93c5fd;--c4:#a5b4fc;background:linear-gradient(160deg,#ddd6fe,#c7d2fe 50%,#e9d5ff)}
 html[data-mode=dark] input[type=date]::-webkit-calendar-picker-indicator{filter:none}
+
+/* ═══ v82 ═══ */
+/* page change: the old page is gone before the new one arrives, so two titles never overlap */
+::view-transition-old(page){animation:pgOut .1s linear both!important}
+::view-transition-new(page){animation:pgIn .42s var(--ios) .08s both!important}
+html.back ::view-transition-new(page){animation-name:pgInB!important}
+html.back ::view-transition-old(page){animation-name:pgOut!important}
+@keyframes pgOut{to{opacity:0}}
+@keyframes pgIn{from{opacity:0;transform:translateX(var(--slide,36px))}40%{opacity:1}to{opacity:1;transform:none}}
+@keyframes pgInB{from{opacity:0;transform:translateX(calc(var(--slide,36px)*-1))}40%{opacity:1}to{opacity:1;transform:none}}
+@media (max-width:760px){:root{--slide:26vw}}
+@media (prefers-reduced-motion:reduce){::view-transition-old(page),::view-transition-new(page){animation:none!important}}
+.seg .pill{transition:left .28s var(--ios),width .28s var(--ios)!important}
+/* menu glass: the blur is cut to the exact rounded shape, so no square edges show behind it */
+.tabbar{--tr:var(--r-lg);corner-shape:round!important;border-radius:var(--tr)!important;clip-path:inset(0 round var(--tr));box-shadow:inset 0 1px 0 var(--g-in)!important}
+.tabbar .ind{corner-shape:round!important}
+@media (max-width:899px){.tabbar{--tr:30px;background:color-mix(in srgb,var(--page) 58%,transparent)!important}.tabbar .ind{border-radius:24px!important}}
+/* smoked glass (dark): the wall glows through cards; the wall is already blurred so no extra blur is needed */
+:root{--solid:#fff}
+:root:where([data-mode=dark]){--surface:rgba(30,22,40,.56);--surface2:rgba(255,255,255,.075);--line:rgba(255,255,255,.085);--solid:#26202e}
+html[data-mode=dark]:has(.wall.has-photo){--surface:rgba(24,18,30,.8)}
+html[data-mode=dark] :is(.card,.list,.tile,.w,.chapter,.sbar,.spin-box){box-shadow:inset 0 1px 0 rgba(255,255,255,.05)!important}
+.dp,#upbar,.map-search .field,.bub .rx{background:var(--solid)!important}
+/* photos: one continuous grid */
+.gallery{grid-template-columns:repeat(3,minmax(0,1fr))}
+.gallery .mon{position:absolute;left:7px;top:7px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:600;color:#fff;background:rgba(20,8,28,.55)}
+/* default cover */
+.phero:not(.has){background:#b4487f url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1200 760%22 preserveAspectRatio=%22xMidYMid slice%22%3E%3Cdefs%3E%3ClinearGradient id=%22s%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%234a2a6b%22/%3E%3Cstop offset=%22.38%22 stop-color=%22%23b4487f%22/%3E%3Cstop offset=%22.62%22 stop-color=%22%23f58a7c%22/%3E%3Cstop offset=%22.78%22 stop-color=%22%23ffc59a%22/%3E%3C/linearGradient%3E%3CradialGradient id=%22g%22%3E%3Cstop offset=%220%22 stop-color=%22%23fff1d6%22 stop-opacity=%22.85%22/%3E%3Cstop offset=%22.35%22 stop-color=%22%23ffd0a0%22 stop-opacity=%22.4%22/%3E%3Cstop offset=%221%22 stop-color=%22%23ffb090%22 stop-opacity=%220%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width=%221200%22 height=%22760%22 fill=%22url(%23s)%22/%3E%3Ccircle cx=%22800%22 cy=%22400%22 r=%22330%22 fill=%22url(%23g)%22/%3E%3Ccircle cx=%22800%22 cy=%22400%22 r=%2262%22 fill=%22%23fff3dc%22/%3E%3Cpath d=%22M0 470C160 400 280 430 420 465S700 420 860 440s220-40 340-20v340H0z%22 fill=%22%23c25a80%22 opacity=%22.75%22/%3E%3Cpath d=%22M0 540c190-70 330-20 500 0s330-60 700-30v250H0z%22 fill=%22%2385386d%22/%3E%3Cpath d=%22M0 630c240-60 420 10 640-10s380-50 560-15v155H0z%22 fill=%22%234c2150%22/%3E%3C/svg%3E") center/cover}
+.phero:not(.has)::after{background:linear-gradient(90deg,rgba(40,10,45,.42),rgba(40,10,45,0) 62%),linear-gradient(180deg,rgba(40,10,45,0) 45%,rgba(40,10,45,.5))}
+@media (max-width:899px){.phero:not(.has){min-height:440px;background-position:66% 50%}.phero:not(.has) .n{font-size:80px}}
+/* add sheet */
+.backdrop{background:rgba(8,4,16,.58)!important}
+.fab-tile{animation:tileIn .3s var(--ios) both;animation-delay:calc(60ms + var(--i,0)*25ms)}
+@keyframes tileIn{from{opacity:0;transform:translateY(8px)}60%{opacity:1}to{opacity:1;transform:none}}
+.nav-new{display:none!important}
+/* desktop: one comfortable 720px column, same edges on every page */
+@media (min-width:900px){
+ #app{max-width:1060px}
+ .tabbar{left:max(24px,calc(50vw - 530px + 24px))!important}
+ .gallery{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+ #fab{display:none!important}
+ #screen:not(:has(.chat)){padding-bottom:70px!important}
+ .tabbar .nav-new{display:flex!important;justify-content:center;gap:8px;padding:12px 16px;margin:0 0 14px;border-radius:999px;font-size:15px;font-weight:600;color:#fff;background:var(--accent-btn)}
+ .nav-new:hover{filter:brightness(1.08)}.nav-new .ti{font-size:18px}
+ .notes-wrap{display:grid;grid-template-columns:260px minmax(0,1fr);gap:26px;align-items:start}
+ .notes-side{position:sticky;top:24px}
+ .notes-side textarea.field{min-height:150px!important}
+ .notes-board .notes{columns:2}
+ .bub{max-width:68%}
+}

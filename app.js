@@ -22,6 +22,9 @@ const ls = { get: (k, d) => { try { const v = localStorage.getItem(k); return v 
 const ICONS = { camera: '<path d="M14.5 4h-5L7.5 6.5H4.5a2 2 0 0 0-2 2V18a2 2 0 0 0 2 2h15a2 2 0 0 0 2-2V8.5a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/>', gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/>', bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>', search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
   photo:'<rect x="3" y="4" width="18" height="16" rx="4"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
+  home:'<path d="M4 11.2 12 4l8 7.2V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M9.5 20.5V15a2.5 2.5 0 0 1 5 0v5.5"/>',
+  users:'<circle cx="8.5" cy="8.5" r="3.5"/><path d="M2 20a6.5 6.5 0 0 1 13 0"/><path d="M15.2 5.3a3.5 3.5 0 0 1 0 6.4M17.5 14.2A6.5 6.5 0 0 1 22 20"/>',
+  love:'<circle cx="10" cy="8" r="4"/><path d="M3 21a7.5 7.5 0 0 1 8-7.4"/><path d="M17.5 21s-4-2.5-4-5.3a2.1 2.1 0 0 1 4-1 2.1 2.1 0 0 1 4 1c0 2.8-4 5.3-4 5.3z"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', pin:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', send:'<path d="M5 12h14M13 6l6 6-6 6"/>', edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>', play:'<path d="M8 5v14l11-7z" fill="currentColor"/>',
   list:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/>',
   sparkle:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',
@@ -273,7 +276,7 @@ function go(t) { if (t === "together") t = "plans"; if (US_PAGES.includes(t)) { 
   else if (t === "us" && tab === "us" && usPage) { usPage = null; transition(() => { window.scrollTo({ top: 0 }); render(true); }, true); return; }
   if (t === tab) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
   const back = ORDER.indexOf(t) < ORDER.indexOf(tab); tab = t;
-  $$("#tabbar button").forEach(b => b.classList.toggle("active", b.dataset.tab === t)); placeInd(); haptic();
+  $$("#tabbar [data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === t)); placeInd(); haptic();
   transition(() => { window.scrollTo({ top: 0 }); render(true); }, back); }
 // keep tab / sub-tab / scroll / unread state across the reload a language switch needs
 function saveResume() { try { const seen = ls.get("us_seen", 0), unread = Store.msgs.filter(m => m.by !== me() && m.ts > seen).length;
@@ -282,7 +285,7 @@ function applyResume() { let r = null; try { r = JSON.parse(sessionStorage.getIt
   if (!r || Date.now() - r.at > 60000) return false;
   if (ORDER.includes(r.tab)) tab = r.tab; usPage = US_PAGES.includes(r.usPage) ? r.usPage : null;
   if (r.sub && typeof r.sub === "object") Object.keys(r.sub).forEach(k => { if (typeof r.sub[k] === "string") sub[k] = r.sub[k]; });
-  $$("#tabbar button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  $$("#tabbar [data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
   if (!r.unread) { const l = Store.msgs[Store.msgs.length - 1]; if (l) ls.set("us_seen", l.ts); }
   requestAnimationFrame(() => window.scrollTo({ top: r.y || 0 })); return true; }
 function countUp() { const n = $(".phero .n"); if (!n) return; const end = +n.textContent.replace(/\D/g, ""); const t0 = performance.now(), D = 1400;
@@ -353,7 +356,8 @@ function refresh(force) {
   if (!force && a && /INPUT|TEXTAREA/.test(a.tagName) && $("#screen").contains(a)) return; // don't wipe what you're typing
   refreshQueued = true; requestAnimationFrame(() => { refreshQueued = false; render(false); });
 }
-$$("#tabbar button").forEach(b => b.addEventListener("click", () => go(b.dataset.tab)));
+$$("#tabbar [data-tab]").forEach(b => b.addEventListener("click", () => go(b.dataset.tab)));
+$("#navNew").addEventListener("click", () => actions.fab());
 $("#fab").addEventListener("click", () => { haptic(); actions.fab(); });
 
 function seg(name, items) {
@@ -474,7 +478,7 @@ views.home = () => {
     <div style="font-size:38px;font-weight:800;letter-spacing:10px;margin:8px 0" class="grad">${esc(Store.code)}</div>
     <button class="btn small" data-act="copyCode">Copy code</button></div>` : ""}
   ${(() => { const s = up.filter(u => u.n <= 1); return s.length ? `<div class="banner">${s.map(u => `<span>${u.e} <b>${esc(u.t)}</b> · ${inDays(u.n)}</span>`).join("")}</div>` : ""; })()}
-  ${(() => { const cv = (p.cover && Store.photo(p.cover)) || alb[0]; return `<section class="phero${cv ? " has" : ""}" style="${cv ? `--img:url(&quot;${big(cv)}&quot;)` : ""}">
+  ${(() => { const cv = (Store.mode === "demo" && p.cover === "d1") ? null : (p.cover && Store.photo(p.cover)) || alb[0]; return `<section class="phero${cv ? " has" : ""}" style="${cv ? `--img:url(&quot;${big(cv)}&quot;)` : ""}">
     <div class="phero-in">
       <div class="couple"><div class="avs">${av(1)}${av(2)}</div><div class="names">${esc(nm(1))} &amp; ${esc(nm(2))}</div></div>
       ${p.start ? `${lang() === "zh" ? `<div class="l l-pre">在一起</div>` : ""}<div class="n">${d.toLocaleString()}</div><div class="l">${lang() === "zh" ? `天 · 从 ${fmtD(p.start)} 开始` : `days together · since ${fmtD(p.start)}`}</div>` : ""}
@@ -624,8 +628,8 @@ function galleryV() {
   if (!list.length) return chips + `<div class="card empty">No photos yet.<br><br><button class="btn small" data-act="pickPhotos">Add photos</button></div>`;
   const groups = {}; list.forEach(p => { const k = (p.date || "").slice(0, 7); (groups[k] = groups[k] || []).push(p); });
   let i = 0;
-  return chips + Object.keys(groups).sort().reverse().map(k => `<div class="month-h">${parseD(k + "-01") ? parseD(k + "-01").toLocaleDateString(LOC(), { month: "long", year: "numeric" }) : ""}</div>
-    <div class="gallery">${groups[k].map(p => `<button class="ph" data-act="openPhoto" data-id="${p.id}" style="--i:${i++}" aria-label="${esc(tr(p.type === "video" ? "Open video" : "Open photo") + (p.date ? " · " + fmtD(p.date) : ""))}"><img src="${th(p)}" loading="lazy" decoding="async" alt="">${p.type === "video" ? `<span class="vbadge">${ic("play")}</span>` : ""}</button>`).join("")}</div>`).join("")
+  const mon = k => parseD(k + "-01") ? parseD(k + "-01").toLocaleDateString(LOC(), { month: "short", year: "numeric" }) : "";
+  return chips + `<div class="gallery">${Object.keys(groups).sort().reverse().map(k => groups[k].map((p, j) => `<button class="ph" data-act="openPhoto" data-id="${p.id}" style="--i:${Math.min(i++, 12)}" aria-label="${esc(tr(p.type === "video" ? "Open video" : "Open photo") + (p.date ? " · " + fmtD(p.date) : ""))}"><img src="${th(p)}" loading="lazy" decoding="async" alt="">${j === 0 && mon(k) ? `<span class="mon">${mon(k)}</span>` : ""}${p.type === "video" ? `<span class="vbadge">${ic("play")}</span>` : ""}</button>`).join("")).join("")}</div>`
     + `<p style="color:var(--sub);font-size:13px;text-align:center;margin-top:12px">${list.length} photos</p>`;
 }
 function mapItems() { return [...S().timeline.filter(c => c.loc).map(c => ({ kind: "ch", id: c.id, lat: c.loc.lat, lng: c.loc.lng, name: c.loc.name, title: c.title, date: c.date, ph: c.photo && Store.photo(c.photo), by: c.by })),
@@ -910,7 +914,7 @@ views.me = () => { const w = (S().wish || {})[me()] || [], pw = (S().wish || {})
   else body = `<p class="hint">💝 ${esc(nm(other()))} can see your wishlist, so they know what you'd love.</p>
       <form class="card" data-act="addWish"><input class="field" name="t" placeholder="Something you'd love…" required><input class="field" name="link" placeholder="Link (optional)" type="url"><button class="btn">Add to wishlist</button></form>
       <div class="list">${w.length ? w.map(x => `<div class="row plain"><div class="grow" data-act="editWish" data-id="${x.id}" style="cursor:text"><div class="t">${esc(x.t)}</div>${x.link ? `<div class="s">${esc(x.link.replace(/^https?:\/\//, "").slice(0, 40))}</div>` : ""}</div><button class="del" aria-label="${tr("Delete")}" data-act="delWish" data-id="${x.id}">✕</button></div>`).join("") : `<div class="empty">Your wishlist is empty</div>`}</div>`;
-  return `<div class="top"><div><div class="date-sub">Just for you</div><h1 class="large">${esc(nm(me()))}</h1></div><div class="top-btns"><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button></div></div>
+  return `<div class="top"><div><div class="date-sub">${esc(nm(me()))} · ${tr("Just for you")}</div><h1 class="large">${tr("Me")}</h1></div><div class="top-btns"><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button></div></div>
   ${seg("me", [["wish", "My wishlist"], ["gifts", "Gift ideas"], ["diary", "Diary"]])}${body}`; };
 actions.addWish = f => { const t = f.t.value.trim(), link = f.link.value.trim(); if (!t) return; Store.update(s => myWish(s).push({ id: uid(), t, link: /^https?:\/\//.test(link) ? link : "" })); toast("Added 💝"); };
 actions.editWish = b => { const x = myWish(S()).find(y => y.id === b.dataset.id); if (x) editText("Edit", x.t, v => Store.update(s => { myWish(s).find(y => y.id === x.id).t = v; })); };
@@ -939,8 +943,8 @@ actions.usPlans = () => go("together"); actions.usFun = () => go("fun"); actions
 // one big + button
 const FAB_ITEMS = [["ch", "📖", "New chapter", "A story with photo & place", "#ff2d6f"], ["ph", "🖼", "Photos", "Add photos or videos", "#ff9500"], ["dt", "📅", "Plan a date", "Put it on our calendar", "#5856d6"],
   ["nt", "💌", "Love note", "Stick a note for them", "#ff6b9a"], ["bk", "✨", "Bucket list", "Something to do together", "#34c759"], ["hr", "💡", "About Partner", "Save something you noticed", "#af52de"]];
-actions.fab = () => sheet("Add something", `<div class="fab-grid">${FAB_ITEMS.map(([k, e, t, s, c]) => `<button class="fab-tile" data-k="${k}" style="--c:${c}"><span class="fab-ic">${e}</span><b>${tr(t)}</b><small>${tr(s)}</small></button>`).join("")}</div>`, (sh, close) => {
-  $$(".fab-tile", sh).forEach((b, i) => { b.style.setProperty("--i", i); b.onclick = () => { close(); setTimeout(() => fabGo(b.dataset.k), 220); }; }); }, { cls: "fab-sheet" });
+actions.fab = () => sheet("Add something", `<div class="fab-grid">${FAB_ITEMS.map(([k, e, t, s, c], i) => `<button class="fab-tile" data-k="${k}" style="--c:${c};--i:${i}"><span class="fab-ic">${e}</span><b>${tr(t)}</b><small>${tr(s)}</small></button>`).join("")}</div>`, (sh, close) => {
+  $$(".fab-tile", sh).forEach(b => { b.onclick = () => { close(); setTimeout(() => fabGo(b.dataset.k), 220); }; }); }, { cls: "fab-sheet" });
 function fabGo(v) {
   if (v === "ch") actions.addMoment();
   else if (v === "ph") { sub.memories = "gallery"; if (tab === "memories") swapBelowSeg(); else go("memories"); setTimeout(() => { const i = $("#photoIn"); if (i) i.click(); }, 500); }
@@ -999,8 +1003,8 @@ actions.editEvent = b => { const ev = S().events.find(x => x.id === b.dataset.id
 actions.delEvent = b => Store.update(s => s.events = s.events.filter(x => x.id !== b.dataset.id));
 
 const NOTE_COLORS = ["#ffe58f", "#ffc9de", "#c9f2d4", "#cfe3ff", "#e5d4ff", "#ffd8b0"];
-const notesV = () => `<button class="btn sec" data-act="doodle" style="margin-bottom:12px">${ic("pen")} Draw a doodle</button><form data-act="addNote" style="margin-bottom:14px"><textarea class="field" name="t" placeholder="Leave a little note for ${esc(nm(other()))}…" style="min-height:80px" required></textarea><button class="btn">Stick it ♥</button></form>
-  ${S().notes.length ? `<div class="notes stk">${[...S().notes].reverse().map((n, i) => `<div class="note" style="background:${NOTE_COLORS[n.c % NOTE_COLORS.length]};animation-delay:${i * 30}ms;transform:rotate(${((n.c * 7) % 5) - 2}deg)">${noteImg(n) ? `<img src="${noteImg(n)}">` : ""}${n.t ? `<p>${esc(n.t)}</p>` : ""}<small><span>— ${esc(nm(n.by))}, ${fmtD(n.d)}</span>${n.by === me() ? `<span>${n.t ? `<button aria-label="${tr("Edit")}" data-act="editNote" data-id="${n.id}" style="opacity:.6;margin-right:8px">${ic("edit")}</button>` : ""}<button aria-label="${tr("Delete")}" data-act="delNote" data-id="${n.id}" style="opacity:.6">✕</button></span>` : ""}</small></div>`).join("")}</div>` : `<div class="card empty">No notes yet</div>`}`;
+const notesV = () => `<div class="notes-wrap"><div class="notes-side"><button class="btn sec" data-act="doodle" style="margin-bottom:12px">${ic("pen")} Draw a doodle</button><form data-act="addNote" style="margin-bottom:14px"><textarea class="field" name="t" placeholder="Leave a little note for ${esc(nm(other()))}…" style="min-height:80px" required></textarea><button class="btn">Stick it ♥</button></form></div><div class="notes-board">
+  ${S().notes.length ? `<div class="notes stk">${[...S().notes].reverse().map((n, i) => `<div class="note" style="background:${NOTE_COLORS[n.c % NOTE_COLORS.length]};animation-delay:${i * 30}ms;transform:rotate(${((n.c * 7) % 5) - 2}deg)">${noteImg(n) ? `<img src="${noteImg(n)}">` : ""}${n.t ? `<p>${esc(n.t)}</p>` : ""}<small><span>— ${esc(nm(n.by))}, ${fmtD(n.d)}</span>${n.by === me() ? `<span>${n.t ? `<button aria-label="${tr("Edit")}" data-act="editNote" data-id="${n.id}" style="opacity:.6;margin-right:8px">${ic("edit")}</button>` : ""}<button aria-label="${tr("Delete")}" data-act="delNote" data-id="${n.id}" style="opacity:.6">✕</button></span>` : ""}</small></div>`).join("")}</div>` : `<div class="card empty">No notes yet</div>`}</div></div>`;
 actions.addNote = f => { const t = f.t.value.trim(); if (!t) return; Store.update(s => s.notes.push({ id: uid(), t, by: me(), d: keyD(), c: Math.floor(Math.random() * 6) })); toast("Note stuck ♥"); };
 actions.doodle = () => sheet("Doodle", `<canvas class="doodle" id="cv" width="700" height="700"></canvas>
   <div class="colors">${["#111", "#ff2d6f", "#a855f7", "#3b82f6", "#22c55e", "#f59e0b"].map((c, i) => `<button data-c="${c}" class="${i ? "" : "on"}" style="background:${c}"></button>`).join("")}<button id="clr" style="width:auto;padding:0 12px;border-radius:16px;background:var(--fill);font-size:14px;font-weight:600">Clear</button></div>
@@ -1388,7 +1392,7 @@ const HP = () => { const p = Store.priv; p.her = p.her || []; p.coach = p.coach 
 sub.her = sub.her || "notes"; let herFilter = "all";
 views.her = () => { const P = HP(), who = esc(nm(other()));
   const body = sub.her === "notes" ? herNotesV() : sub.her === "coach" ? herCoachV() : herInsightsV();
-  return `<div class="top"><div><div class="date-sub">🔒 ${tr("Only you can see this")}</div><h1 class="large">${who}</h1></div><div class="top-btns"><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button></div></div>
+  return `<div class="top"><div><div class="date-sub">🔒 ${who} · ${tr("Only you can see this")}</div><h1 class="large">${tr("Partner")}</h1></div><div class="top-btns"><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button></div></div>
   ${seg("her", [["notes", "Notebook"], ["coach", "AI coach"], ["insights", "Insights"]])}${body}`; };
 function herNotesV() { const P = HP(), list = P.her.filter(x => herFilter === "all" || x.cat === herFilter).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
   const count = k => P.her.filter(x => x.cat === k).length;
