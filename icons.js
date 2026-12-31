@@ -34,7 +34,8 @@
   const A = {};
   Object.keys(FACES).forEach(n => { const [a, b, f] = FACES[n]; A["m_" + n] = body(G(n, a, b)) + blush + f; });
   A.m_party += '<path d="M17.500 9 27-3.500 32.500 9.500q-7.500 2.500-15-.5z" transform="translate(-1 4) rotate(-6 24 6)" fill="#6d5cf5"/><circle cx="25" cy="1.800" r="2.300" fill="#ffd23d"/>' + '<circle cx="5" cy="9" r="1.500" fill="#ffd23d"/><circle cx="44" cy="7" r="1.500" fill="#3fd0a0"/><circle cx="42.500" cy="38" r="1.500" fill="#ffd23d"/>';
-  A.m_heart = body(G("heart", "#ff8fb0", "#f0145a"));
+  // the plain heart is one flat shape, no shine
+  A.m_heart = `<path d="${BODY}" fill="#ff375f" stroke="#ff375f" stroke-width="3" stroke-linejoin="round"/>`;
   A.m_blank = `<path d="${BODY}" fill="none" stroke="currentColor" stroke-width="2.600" stroke-dasharray="4.500 4.500" stroke-linecap="round" opacity=".45"/>` + k("M24 17.500v10M19 22.500h10", 2.600, "currentColor").replace("/>", ' opacity=".45"/>');
   A.m_star = `<path d="M24 5.500l5.600 11.600 12.800 1.700-9.400 8.800 2.400 12.700L24 34.100 12.600 40.300 15 27.600 5.600 18.800l12.800-1.700z" fill="${G("star", "#ffe88a", "#ffab1f")}" stroke="url(#ag-star)" stroke-width="4" stroke-linejoin="round"/><ellipse cx="17.500" cy="18.500" rx="3.400" ry="1.700" fill="#fff" opacity=".7" transform="rotate(-38 17.500 18.500)"/>`;
   A.m_sparkle = `<path d="M21 7c1.700 10.500 5.200 14 15.500 15.700C26.200 24.400 22.700 28 21 38.500 19.300 28 15.800 24.400 5.500 22.700 15.800 21 19.300 17.500 21 7z" fill="${G("spark", "#ffe88a", "#ffb020")}" stroke="url(#ag-spark)" stroke-width="2.500" stroke-linejoin="round"/><path d="M37 28c.8 4.900 2.500 6.500 7 7.300-4.500.8-6.200 2.400-7 7.200-.8-4.800-2.500-6.400-7-7.200 4.500-.8 6.200-2.400 7-7.300z" fill="#ff7fb0"/><path d="M37.500 5c.5 3 1.500 4 4.500 4.500-3 .5-4 1.500-4.500 4.500-.5-3-1.500-4-4.500-4.500 3-.5 4-1.500 4.500-4.500z" fill="#a98bff"/>`;

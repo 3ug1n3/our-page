@@ -3,11 +3,11 @@ version: alpha
 name: Our Page
 description: Private couple website that looks and behaves like an Apple app (Journal, Photos, Settings).
 colors:
-  page: "#f2f2f7"
-  page-dark: "#000000"
+  page: "#f9f5f3"
+  page-dark: "#17121b"
   surface: "#ffffff"
-  surface-dark: "#1c1c1e"
-  surface-raised-dark: "#2c2c2e"
+  surface-dark: "rgba(255,255,255,.075)"
+  surface-raised-dark: "#2b2430"
   fill: "rgba(118,118,128,.12)"
   text: "#000000"
   text-dark: "#ffffff"
@@ -27,24 +27,25 @@ rounded: { field: 12px, card: 20px, sheet: 26px, control: 999px }
 ---
 
 ## Overview
-A grouped grey page with white cards. System font everywhere. Nothing decorative behind the content.
+Apple structure on a warm, quiet light. System font everywhere, content first.
 
 ## Colours
-- Light: `#f2f2f7` page, white cards, very soft shadow. Dark: black page, `#1c1c1e` cards, no shadow.
+- The page has a soft low-saturation glow (`--g1..3` on `.wall`). Light: warm white with white cards. Dark: midnight plum with smoked-glass cards. Never pure black, never bright blobs.
 - One tint (system pink by default). It marks the main button, the current page, links and progress. Text on the tint uses `--accent-btn`; tint-coloured text uses `--accent-ink`.
 - Secondary text is `#6c6c70`, not `#8e8e93`: at 13px the lighter grey is too faint on white. `#8e8e93` is for placeholders and icons.
-- Us > Theme: six system tints, six flat backgrounds. No gradients or blobs. Old saved colours go through `accentOf()`.
+- Us > Theme: six system tints, six tints of the same glow. The swatches preview the current mode. Old saved colours go through `accentOf()`.
 
 ## Type
 SF Pro / system sans only. Numbers are tabular. Handwriting (Caveat, LXGW WenKai TC) only on sticky notes and polaroid captions. No serif, no italics, no all-caps labels.
 
 ## Layout
 - Computer: floating frosted side bar, one 720px column, round + at the bottom right. No add button in the side bar.
-- Phone: frosted bottom bar, round + above it.
+- Phone: frosted bottom bar, round + above it. On Home it steps above the "Thinking of you" card (`dodgeFab()`).
+- Home order: invite strip (until paired), cover, widgets, On this day.
 - Photos: three columns, 3px gaps. Notes: writing on the left, board on the right.
 
 ## Controls
-Buttons, chips, segmented controls and choices are pills. A selected segment is a raised white thumb (grey in dark), never black or cream. Secondary buttons are a light tint fill.
+Buttons are as wide as their words, never full-width bars on a page (forms inside pop-ups may be). Buttons, chips, segmented controls and choices are pills. A selected segment is a raised white thumb (grey in dark), never black or cream. Secondary buttons are a light tint fill.
 
 ## Depth
 Glass is for the menu only. Cards use `--soft`; pop-ups, menu and toast use `--float`.

@@ -1324,8 +1324,6 @@ svg.art{width:1em;height:1em;overflow:visible;vertical-align:-.16em;flex:none}
 html[data-mode=dark]:has(.wall.has-photo){--surface:#1c1c1e}
 
 /* page */
-body[data-wall=ocean]{--page:#edf3fa}body[data-wall=sunset]{--page:#faf1eb}body[data-wall=mint]{--page:#edf6f1}body[data-wall=lavender]{--page:#f3f0fa}body[data-wall=night]{--page:#e5e5ea}
-html[data-mode=dark] body[data-wall=ocean]{--page:#050a10}html[data-mode=dark] body[data-wall=sunset]{--page:#0f0805}html[data-mode=dark] body[data-wall=mint]{--page:#050d09}html[data-mode=dark] body[data-wall=lavender]{--page:#0a0710}html[data-mode=dark] body[data-wall=night]{--page:#0f0f11}
 .wall{position:fixed;inset:0;z-index:0;overflow:hidden;background:var(--page)}
 .wall .photo{filter:blur(24px) saturate(1.1)}
 .wall.has-photo::after{background:color-mix(in srgb,var(--page) 62%,transparent)}
@@ -1491,3 +1489,70 @@ html[data-mode=dark] .sheet{background:#1c1c1e!important;--surface:#2c2c2e;--sur
 .avatar{background-color:#6c6c70}.tbadge{background:#d92c22}
 .coach-bar{background:var(--surface);border:0!important;box-shadow:var(--soft)}
 .hub-pola i{background:var(--accent-btn)}
+
+/* ═══ v90 warm Apple ═══
+   Same structure as v89, on a warm, low-saturation glow. Dark cards are smoked glass; light cards stay white. */
+:root{--page:#f9f5f3;--surface2:#f5f1f0;--fill:rgba(120,104,112,.12);--line:rgba(70,50,60,.12);--sub:#6b6367;--text:#1c181a;--ink:#1c181a;
+  --g1:rgba(255,196,186,.42);--g2:rgba(226,206,236,.40);--g3:rgba(255,226,196,.38);
+  --soft:0 1px 2px rgba(70,35,50,.04),0 6px 22px rgba(70,35,50,.06)}
+:root:where([data-mode=dark]){--page:#17121b;--surface:rgba(255,255,255,.075);--surface2:rgba(255,255,255,.085);--solid:#2b2430;--fill:rgba(255,255,255,.1);--thumb:rgba(255,255,255,.2);--line:rgba(255,255,255,.09);--sub:#aca3ae;--text:#f7f3f6;--ink:#f7f3f6;
+  --g1:rgba(150,74,92,.34);--g2:rgba(78,66,128,.32);--g3:rgba(128,80,62,.20)}
+body[data-wall]{--page:inherit}
+/* six quiet tints of the same light */
+body[data-wall=ocean]{--g1:rgba(178,210,240,.5);--g2:rgba(200,214,240,.42);--g3:rgba(214,234,236,.4)}
+body[data-wall=sunset]{--g1:rgba(255,200,160,.5);--g2:rgba(250,196,190,.4);--g3:rgba(255,230,184,.45)}
+body[data-wall=mint]{--g1:rgba(184,226,204,.48);--g2:rgba(204,226,222,.42);--g3:rgba(232,236,200,.4)}
+body[data-wall=lavender]{--g1:rgba(214,200,244,.5);--g2:rgba(196,204,244,.42);--g3:rgba(240,212,232,.4)}
+body[data-wall=night]{--g1:rgba(200,196,206,.4);--g2:rgba(206,206,216,.4);--g3:rgba(222,216,214,.4)}
+html[data-mode=dark] body[data-wall=ocean]{--g1:rgba(52,92,138,.36);--g2:rgba(48,66,120,.34);--g3:rgba(40,98,108,.2)}
+html[data-mode=dark] body[data-wall=sunset]{--g1:rgba(156,84,52,.36);--g2:rgba(130,54,72,.32);--g3:rgba(140,104,48,.2)}
+html[data-mode=dark] body[data-wall=mint]{--g1:rgba(48,108,84,.36);--g2:rgba(40,84,96,.32);--g3:rgba(96,104,56,.18)}
+html[data-mode=dark] body[data-wall=lavender]{--g1:rgba(102,76,156,.38);--g2:rgba(66,70,142,.34);--g3:rgba(132,72,116,.2)}
+html[data-mode=dark] body[data-wall=night]{--g1:rgba(84,80,94,.3);--g2:rgba(62,62,78,.3);--g3:rgba(80,72,70,.18)}
+.wall{background:radial-gradient(90vmax 70vmax at 8% -12%,var(--g1),transparent 72%),radial-gradient(85vmax 75vmax at 104% 30%,var(--g2),transparent 72%),radial-gradient(90vmax 60vmax at 35% 118%,var(--g3),transparent 72%),var(--page)}
+html[data-mode=dark]:has(.wall.has-photo){--surface:rgba(34,28,38,.86);--surface2:rgba(255,255,255,.085)}
+html[data-mode=dark] :is(.card,.list,.tile,.w,.chapter,.sbars,.spin-box){box-shadow:inset 0 0 0 .5px rgba(255,255,255,.09),inset 0 1px 0 rgba(255,255,255,.05)!important}
+html[data-mode=dark] .list:has(>.row){overflow:hidden}
+
+/* glass menu and pop-ups take the same warmth */
+.tabbar{background:rgba(255,253,252,.66)!important}html[data-mode=dark] .tabbar{background:rgba(48,38,54,.58)!important;box-shadow:inset 0 .5px 0 rgba(255,255,255,.12),var(--float)!important}
+.sheet{background:#f7f3f2!important}html[data-mode=dark] .sheet{background:#241d29!important;--surface:rgba(255,255,255,.075);--surface2:rgba(255,255,255,.09)}
+.phero.has{background-color:#241d29}
+@media (max-width:899px){.phero.has{background:#2a212d}}
+
+/* background choices preview what you will actually get */
+.wsw{height:56px;font-size:13px;color:#1c181a!important;background:radial-gradient(120% 130% at 0 0,var(--a),transparent 75%),radial-gradient(120% 130% at 100% 100%,var(--b),transparent 75%),#f9f5f3!important}
+.ws-rose{--a:#ffd3ca;--b:#e8d9f0}.ws-ocean{--a:#bfd9f2;--b:#d3e8ea}.ws-sunset{--a:#ffcfa8;--b:#fbd0cb}.ws-mint{--a:#bfe5d0;--b:#e4ebc8}.ws-lavender{--a:#d9ccf5;--b:#f0d6e8}.ws-night{--a:#cfcbd4;--b:#dedad9}
+html[data-mode=dark] .wsw{color:#f7f3f6!important;background:radial-gradient(120% 130% at 0 0,var(--a),transparent 80%),radial-gradient(120% 130% at 100% 100%,var(--b),transparent 80%),#17121b!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)!important}
+html[data-mode=dark] .ws-rose{--a:#5c3341;--b:#352e55}html[data-mode=dark] .ws-ocean{--a:#26415f;--b:#1f4249}html[data-mode=dark] .ws-sunset{--a:#623a28;--b:#552a35}html[data-mode=dark] .ws-mint{--a:#234838;--b:#243f45}html[data-mode=dark] .ws-lavender{--a:#44366b;--b:#4b2d45}html[data-mode=dark] .ws-night{--a:#3d3a44;--b:#2c2a33}
+.wsw.on,html[data-mode=dark] .wsw.on{box-shadow:inset 0 0 0 2px var(--accent)!important}
+
+/* invite: one slim line */
+.invite{display:flex;align-items:center;gap:12px;height:48px;padding:0 6px 0 16px;margin:-6px 0 14px;border-radius:999px;background:var(--surface);box-shadow:var(--soft);font-size:15px}
+.invite .inv-t{flex:1;min-width:0;display:flex;align-items:center;gap:8px;color:var(--sub)}.invite .inv-t span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.invite .inv-t svg{color:var(--accent-ink);font-size:18px;flex:none}
+.invite b{font-size:16px;letter-spacing:.12em;font-weight:700}
+
+/* buttons are as wide as what they say */
+#screen .btn:not(.small){min-height:44px;padding:10px 20px;font-size:16px}
+#screen .btn:is([data-act=addEvent],[data-act=herAdd],[data-act=spin]){width:auto;display:inline-flex;align-items:center;gap:6px}
+#screen .btn[data-act=spin]{display:flex;margin-left:auto;margin-right:auto}
+@media (min-width:900px){#screen .btn:not(.small){width:auto}#screen .notes-side .btn{width:100%}}
+.chapter.add{display:flex;width:auto;margin:4px auto 0;padding:11px 20px;border-radius:999px!important;corner-shape:round!important;background:color-mix(in srgb,var(--accent) 12%,transparent)!important;box-shadow:none!important;color:var(--accent-ink);font-size:16px;gap:7px}
+html[data-mode=dark] .chapter.add{background:color-mix(in srgb,var(--accent) 24%,transparent)!important}.chapter.add span{font-size:16px}
+
+/* home fits: cover, then the four widgets */
+@media (min-width:900px){.phero,.phero.has{min-height:348px}.phero .n{font-size:100px;margin-top:16px}.phero-in{padding:30px 34px 28px}}
+@media (max-width:899px){.phero:not(.has){min-height:340px}.phero:not(.has) .phero-in{padding:22px 20px 20px}.phero.has::before{height:220px}.phero.has .phero-in{padding:206px 20px 18px}.phero.has .n{font-size:64px;margin-top:8px}.phero:not(.has) .n{font-size:72px}.phero .ticker{margin-top:12px;gap:6px}.phero .chip{padding:6px 10px;font-size:12.5px}}
+.phero{margin-bottom:16px}
+.widgets~.section-h{margin-top:20px!important}
+#fab{transition:transform .5s var(--bounce),translate .28s var(--ios)!important}
+
+/* app icon slot is never empty */
+.app-ic{position:relative;flex:none;width:52px;height:52px;border-radius:12px;overflow:hidden;display:grid;place-items:center;background:var(--accent-btn);color:#fff;font-size:28px}
+.install .app-ic img{position:absolute;inset:0;width:100%;height:100%;border-radius:0}
+.ch-sticker{font-size:36px}
+.seg .pill{box-sizing:border-box;margin:0}
+.seg .pill{transition:left .2s var(--ios),width .2s var(--ios)!important}
+@media (max-width:899px){.phero .chip:nth-child(3){display:none}.invite{gap:10px;font-size:14px}.invite b{font-size:15px;letter-spacing:.08em}}
+html[data-mode=dark] svg.tic{color:color-mix(in srgb,var(--t) 78%,#fff)}
+.face.front svg.art path{fill:#fff;stroke:#fff}

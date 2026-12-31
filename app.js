@@ -31,7 +31,7 @@ const ICONS = { camera: '<path d="M14.5 4h-5L7.5 6.5H4.5a2 2 0 0 0-2 2V18a2 2 0 
   gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   plus:'<path d="M12 5v14M5 12h14"/>', cal:'<rect x="3" y="5" width="18" height="16" rx="4"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>', smile:'<circle cx="12" cy="12" r="9"/><path d="M8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/>',
-  flame:'<path d="M12 21c-4 0-7-2.7-7-6.5 0-3.5 3-5.5 3-9 2 1 4 3 4.5 5.5C13.5 9.5 14 8 14 6.5c2.5 1.5 5 4.5 5 8 0 3.8-3 6.5-7 6.5z"/>',
+  flame:'<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.100-.2-4 2-6 .5 2.500 2 4.900 4 6.500s3 3.500 3 5.500a7 7 0 1 1-14 0c0-1.200.4-2.300 1-3a2.500 2.500 0 0 0 2.500 2.500z"/>',
   target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
   note:'<path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5"/>', x:'<path d="M6 6l12 12M18 6 6 18"/>', pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/>'
 };
@@ -393,7 +393,7 @@ const ACCENTS = ["#ff2d55", "#ff3b30", "#af52de", "#007aff", "#34c759", "#ff9500
 // colours saved by older versions keep their place, in the system palette
 const OLD_ACCENT = { "#ff2d6f": 0, "#e11d48": 1, "#a855f7": 2, "#3b82f6": 3, "#10b981": 4, "#f97316": 5, "#d64560": 0, "#a8433b": 1, "#80608f": 2, "#4f6f8f": 3, "#5a7a58": 4, "#b0622e": 5 };
 const accentOf = c => !c ? ACCENTS[0] : c in OLD_ACCENT ? ACCENTS[OLD_ACCENT[c]] : c;
-const WALLS = { rose: "Grey", ocean: "Sky", sunset: "Peach", mint: "Mint", lavender: "Lavender", night: "Graphite" };
+const WALLS = { rose: "Warm", ocean: "Sky", sunset: "Peach", mint: "Mint", lavender: "Lavender", night: "Graphite" };
 function applyTheme() { const t = ls.get("us_theme", {}); document.documentElement.style.setProperty("--accent", accentOf(t.accent)); document.body.dataset.wall = t.wall || "rose"; if (window.setMode) setMode(t.mode); }
 function applyWall() { const p = S().profile, ph = p && p.wall && Store.photo(p.wall), w = $("#wall"); w.classList.toggle("has-photo", !!ph); if (ph) $("#wallPhoto").style.backgroundImage = `url("${safeSrc(ph.data)}")`; }
 function morph(from, to) {
@@ -432,7 +432,7 @@ function render(anim) {
   bind(el);
   placePills(); placeInd(); applyWall(); afterRender();
 }
-function afterRender() { if (tab === "memories" && sub.memories === "places") initMap(); if (tab === "chat") { const l = $("#chatList"); if (l) l.scrollTop = l.scrollHeight; markChatSeen(); } updateBadges(); }
+function afterRender() { if (tab === "memories" && sub.memories === "places") initMap(); if (tab === "chat") { const l = $("#chatList"); if (l) l.scrollTop = l.scrollHeight; markChatSeen(); } updateBadges(); dodgeFab(); }
 let refreshQueued = false;
 function refresh(force) {
   if (document.querySelector(".tilt.hov") && !force) { clearTimeout(refresh._t); refresh._t = setTimeout(() => refresh(force), 400); return; }
@@ -471,9 +471,15 @@ function swapBelowSeg() {
   bind(el); placePills(); afterRender();
 }
 // segments are equal-width (flex:1 1 0), so the pill is placed by index — immune to font loading / label length / language changes
+// phone: the round + steps above the "Thinking of you" card instead of covering its heart
+function dodgeFab() { const f = $("#fab"), c = tab === "home" && innerWidth < 900 && $(".nudge-btn"); if (!f) return; let up = 0;
+  if (c && !f.hidden) { const r = c.closest(".w").getBoundingClientRect(), cs = getComputedStyle(f), h = f.offsetHeight, bot = innerHeight - parseFloat(cs.bottom), top = bot - h, left = innerWidth - parseFloat(cs.right) - f.offsetWidth;
+    if (r.right > left - 8 && r.bottom > top - 8 && r.top < bot + 8) up = bot - r.top + 10; }
+  f.style.translate = up ? `0 ${-Math.round(up)}px` : ""; }
+addEventListener("scroll", dodgeFab, { passive: true }); addEventListener("resize", dodgeFab);
 function placePills() { $$(".seg").forEach(s => { const bs = $$("button[data-segk]", s), i = bs.findIndex(b => b.classList.contains("on")), p = $(".pill", s); if (!p) return;
   p.style.display = i < 0 ? "none" : ""; if (i < 0) return; const n = bs.length;
-  p.style.width = `calc((100% - 8px) / ${n})`; p.style.left = `calc(4px + (100% - 8px) * ${i} / ${n})`; }); }
+  p.style.width = `calc((100% - 6px) / ${n})`; p.style.left = `calc(3px + (100% - 6px) * ${i} / ${n})`; }); }
 window.addEventListener("resize", () => { placePills(); placeInd(); });
 // menu highlight: follow real size changes, and jump (not slide) when the menu swaps between side bar and bottom bar
 if (window.ResizeObserver) { const ro = new ResizeObserver(() => placeInd()); [$("#tabbar"), ...$$("#tabbar button")].forEach(e => e && ro.observe(e)); }
@@ -558,9 +564,7 @@ views.home = () => {
   return `
   <div class="top"><div><div class="date-sub">${now.toLocaleDateString(LOC(), { weekday: "long", day: "numeric", month: "long" })}</div><h1 class="large">Hi, ${esc(nm(me()))}</h1></div>
   <div class="top-btns"><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button></div></div>
-  ${Store.mode === "cloud" && Store.members && Store.members.length < 2 ? `<div class="card" style="text-align:center;margin-bottom:16px"><div style="font-size:15px;color:var(--sub)">Send this code to your partner so they can join</div>
-    <div style="font-size:38px;font-weight:800;letter-spacing:10px;margin:8px 0" class="grad">${esc(Store.code)}</div>
-    <button class="btn small" data-act="copyCode">Copy code</button></div>` : ""}
+  ${Store.mode === "cloud" && Store.members && Store.members.length < 2 ? `<div class="invite"><span class="inv-t">${ic("users")} <span>${tr("Invite partner")}</span></span><b>${esc(Store.code)}</b><button class="btn small sec" data-act="copyCode" aria-label="${tr("Copy code")}">${tr("Copy")}</button></div>` : ""}
   ${(() => { const s = up.filter(u => u.n <= 1); return s.length ? `<div class="banner">${s.map(u => `<span>${art(u.e)} <b>${esc(u.t)}</b> · ${inDays(u.n)}</span>`).join("")}</div>` : ""; })()}
   ${(() => { const cv = (Store.mode === "demo" && p.cover === "d1") ? null : (p.cover && Store.photo(p.cover)) || alb[0]; return `<section class="phero${cv ? " has" : ""}" style="${cv ? `--img:url(&quot;${big(cv)}&quot;)` : ""}">
     <div class="phero-in">
@@ -571,9 +575,9 @@ views.home = () => {
     </div>
     ${cv ? "" : `<button class="phero-add" data-act="settings">＋ Choose our cover photo</button>`}
   </section>`; })()}
-  ${onThisDayV()}
   <div class="widgets">${order.map(k => WG[k] ? WG[k]() : "").join("")}</div>
-  <button class="edit-w" data-act="editWidgets">${ic("edit")} ${tr("Rearrange this page")}</button>`;
+  <button class="edit-w" data-act="editWidgets">${ic("edit")} ${tr("Rearrange this page")}</button>
+  ${onThisDayV()}`;
 };
 function onThisDay() { const t = new Date(), md = keyD(t).slice(5), y = t.getFullYear(), out = [];
   Store.album.forEach(p => { if (p.date && p.date.slice(5) === md && +p.date.slice(0, 4) < y) out.push({ y: +p.date.slice(0, 4), ph: p, t: p.caption }); });
@@ -1559,7 +1563,7 @@ addEventListener("appinstalled", () => { installEvt = null; toast(tr("Installed"
 const isApp = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone;
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 function installCard() { if (isApp()) return "";
-  return `<div class="card install"><img src="icon-192.png" alt=""><div class="grow"><b>${tr("Put Us on your home screen")}</b><small>${tr("One tap away, whenever you miss each other")}</small></div><button class="btn small" data-act="install">${tr("Install")}</button></div>`; }
+  return `<div class="card install"><span class="app-ic">${ic("heartf")}<img src="icon-192.png" alt="" onerror="this.remove()"></span><div class="grow"><b>${tr("Put Us on your home screen")}</b><small>${tr("One tap away, whenever you miss each other")}</small></div><button class="btn small" data-act="install">${tr("Install")}</button></div>`; }
 actions.install = async () => { if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice; if (r.outcome === "accepted") installEvt = null; return; }
   const ios = isIOS();
   sheet(tr("Add to home screen"), `<div class="inst-steps">${(ios ? [["1", "Open this page in Safari"], ["2", "Tap the Share button at the bottom"], ["3", "Scroll and tap \"Add to Home Screen\""], ["4", "Tap Add — the app icon appears on your phone"]]
