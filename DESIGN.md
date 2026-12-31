@@ -54,7 +54,10 @@ Glass is for the menu only. Cards use `--soft`; pop-ups, menu and toast use `--f
 Hearts (moods, stickers, reactions) are drawn in colour. Every other object is a one-colour line icon in a soft tinted square, coloured by `TINT` in `app.js`. Never emoji.
 
 ## Motion
-Tabs and sub-tabs change instantly. Springs are for pop-ups, photos and tapping the heart. Respect "reduce motion".
+- Page content changes at once; the things that show where you are glide. Menu highlight `transform/width/height` 380ms, segmented and choice pills 360ms, pop-ups 420ms, all `--glide` (.32,.72,0,1).
+- Press: scale .96 in 80ms. Release: 340ms `--release` (.34,1.35,.64,1). List rows light up instead of shrinking.
+- Pills are placed by `placePills()` (remembers the last step across renders) and the menu by `placeInd(true)`. Load and resize jump, they never glide.
+- Respect "reduce motion".
 
 ## Words
 Short, warm and plain. Every new string needs a Chinese line in `i18n.js`.

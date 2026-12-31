@@ -358,7 +358,7 @@ function go(t) { if (t === "together") t = "plans"; if (US_PAGES.includes(t)) { 
   else if (t === "us" && tab === "us" && usPage) { usPage = null; transition(() => { toTop(); render(true); toTop(); }, true); return; }
   if (t === tab) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
   const back = ORDER.indexOf(t) < ORDER.indexOf(tab); tab = t;
-  $$("#tabbar [data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === t)); placeInd(); haptic();
+  $$("#tabbar [data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === t)); placeInd(true); haptic();
   transition(() => { toTop(); render(true); toTop(); }, back); }
 // keep tab / sub-tab / scroll / unread state across the reload a language switch needs
 function saveResume() { try { const seen = ls.get("us_seen", 0), unread = Store.msgs.filter(m => m.by !== me() && m.ts > seen).length;
@@ -387,8 +387,16 @@ addEventListener("pointerdown", e => { lastClick = { x: e.clientX, y: e.clientY 
   const c = null; if (!c) return; const r = c.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2.2;
   const rp = document.createElement("span"); rp.className = "ripple"; rp.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
   if (getComputedStyle(c).position === "static") c.style.position = "relative"; c.style.overflow = "hidden"; c.appendChild(rp); setTimeout(() => rp.remove(), 700); }, { passive: true });
-function placeInd() { const b = $("#tabbar button.active"), i = $("#tabInd"); if (b && i) { i.style.left = b.offsetLeft + "px"; i.style.width = b.offsetWidth + "px"; i.style.top = b.offsetTop + "px"; i.style.height = b.offsetHeight + "px"; i.style.bottom = "auto"; } }
-if (window.ResizeObserver) { const ro = new ResizeObserver(() => placeInd()); setTimeout(() => $$("#tabbar button").forEach(b => ro.observe(b)), 0); }
+// menu highlight: glides on a tap, jumps on load / resize. Its target is worked out, not measured mid-animation
+let indKey = "";
+function placeInd(glide) { const bar = $("#tabbar"), i = $("#tabInd"), b = $("button.active", bar); if (!b || !i) return; let x, y, w, h;
+  if (innerWidth < 900) { const bs = $$("button", bar), c = getComputedStyle(bar), pl = parseFloat(c.paddingLeft), u = (bar.clientWidth - pl - parseFloat(c.paddingRight)) / (bs.length + 2);
+    x = pl + bs.indexOf(b) * u; w = u * 3; y = b.offsetTop; h = b.offsetHeight; }
+  else { x = b.offsetLeft; y = b.offsetTop; w = b.offsetWidth; h = b.offsetHeight; }
+  if (!w) return; const k = [x, y, w, h].map(v => Math.round(v * 10)).join(); if (k === indKey) return;
+  const go = glide === true && indKey; indKey = k; if (!go) bar.classList.add("snap");
+  i.style.transform = `translate3d(${x}px,${y}px,0)`; i.style.width = w + "px"; i.style.height = h + "px";
+  if (!go) { i.offsetWidth; bar.classList.remove("snap"); } }
 const ACCENTS = ["#ff2d55", "#ff3b30", "#af52de", "#007aff", "#34c759", "#ff9500"];
 // colours saved by older versions keep their place, in the system palette
 const OLD_ACCENT = { "#ff2d6f": 0, "#e11d48": 1, "#a855f7": 2, "#3b82f6": 3, "#10b981": 4, "#f97316": 5, "#d64560": 0, "#a8433b": 1, "#80608f": 2, "#4f6f8f": 3, "#5a7a58": 4, "#b0622e": 5 };
@@ -470,17 +478,23 @@ function swapBelowSeg() {
   $$("button[data-segk]", oldSeg).forEach(b => b.classList.toggle("on", sub[oldSeg.dataset.seg] === b.dataset.segk));
   bind(el); placePills(); afterRender();
 }
-// segments are equal-width (flex:1 1 0), so the pill is placed by index — immune to font loading / label length / language changes
 // phone: the round + steps above the "Thinking of you" card instead of covering its heart
 function dodgeFab() { const f = $("#fab"), c = tab === "home" && innerWidth < 900 && $(".nudge-btn"); if (!f) return; let up = 0;
   if (c && !f.hidden) { const r = c.closest(".w").getBoundingClientRect(), cs = getComputedStyle(f), h = f.offsetHeight, bot = innerHeight - parseFloat(cs.bottom), top = bot - h, left = innerWidth - parseFloat(cs.right) - f.offsetWidth;
     if (r.right > left - 8 && r.bottom > top - 8 && r.top < bot + 8) up = bot - r.top + 10; }
   f.style.translate = up ? `0 ${-Math.round(up)}px` : ""; }
 addEventListener("scroll", dodgeFab, { passive: true }); addEventListener("resize", dodgeFab);
-function placePills() { $$(".seg").forEach(s => { const bs = $$("button[data-segk]", s), i = bs.findIndex(b => b.classList.contains("on")), p = $(".pill", s); if (!p) return;
-  p.style.display = i < 0 ? "none" : ""; if (i < 0) return; const n = bs.length;
-  p.style.width = `calc((100% - 6px) / ${n})`; p.style.left = `calc(3px + (100% - 6px) * ${i} / ${n})`; }); }
+// segments are equal-width, so the pill is one segment wide and moves by whole steps of itself.
+// It remembers where it was: if a render replaced it, it starts at the old step and glides to the new one.
+const pillAt = {};
+function placePills() { $$(".seg,.choice[data-ch]").forEach(s => { const p = $(".pill", s), bs = $$("button", s), i = bs.findIndex(b => b.classList.contains("on")); if (!p) return;
+  p.style.display = i < 0 ? "none" : ""; if (i < 0) return; const key = s.dataset.seg || s.dataset.ch, at = n => { p.style.transform = `translate3d(${n * 100}%,0,0)`; };
+  p.style.width = `calc((100% - 6px) / ${bs.length})`;
+  if (!p._on) { p._on = 1; const was = pillAt[key]; p.style.transition = "none"; at(was === undefined || was >= bs.length ? i : was); p.offsetWidth; p.style.transition = ""; }
+  at(i); pillAt[key] = i; }); }
 window.addEventListener("resize", () => { placePills(); placeInd(); });
+// lets iPhone Safari show the pressed state
+document.addEventListener("touchstart", () => {}, { passive: true });
 // menu highlight: follow real size changes, and jump (not slide) when the menu swaps between side bar and bottom bar
 if (window.ResizeObserver) { const ro = new ResizeObserver(() => placeInd()); [$("#tabbar"), ...$$("#tabbar button")].forEach(e => e && ro.observe(e)); }
 matchMedia("(min-width:900px)").addEventListener("change", () => { const t = $("#tabbar"); t.classList.add("snap"); placePills(); placeInd(); setTimeout(() => { placeInd(); requestAnimationFrame(() => t.classList.remove("snap")); }, 80); });
@@ -515,9 +529,9 @@ function sheet(title, html, mount, opts = {}) {
   // swipe down to close
   let y0 = null; const grab = $(".grab", sh), head = $(".sh", sh);
   [grab, head].forEach(g => {
-    g.addEventListener("touchstart", e => { y0 = e.touches[0].clientY; sh.style.transition = "none"; }, { passive: true });
+    g.addEventListener("touchstart", e => { y0 = e.touches[0].clientY; sh.classList.add("drag"); }, { passive: true });
     g.addEventListener("touchmove", e => { if (y0 == null) return; const dy = Math.max(0, e.touches[0].clientY - y0); sh.style.transform = `translate(-50%,${dy}px)`; }, { passive: true });
-    g.addEventListener("touchend", e => { if (y0 == null) return; const dy = e.changedTouches[0].clientY - y0; sh.style.transition = ""; sh.style.transform = ""; y0 = null; if (dy > 110) close(); });
+    g.addEventListener("touchend", e => { if (y0 == null) return; const dy = e.changedTouches[0].clientY - y0; sh.classList.remove("drag"); sh.style.transform = ""; y0 = null; if (dy > 110) close(); });
   });
   bind(sh);
   mount && mount(sh, close);
@@ -1207,16 +1221,16 @@ const settingsHTML = () => { const p = S().profile; return `${Store.mode === "cl
     <button class="row plain" id="unpair" style="width:100%;text-align:left;color:#ff3b30"><div class="grow t">${(Store.members || []).length > 1 ? tr("Unpair") : tr("Leave this page")}</div><span class="badge">${ic("heartbreak")}</span></button>
   </div></div>` : ""}<div class="section-h">${tr("Theme")}</div><div class="us-sec">
   <div class="card">
-    <label class="lbl">${tr("Appearance")}</label><div class="choice modes">${[["light", "sun", "Light"], ["dark", "moon", "Dark"], ["auto", "contrast", "Auto"]].map(([k, e, t]) => { const on = (ls.get("us_theme", {}).mode || "auto") === k; return `<button data-setmode="${k}" class="${on ? "on" : ""}" aria-pressed="${on}"><span aria-hidden="true">${ic(e)}</span> ${tr(t)}</button>`; }).join("")}</div>
+    <label class="lbl">${tr("Appearance")}</label><div class="choice modes" data-ch="mode"><span class="pill"></span>${[["light", "sun", "Light"], ["dark", "moon", "Dark"], ["auto", "contrast", "Auto"]].map(([k, e, t]) => { const on = (ls.get("us_theme", {}).mode || "auto") === k; return `<button data-setmode="${k}" class="${on ? "on" : ""}" aria-pressed="${on}"><span aria-hidden="true">${ic(e)}</span> ${tr(t)}</button>`; }).join("")}</div>
     <label class="lbl">Accent colour</label><div class="colors">${ACCENTS.map(c => `<button data-accent="${c}" aria-label="${tr("Accent colour")} ${c}" class="${accentOf(ls.get("us_theme", {}).accent) === c ? "on" : ""}" style="background:${c}"></button>`).join("")}</div>
     <label class="lbl">Background</label><div class="walls">${Object.entries(WALLS).map(([k, n]) => `<button data-wallk="${k}" class="wsw ws-${k}${(ls.get("us_theme", {}).wall || "rose") === k ? " on" : ""}"><span>${n}</span></button>`).join("")}</div>
   </div></div><div class="section-h">${tr("Language")}</div><div class="us-sec">
-  <div class="choice"><button data-lang="en" class="${lang() === "en" ? "on" : ""}">English</button><button data-lang="zh" class="${lang() === "zh" ? "on" : ""}">中文</button></div></div><div class="section-h">${tr("Reminders")}</div><div class="us-sec">
+  <div class="choice" data-ch="lang"><span class="pill"></span><button data-lang="en" class="${lang() === "en" ? "on" : ""}">English</button><button data-lang="zh" class="${lang() === "zh" ? "on" : ""}">中文</button></div></div><div class="section-h">${tr("Reminders")}</div><div class="us-sec">
   <div class="list">
     <button class="row plain" id="notifBtn"><div class="grow"><div class="t">Get alerts on this device</div><div class="s" id="notifS">${ls.get("us_notif") === 1 && "Notification" in window && Notification.permission === "granted" ? "On — anniversaries, birthdays, love from your partner" : "Off"}</div></div><span class="badge">${ic("bell")}</span></button>
     <button class="row plain" id="icsBtn"><div class="grow"><div class="t">Add dates to my phone calendar</div><div class="s">Reminders 1 day before, even when the site is closed</div></div><span class="badge">${ic("cal")}</span></button>
   </div></div><div class="section-h">${tr("Passcode")}</div><div class="us-sec">
-  ${Store.mode === "cloud" ? "" : `<label class="lbl">I am</label>`}<div class="choice" style="${Store.mode === "cloud" ? "display:none" : ""}"><button data-me="1" class="${me() === 1 ? "on" : ""}">${esc(p.n1)}</button><button data-me="2" class="${me() === 2 ? "on" : ""}">${esc(p.n2)}</button></div>
+  ${Store.mode === "cloud" ? "" : `<label class="lbl">I am</label>`}<div class="choice" data-ch="me" style="${Store.mode === "cloud" ? "display:none" : ""}"><span class="pill"></span><button data-me="1" class="${me() === 1 ? "on" : ""}">${esc(p.n1)}</button><button data-me="2" class="${me() === 2 ? "on" : ""}">${esc(p.n2)}</button></div>
   <div class="list">
     <button class="row plain" id="chpin" style="width:100%;text-align:left"><div class="grow t">Change passcode</div><span class="badge">›</span></button>
     <button class="row plain" id="lockNow" style="width:100%;text-align:left"><div class="grow t">Lock now</div><span class="badge">${ic("lock")}</span></button>
@@ -1255,11 +1269,11 @@ function bindSettings(sh) { const close = () => {}; if (!$("#pf", sh)) return;
       if (f.wall.files[0]) av.wall = await Store.addPhoto(await compressImage(f.wall.files[0], 1400, .8), "Wallpaper", keyD(), "wall");
       else if (f.nowall && f.nowall.checked) av.wall = null;
       Store.update(s => Object.assign(s.profile, { n1: f.n1.value.trim(), n2: f.n2.value.trim(), met: f.met.value, start: f.start.value, b1: f.b1.value, b2: f.b2.value }, av)); setTimeout(freePicks, 1500); toast("Saved"); };
-    $$("[data-me]", sh).forEach(b => b.onclick = () => { ls.set("us_me", +b.dataset.me); $$("[data-me]", sh).forEach(x => x.classList.toggle("on", x === b)); refresh(); });
-    $$("[data-setmode]", sh).forEach(b => b.onclick = () => { const t = ls.get("us_theme", {}); t.mode = b.dataset.setmode; ls.set("us_theme", t); applyTheme(); $$("[data-setmode]", sh).forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); }); });
+    $$("[data-me]", sh).forEach(b => b.onclick = () => { ls.set("us_me", +b.dataset.me); $$("[data-me]", sh).forEach(x => x.classList.toggle("on", x === b)); placePills(); refresh(); });
+    $$("[data-setmode]", sh).forEach(b => b.onclick = () => { const t = ls.get("us_theme", {}); t.mode = b.dataset.setmode; ls.set("us_theme", t); applyTheme(); $$("[data-setmode]", sh).forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); }); placePills(); });
     $$("[data-accent]", sh).forEach(b => b.onclick = () => { const t = ls.get("us_theme", {}); t.accent = b.dataset.accent; ls.set("us_theme", t); applyTheme(); $$("[data-accent]", sh).forEach(x => x.classList.toggle("on", x === b)); });
     $$("[data-wallk]", sh).forEach(b => b.onclick = () => { const t = ls.get("us_theme", {}); t.wall = b.dataset.wallk; ls.set("us_theme", t); applyTheme(); $$("[data-wallk]", sh).forEach(x => x.classList.toggle("on", x === b)); });
-    $$("[data-lang]", sh).forEach(b => b.onclick = () => { if (b.dataset.lang === lang()) return; ls.set("us_lang", b.dataset.lang); saveResume(); location.reload(); });
+    $$("[data-lang]", sh).forEach(b => b.onclick = () => { if (b.dataset.lang === lang()) return; ls.set("us_lang", b.dataset.lang); $$("[data-lang]", sh).forEach(x => x.classList.toggle("on", x === b)); placePills(); saveResume(); setTimeout(() => location.reload(), 380); });
     $("#notifBtn", sh).onclick = async () => { if (!("Notification" in window)) return toast("This browser can't show notifications");
       if (ls.get("us_notif") === 1 && Notification.permission === "granted") { ls.set("us_notif", 0); $("#notifS", sh).textContent = tr("Off"); return; }
       const r = await Notification.requestPermission(); if (r === "granted") { ls.set("us_notif", 1); $("#notifS", sh).textContent = tr("On"); notify("Notifications on", "We'll remind you of your special days"); checkReminders(); } else toast("Notifications blocked in browser settings"); };
@@ -1438,14 +1452,14 @@ function loading(on, text) { if (on) Gate.show(`<div class="setup" style="align-
     if (SINCE) { const p = S().profile; if (p && !p.start) Store.update(s => s.profile = { ...p, start: SINCE }); try { sessionStorage.removeItem("us_since"); } catch (e) {} }
   }
   Store.ready = true;
-  if (Store.mode === "demo") { ls.set("us_me", 1); Gate.hide(); applyResume(); render(true); requestAnimationFrame(placeInd);
+  if (Store.mode === "demo") { ls.set("us_me", 1); Gate.hide(); applyResume(); render(true); requestAnimationFrame(() => placeInd());
     const b = document.createElement("div"); b.className = "demo-bar"; document.body.classList.add("is-demo"); b.innerHTML = `<span>${ic("eye")} ${tr("Demo mode — nothing is saved")}</span><button id="demoExit">${tr("Exit demo")}</button>`; document.body.appendChild(b);
     $("#demoExit").onclick = () => { sessionStorage.removeItem("us_demo"); location.reload(); }; shortcutGo(); return; }
   if (!S().profile) { await Gate.setup(); ls.set("us_me_set", 1); }
   else if (!ls.get("us_me_set")) await Gate.pickMe();
   if (!ls.get("us_pin")) await new Promise(r => Gate.newPin(r));
   else await new Promise(r => Gate.lock(r));
-  applyResume(); render(true); requestAnimationFrame(placeInd); partnerAlerts(); setTimeout(checkReminders, 3000);
+  applyResume(); render(true); requestAnimationFrame(() => placeInd()); partnerAlerts(); setTimeout(checkReminders, 3000);
   shortcutGo();
   if ("serviceWorker" in navigator && location.protocol === "https:") { navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r => r.update()).catch(() => {});
     let reloaded = false; navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded && !document.querySelector(".sheet.show") && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) { reloaded = true; location.reload(); } }); }

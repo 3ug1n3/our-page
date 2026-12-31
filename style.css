@@ -1556,3 +1556,37 @@ html[data-mode=dark] .chapter.add{background:color-mix(in srgb,var(--accent) 24%
 @media (max-width:899px){.phero .chip:nth-child(3){display:none}.invite{gap:10px;font-size:14px}.invite b{font-size:15px;letter-spacing:.08em}}
 html[data-mode=dark] svg.tic{color:color-mix(in srgb,var(--t) 78%,#fff)}
 .face.front svg.art path{fill:#fff;stroke:#fff}
+
+/* ═══ v91 iOS motion ═══ glide for things that move, a quick press and a springy release for things you touch */
+:root{--glide:cubic-bezier(.32,.72,0,1);--release:cubic-bezier(.34,1.35,.64,1)}
+/* menu highlight */
+.tabbar .ind{left:0;top:0;bottom:auto;right:auto;margin:0;transition:transform .38s var(--glide),width .38s var(--glide),height .38s var(--glide)!important}
+.tabbar.snap,.tabbar.snap *{transition:none!important}
+@media (max-width:899px){
+ .tabbar button{transition:flex-grow .38s var(--glide),color .2s,transform .34s var(--release)!important}
+ .tabbar button.active>span:last-child{animation:tlFade .26s ease-out .08s both!important}
+}
+@keyframes tlFade{from{opacity:0}}
+@media (min-width:900px){.tabbar button{transition:color .2s,transform .34s var(--release)!important}}
+/* segmented controls and choices share one sliding pill */
+.seg .pill,.choice .pill{position:absolute;left:3px;top:3px;bottom:3px;z-index:0;pointer-events:none;box-sizing:border-box;background:var(--thumb);border-radius:999px!important;corner-shape:round!important;box-shadow:0 1px 2px rgba(0,0,0,.08),0 3px 8px rgba(0,0,0,.1);transition:transform .36s var(--glide)!important}
+.choice[data-ch]{position:relative;display:flex}
+.choice[data-ch] button{position:relative;z-index:1;flex:1 1 0;min-width:0}
+.choice[data-ch] button.on{background:transparent!important;box-shadow:none!important}
+/* press and release */
+:is(.btn,.icon-btn,.chip,.seg button,.choice button,.fab-tile,.w[data-act],.tile,.colors button,.wsw,.send,.edit-w,.ch-del,.loc-tag,.link,.back-btn,.stk-pick button,.rx-pick button,.moods button,.keypad button,.dp button,.chapter.add,.phero-add,.sheet .sh button){transition:transform .34s var(--release),background-color .2s,color .2s,box-shadow .2s,opacity .2s!important}
+.nudge-btn,.gallery .ph{transition:transform .34s var(--release)!important}
+:is(.btn,.icon-btn,.chip,.seg button,.choice button,.fab-tile,.w[data-act],.tile,.colors button,.wsw,.send,.edit-w,.ch-del,.loc-tag,.link,.back-btn,.stk-pick button,.rx-pick button,.moods button,.keypad button,.dp button,.chapter.add,.phero-add,.sheet .sh button,.gallery .ph,.tabbar button):active:not(:disabled){transform:scale(.96)!important;transition-duration:.08s!important;transition-timing-function:ease-out!important}
+.nudge-btn:active{transform:scale(.88)!important;transition-duration:.08s!important}
+#fab{transition:transform .34s var(--release),translate .28s var(--glide)!important}#fab:active{transform:scale(.92)!important;transition:transform .08s ease-out,translate .28s var(--glide)!important}
+.tabbar button:active .ti{transform:none}
+/* a card only presses when the whole card is the button; rows light up like Settings */
+.chapter:not(.add):active,.w:not([data-act]):active,.sheet .tile:not([data-act]):active{transform:none!important}
+button.row,.sbar summary,.hub-row{transition:background-color .34s!important}
+button.row:active,.sbar summary:active,.hub-row:active{transform:none!important;background:var(--fill)!important;transition-duration:.05s!important}
+/* sheets */
+.sheet{transition:transform .42s var(--glide),opacity .22s ease-out!important}
+.sheet.closing{transition:transform .34s var(--glide),opacity .22s ease-in!important}
+.sheet.drag{transition:none!important}
+.backdrop{transition:opacity .42s var(--glide)!important}
+@media (prefers-reduced-motion:reduce){.tabbar .ind,.seg .pill,.choice .pill,.sheet,.backdrop,.tabbar button{transition-duration:.01ms!important}}
