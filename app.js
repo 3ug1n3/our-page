@@ -113,7 +113,9 @@ const LEGACY = { "\u{1F60D}": "love", "\u{1F970}": "adore", "\u{1F60A}": "happy"
   "\u{1F97A}": "plead", "\u{1F929}": "excited", "\u{2764}": "heart", "\u{1F602}": "laugh", "\u{1F62E}": "wow", "\u{1F44D}": "like", "\u{1F973}": "party", "\u{1F60B}": "yum",
   "\u{1F979}": "plead", "\u{2728}": "sparkle", "\u{1F338}": "flower", "\u{1F389}": "party" };
 const fk = v => { if (!v) return ""; const s = [...String(v)].filter(c => { const n = c.charCodeAt(0); return n !== 0xFE0E && n !== 0xFE0F; }).join(""); return FACE[s] ? s : (LEGACY[s] || ""); };
-const fi = v => ic(v ? (FACE[fk(v)] || "f_happy") : "f_blank");
+// colourful art from icons.js, falls back to the line icon
+const art = n => (window.artSvg && artSvg(n)) || ic(n);
+const fi = v => art("m_" + (v ? fk(v) || "happy" : "blank"));
 const lang = () => ls.get("us_lang", "en");
 const LOC = () => lang() === "zh" ? "zh-CN" : undefined;
 const QS = () => lang() === "zh" ? window.QUESTIONS_ZH : window.QUESTIONS;
@@ -520,7 +522,7 @@ const WIDGETS = [["mood", "smile", "Mood"], ["love", "heart", "Thinking of you"]
 function widgetOrder() { const all = WIDGETS.map(w => w[0]); let o = ls.get("us_widgets"); if (!Array.isArray(o)) o = ["mood", "love", "next", "q"]; return o.filter(k => all.includes(k)); }
 actions.editWidgets = () => { let o = widgetOrder();
   const draw = sh => { $("#wl", sh).innerHTML = [...o, ...WIDGETS.map(w => w[0]).filter(k => !o.includes(k))].map(k => { const w = WIDGETS.find(x => x[0] === k), on = o.includes(k), i = o.indexOf(k);
-      return `<div class="row wrow${on ? "" : " off"}"><span class="w-ic">${ic(w[1])}</span><div class="grow t">${tr(w[2])}</div>${on ? `<button class="icon-btn sm" data-up="${k}" aria-label="${tr("Move up")}: ${tr(w[2])}" ${i === 0 ? "disabled" : ""}>↑</button><button class="icon-btn sm" data-dn="${k}" aria-label="${tr("Move down")}: ${tr(w[2])}" ${i === o.length - 1 ? "disabled" : ""}>↓</button>` : ""}<label class="sw"><input type="checkbox" data-on="${k}" ${on ? "checked" : ""}><i></i></label></div>`; }).join("");
+      return `<div class="row wrow${on ? "" : " off"}"><span class="w-ic">${art(w[1])}</span><div class="grow t">${tr(w[2])}</div>${on ? `<button class="icon-btn sm" data-up="${k}" aria-label="${tr("Move up")}: ${tr(w[2])}" ${i === 0 ? "disabled" : ""}>↑</button><button class="icon-btn sm" data-dn="${k}" aria-label="${tr("Move down")}: ${tr(w[2])}" ${i === o.length - 1 ? "disabled" : ""}>↓</button>` : ""}<label class="sw"><input type="checkbox" data-on="${k}" ${on ? "checked" : ""}><i></i></label></div>`; }).join("");
     $$("[data-up]", sh).forEach(b => b.onclick = () => { const i = o.indexOf(b.dataset.up); [o[i - 1], o[i]] = [o[i], o[i - 1]]; save(sh); });
     $$("[data-dn]", sh).forEach(b => b.onclick = () => { const i = o.indexOf(b.dataset.dn); [o[i + 1], o[i]] = [o[i], o[i + 1]]; save(sh); });
     $$("[data-on]", sh).forEach(c => c.onchange = () => { const k = c.dataset.on; o = c.checked ? [...o, k] : o.filter(x => x !== k); save(sh); }); };
@@ -549,7 +551,7 @@ views.home = () => {
       <div class="cap" style="text-align:center;margin-top:8px">${nud[other()] ? `${esc(nm(other()))} sent ${nud[other()]} ${nud[other()] === 1 ? "heart" : "hearts"} today` : `Tap to send love`}</div></div></div>`,
     next: () => `<button class="w w-s" data-act="goCal"><div class="wl">${ic("cal")} ${ann ? (ann.e === "ring" ? "Anniversary" : esc(ann.t)) : "Next"}</div>${ann ? ring(annPct, ann.n) : ""}<div class="cap" style="text-align:center">${ann ? (ann.n === 0 ? "Today!" : "days to go") : ""}</div></button>`,
     q: () => `<button class="w w-s" data-act="qSheet"><div class="wl">${ic("flame")} Daily question</div>
-      <div class="wb"><div class="big">${streak()}<span style="font-size:22px;color:#ff9500">${ic("flame")}</span></div><div class="cap">${ans[me()] ? (ans[other()] ? "Both answered — tap to read" : `Waiting for ${esc(nm(other()))}`) : "Answer today's question"}</div></div></button>`
+      <div class="wb"><div class="big">${streak()}<span style="font-size:22px;color:#ff9500">${art("flame")}</span></div><div class="cap">${ans[me()] ? (ans[other()] ? "Both answered — tap to read" : `Waiting for ${esc(nm(other()))}`) : "Answer today's question"}</div></div></button>`
   };
   const order = widgetOrder();
   return `
@@ -558,7 +560,7 @@ views.home = () => {
   ${Store.mode === "cloud" && Store.members && Store.members.length < 2 ? `<div class="card" style="text-align:center;margin-bottom:16px"><div style="font-size:15px;color:var(--sub)">Send this code to your partner so they can join</div>
     <div style="font-size:38px;font-weight:800;letter-spacing:10px;margin:8px 0" class="grad">${esc(Store.code)}</div>
     <button class="btn small" data-act="copyCode">Copy code</button></div>` : ""}
-  ${(() => { const s = up.filter(u => u.n <= 1); return s.length ? `<div class="banner">${s.map(u => `<span>${ic(u.e)} <b>${esc(u.t)}</b> · ${inDays(u.n)}</span>`).join("")}</div>` : ""; })()}
+  ${(() => { const s = up.filter(u => u.n <= 1); return s.length ? `<div class="banner">${s.map(u => `<span>${art(u.e)} <b>${esc(u.t)}</b> · ${inDays(u.n)}</span>`).join("")}</div>` : ""; })()}
   ${(() => { const cv = (Store.mode === "demo" && p.cover === "d1") ? null : (p.cover && Store.photo(p.cover)) || alb[0]; return `<section class="phero${cv ? " has" : ""}" style="${cv ? `--img:url(&quot;${big(cv)}&quot;)` : ""}">
     <div class="phero-in">
       <div class="couple"><div class="avs">${av(1)}${av(2)}</div><div class="names">${esc(nm(1))} &amp; ${esc(nm(2))}</div></div>
@@ -623,10 +625,10 @@ actions.qSheet = () => { const tk = keyD(), q = QS()[Math.floor(today0() / DAY) 
     draw(); $("#pq", sh).onclick = () => { close(); setTimeout(actions.pastQ, 300); };
   }); };
 actions.nudge = b => { Store.update(s => { s.nudges = s.nudges || {}; const k = keyD(); s.nudges[k] = s.nudges[k] || {}; s.nudges[k][me()] = (s.nudges[k][me()] || 0) + 1; });
-  const r = b.getBoundingClientRect(); for (let i = 0; i < 10; i++) { const h = document.createElement("div"); h.className = "burst"; h.innerHTML = ic(["heartf", "heartf", "heart", "sparkle"][i % 4]);
+  const r = b.getBoundingClientRect(); for (let i = 0; i < 10; i++) { const h = document.createElement("div"); h.className = "burst"; h.innerHTML = art(["heartf", "heartf", "hearts", "sparkle"][i % 4]);
     h.style.left = r.left + r.width / 2 - 12 + "px"; h.style.top = r.top + "px"; h.style.setProperty("--x", (Math.random() * 200 - 100) + "px"); h.style.setProperty("--y", (-80 - Math.random() * 160) + "px"); h.style.setProperty("--r", (Math.random() * 90 - 45) + "deg");
     document.body.appendChild(h); setTimeout(() => h.remove(), 1200); } haptic(); toast(`Sent love to ${nm(other())}`); };
-actions.heroLove = (b, e) => { for (let i = 0; i < 14; i++) { const h = document.createElement("div"); h.className = "burst"; h.innerHTML = ic(["heartf", "heartf", "heart", "sparkle", "heartf"][i % 5]);
+actions.heroLove = (b, e) => { for (let i = 0; i < 14; i++) { const h = document.createElement("div"); h.className = "burst"; h.innerHTML = art(["heartf", "heartf", "hearts", "sparkle", "heartf"][i % 5]);
   h.style.left = e.clientX - 12 + "px"; h.style.top = e.clientY - 12 + "px"; const ang = Math.random() * Math.PI * 2, dist = 80 + Math.random() * 140;
   h.style.setProperty("--x", Math.cos(ang) * dist + "px"); h.style.setProperty("--y", Math.sin(ang) * dist - 60 + "px"); h.style.setProperty("--r", (Math.random() * 120 - 60) + "deg");
   document.body.appendChild(h); setTimeout(() => h.remove(), 1200); } };
@@ -1024,7 +1026,7 @@ actions.usPlans = () => go("together"); actions.usFun = () => go("fun"); actions
 // one big + button
 const FAB_ITEMS = [["ch", "book", "New chapter", "A story with photo & place", "#ff2d6f"], ["ph", "photo", "Photos", "Add photos or videos", "#ff9500"], ["dt", "cal", "Plan a date", "Put it on our calendar", "#5856d6"],
   ["nt", "mail", "Love note", "Stick a note for them", "#ff6b9a"], ["bk", "sparkle", "Bucket list", "Something to do together", "#34c759"], ["hr", "bulb", "About Partner", "Save something you noticed", "#af52de"]];
-actions.fab = () => sheet("Add something", `<div class="fab-grid">${FAB_ITEMS.map(([k, e, t, s, c], i) => `<button class="fab-tile" data-k="${k}" style="--c:${c};--i:${i}"><span class="fab-ic">${ic(e)}</span><b>${tr(t)}</b><small>${tr(s)}</small></button>`).join("")}</div>`, (sh, close) => {
+actions.fab = () => sheet("Add something", `<div class="fab-grid">${FAB_ITEMS.map(([k, e, t, s, c], i) => `<button class="fab-tile" data-k="${k}" style="--c:${c};--i:${i}"><span class="fab-ic">${art(e)}</span><b>${tr(t)}</b><small>${tr(s)}</small></button>`).join("")}</div>`, (sh, close) => {
   $$(".fab-tile", sh).forEach(b => { b.onclick = () => { close(); setTimeout(() => fabGo(b.dataset.k), 220); }; }); }, { cls: "fab-sheet" });
 function fabGo(v) {
   if (v === "ch") actions.addMoment();
@@ -1067,7 +1069,7 @@ const calV = () => {
   const up = upcoming(), t = today0();
   const past = S().events.filter(e => !e.yearly && parseD(e.date) < t).sort((a, b) => b.date.localeCompare(a.date));
   return `<button class="btn" data-act="addEvent" style="margin-bottom:16px">＋ Add date or plan</button>
-  <div class="list">${up.map(u => `<div class="row"><div class="dot" style="background:${u.c}">${ic(u.e)}</div><div class="grow"><div class="t">${esc(u.t)}</div><div class="s">${u.d.toLocaleDateString(LOC(), { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</div></div><div class="badge">${inDays(u.n)}</div></div>`).join("")}</div>
+  <div class="list">${up.map(u => `<div class="row"><div class="dot" style="--c:${u.c}">${art(u.e)}</div><div class="grow"><div class="t">${esc(u.t)}</div><div class="s">${u.d.toLocaleDateString(LOC(), { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</div></div><div class="badge">${inDays(u.n)}</div></div>`).join("")}</div>
   ${S().events.length ? `<div class="section-h">Your plans</div><div class="list">${S().events.map(e => `<div class="row plain"><div class="grow"><div class="t">${esc(e.title)}</div><div class="s">${fmtD(e.date)}${e.yearly ? " · every year" : ""}</div></div>${mine(e) ? `<button class="del" aria-label="${tr("Edit")}" data-act="editEvent" data-id="${e.id}">${ic("edit")}</button><button class="del" aria-label="${tr("Delete")}" data-act="delEvent" data-id="${e.id}">${ic("x")}</button>` : `<span class="badge">${esc(nm(e.by))}</span>`}</div>`).join("")}</div>` : ""}
   ${past.length ? `<p style="color:var(--sub);font-size:13px;margin:4px">${past.length} past plan(s)</p>` : ""}`;
 };
@@ -1111,17 +1113,17 @@ views.fun = () => {
   const lockedN = S().letters.filter(l => parseD(l.open) > today0()).length;
   return `<div class="top"><h1 class="large">Fun</h1></div>
   <div class="tiles">
-    <button class="tile" data-act="reasons"><div class="e" style="background:linear-gradient(135deg,#ff6b9d,#ff2d6f)">${ic("mail")}</div><div><div class="h">Reasons I love you</div><div class="p">${S().reasons.length} cards</div></div></button>
-    <button class="tile" data-act="capsule"><div class="e" style="background:linear-gradient(135deg,#fbbf24,#f97316)">${ic("hourglass")}</div><div><div class="h">Time capsule</div><div class="p">${lockedN} letter(s) locked</div></div></button>
-    <button class="tile" data-act="quiz"><div class="e" style="background:linear-gradient(135deg,#a78bfa,#7c3aed)">${ic("question")}</div><div><div class="h">How well do you know me?</div><div class="p">${S().quiz.length} questions</div></div></button>
-    <button class="tile" data-act="lovelang"><div class="e" style="background:linear-gradient(135deg,#f472b6,#c026d3)">${ic("hearts")}</div><div><div class="h">Love languages</div><div class="p">Take the quiz</div></div></button>
-    <button class="tile" data-act="song"><div class="e" style="background:linear-gradient(135deg,#34d399,#059669)">${ic("music")}</div><div><div class="h">Our song</div><div class="p">${S().song ? "Play it" : "Add one"}</div></div></button>
-    <button class="tile" data-act="moodHistory"><div class="e" style="background:linear-gradient(135deg,#60a5fa,#2563eb)">${ic("chart")}</div><div><div class="h">Mood history</div><div class="p">Last 14 days</div></div></button>
+    <button class="tile" data-act="reasons"><div class="e" style="--c:#ff6b9d">${art("mail")}</div><div><div class="h">Reasons I love you</div><div class="p">${S().reasons.length} cards</div></div></button>
+    <button class="tile" data-act="capsule"><div class="e" style="--c:#fbbf24">${art("hourglass")}</div><div><div class="h">Time capsule</div><div class="p">${lockedN} letter(s) locked</div></div></button>
+    <button class="tile" data-act="quiz"><div class="e" style="--c:#a78bfa">${art("question")}</div><div><div class="h">How well do you know me?</div><div class="p">${S().quiz.length} questions</div></div></button>
+    <button class="tile" data-act="lovelang"><div class="e" style="--c:#f472b6">${art("hearts")}</div><div><div class="h">Love languages</div><div class="p">Take the quiz</div></div></button>
+    <button class="tile" data-act="song"><div class="e" style="--c:#34d399">${art("music")}</div><div><div class="h">Our song</div><div class="p">${S().song ? "Play it" : "Add one"}</div></div></button>
+    <button class="tile" data-act="moodHistory"><div class="e" style="--c:#60a5fa">${art("chart")}</div><div><div class="h">Mood history</div><div class="p">Last 14 days</div></div></button>
   </div>`;
 };
 
 actions.reasons = () => {
-  const close = sheet("Reasons I love you", `<div class="deck"><div class="flip" id="flip"><div class="face front">${ic("heartf")}<div style="position:absolute;bottom:22px;font-size:14px;font-weight:500;opacity:.9">tap to open</div></div><div class="face back" id="rb"></div></div></div>
+  const close = sheet("Reasons I love you", `<div class="deck"><div class="flip" id="flip"><div class="face front">${art("heartf")}<div style="position:absolute;bottom:22px;font-size:14px;font-weight:500;opacity:.9">tap to open</div></div><div class="face back" id="rb"></div></div></div>
   <button class="btn sec" id="nextR" style="margin-bottom:18px">Another one</button>
   <form id="rf"><textarea class="field" name="t" placeholder="I love you because…" style="min-height:70px" required></textarea><button class="btn">Add reason</button></form>`, sh => {
     const flip = $("#flip", sh), rb = $("#rb", sh);
@@ -1134,7 +1136,7 @@ actions.reasons = () => {
 
 actions.capsule = () => {
   const list = () => [...S().letters].sort((a, b) => a.open.localeCompare(b.open)).map(l => { const locked = parseD(l.open) > today0(), mine = l.by === me();
-    return `<div class="card capsule ${locked ? "locked" : ""}"><div style="display:flex;justify-content:space-between;align-items:center"><div><div class="t" style="font-weight:600">${ic(locked ? "lock" : "mail")} ${esc(l.title)}</div><div style="font-size:13px;color:var(--sub)">From ${esc(nm(l.by))} · opens ${fmtD(l.open)} ${locked ? `(${inDays(daysBetween(today0(), parseD(l.open)))})` : ""}</div></div></div>
+    return `<div class="card capsule ${locked ? "locked" : ""}"><div style="display:flex;justify-content:space-between;align-items:center"><div><div class="t" style="font-weight:600">${art(locked ? "lock" : "mail")} ${esc(l.title)}</div><div style="font-size:13px;color:var(--sub)">From ${esc(nm(l.by))} · opens ${fmtD(l.open)} ${locked ? `(${inDays(daysBetween(today0(), parseD(l.open)))})` : ""}</div></div></div>
     ${locked ? (mine ? `<p style="font-size:13px;color:var(--sub)">Sealed. Even you can't peek</p>` : "") : `<p style="white-space:pre-wrap;margin:10px 0 0">${esc(l.t)}</p>`}</div>`; }).join("") || `<div class="empty">No letters yet</div>`;
   sheet("Time capsule", `<div id="cl">${list()}</div><div class="section-h">Write a letter to the future</div>
   <form id="lf"><input class="field" name="title" placeholder="Title (e.g. Open on our 2nd anniversary)" required><textarea class="field" name="t" placeholder="Dear future us…" required></textarea>
@@ -1213,14 +1215,14 @@ const settingsHTML = () => { const p = S().profile; return `${Store.mode === "cl
   <div class="list">
     <button class="row plain" id="chpin" style="width:100%;text-align:left"><div class="grow t">Change passcode</div><span class="badge">›</span></button>
     <button class="row plain" id="lockNow" style="width:100%;text-align:left"><div class="grow t">Lock now</div><span class="badge">${ic("lock")}</span></button>
-  </div></div><div class="section-h">${tr("More")}</div><div class="sbars"><details class="sbar" data-k="prof"${SOPEN.has("prof") ? " open" : ""}><summary><span class="hub-ic">${ic("user")}</span><span class="grow"><b>${tr("Profile")}</b><small>${tr("Names, dates, photos")}</small></span><span class="chev">›</span></summary><div class="sbody">
+  </div></div><div class="section-h">${tr("More")}</div><div class="sbars"><details class="sbar" data-k="prof"${SOPEN.has("prof") ? " open" : ""}><summary><span class="hub-ic">${art("user")}</span><span class="grow"><b>${tr("Profile")}</b><small>${tr("Names, dates, photos")}</small></span><span class="chev">›</span></summary><div class="sbody">
   <form id="pf">
-    <div class="pcards"><div class="pcard"><label class="ppick av" style="${(() => { const ph = p.av1 && Store.photo(p.av1); return ph ? `background-image:url(&quot;${th(ph)}&quot;)` : ""; })()}"><input type="file" name="av1" accept="image/*" hidden><span class="pp-ini">${esc((p.n1 || "?")[0].toUpperCase())}</span><span class="pp-cam">${ic("camera")}</span></label><input class="field" name="n1" value="${esc(p.n1)}" required placeholder="${tr("Name")}"><label class="lbl">${ic("cake")} ${tr("Birthday")}</label><input class="field" type="date" aria-label="Birthday" name="b1" value="${esc(p.b1 || "")}"></div><div class="pcard"><label class="ppick av" style="${(() => { const ph = p.av2 && Store.photo(p.av2); return ph ? `background-image:url(&quot;${th(ph)}&quot;)` : ""; })()}"><input type="file" name="av2" accept="image/*" hidden><span class="pp-ini">${esc((p.n2 || "?")[0].toUpperCase())}</span><span class="pp-cam">${ic("camera")}</span></label><input class="field" name="n2" value="${esc(p.n2)}" required placeholder="${tr("Name")}"><label class="lbl">${ic("cake")} ${tr("Birthday")}</label><input class="field" type="date" aria-label="Birthday" name="b2" value="${esc(p.b2 || "")}"></div></div>
+    <div class="pcards"><div class="pcard"><label class="ppick av" style="${(() => { const ph = p.av1 && Store.photo(p.av1); return ph ? `background-image:url(&quot;${th(ph)}&quot;)` : ""; })()}"><input type="file" name="av1" accept="image/*" hidden><span class="pp-ini">${esc((p.n1 || "?")[0].toUpperCase())}</span><span class="pp-cam">${ic("camera")}</span></label><input class="field" name="n1" value="${esc(p.n1)}" required placeholder="${tr("Name")}"><label class="lbl">${art("cake")} ${tr("Birthday")}</label><input class="field" type="date" aria-label="Birthday" name="b1" value="${esc(p.b1 || "")}"></div><div class="pcard"><label class="ppick av" style="${(() => { const ph = p.av2 && Store.photo(p.av2); return ph ? `background-image:url(&quot;${th(ph)}&quot;)` : ""; })()}"><input type="file" name="av2" accept="image/*" hidden><span class="pp-ini">${esc((p.n2 || "?")[0].toUpperCase())}</span><span class="pp-cam">${ic("camera")}</span></label><input class="field" name="n2" value="${esc(p.n2)}" required placeholder="${tr("Name")}"><label class="lbl">${art("cake")} ${tr("Birthday")}</label><input class="field" type="date" aria-label="Birthday" name="b2" value="${esc(p.b2 || "")}"></div></div>
     <div class="section-sub">${ic("hearts")} ${tr("Our dates")}</div><div class="pgrid"><div><label class="lbl">${tr("We met on")}</label><input class="field" type="date" aria-label="Day you met" name="met" value="${esc(p.met || "")}" max="${keyD()}"></div><div><label class="lbl">${tr("Together since")}</label><input class="field" type="date" aria-label="Together since" name="start" value="${esc(p.start || "")}"></div></div>
     <div class="section-sub">${ic("photo")} ${tr("Photos")}</div><div class="pgrid"><label class="ppick wide" style="${(() => { const ph = p.cover && Store.photo(p.cover); return ph ? `background-image:url(&quot;${th(ph)}&quot;)` : ""; })()}"><input type="file" name="cover" accept="image/*" hidden><span class="pp-lbl">${ic("camera")} ${tr("Cover photo")}</span></label><label class="ppick wide" style="${(() => { const ph = p.wall && Store.photo(p.wall); return ph ? `background-image:url(&quot;${th(ph)}&quot;)` : ""; })()}"><input type="file" name="wall" accept="image/*" hidden><span class="pp-lbl">${ic("camera")} ${tr("Wallpaper")}</span></label></div>
     ${p.wall ? `<label style="display:flex;gap:10px;align-items:center;margin:0 6px 14px;font-size:15px"><input class="ck" type="checkbox" name="nowall"> Remove wallpaper photo</label>` : ""}
     <button class="btn">${tr("Save")}</button>
-  </form></div></details><details class="sbar" data-k="data"${SOPEN.has("data") ? " open" : ""}><summary><span class="hub-ic">${ic("save")}</span><span class="grow"><b>${tr("Account & data")}</b><small>${tr("Sync, backup, sign out")}</small></span><span class="chev">›</span></summary><div class="sbody">
+  </form></div></details><details class="sbar" data-k="data"${SOPEN.has("data") ? " open" : ""}><summary><span class="hub-ic">${art("save")}</span><span class="grow"><b>${tr("Account & data")}</b><small>${tr("Sync, backup, sign out")}</small></span><span class="chev">›</span></summary><div class="sbody">
   <div class="list">
     ${Store.mode === "cloud" ? `
     <div class="row plain"><div class="grow"><div class="t">Signed in as</div><div class="s">${esc(Store.user ? Store.user.email : "")}</div></div></div>` : ""}
@@ -1296,7 +1298,7 @@ const Gate = {
       "auth/invalid-email": "That email doesn't look right", "auth/too-many-requests": "Too many tries — wait a few minutes and try again",
       "auth/admin-restricted-operation": "New accounts are turned off — sign in with your existing account" };
     const draw = () => {
-      this.show(`<div class="setup"><div style="font-size:48px;color:var(--accent)">${ic("heartf")}</div><h1>${mode === "in" ? "Welcome back" : "Create your account"}</h1>
+      this.show(`<div class="setup"><div style="font-size:48px;">${art("heartf")}</div><h1>${mode === "in" ? "Welcome back" : "Create your account"}</h1>
       <p class="lead">${mode === "in" ? "Sign in to your account." : "Each of you makes your own account — you'll link them next."}</p>
       ${note ? `<div class="gate-note">${note}</div>` : ""}<form id="lg"><input class="field" type="email" name="e" placeholder="Email" autocomplete="username" value="${esc(preEmail)}" required>
       <input class="field" type="password" name="p" placeholder="Password" autocomplete="${mode === "in" ? "current-password" : "new-password"}" minlength="6" required>
@@ -1327,7 +1329,7 @@ const Gate = {
   }); },
   link() { return new Promise(res => {
     const draw = (err = "") => {
-      this.show(`<div class="setup"><div style="font-size:50px;color:var(--accent)">${ic("link")}</div><h1>Link with your partner</h1>
+      this.show(`<div class="setup"><div style="font-size:50px;">${art("link")}</div><h1>Link with your partner</h1>
         <p class="lead">Each of you has your own login. One of you starts the page, the other joins with a code.</p>
         <div class="card"><div class="t" style="font-weight:700;font-size:17px">Starting fresh?</div><p style="color:var(--sub);font-size:14px;margin:6px 0 14px">Create your page and get a code to send your partner.</p>
           <button class="btn" id="lkNew">Start our page</button></div>
@@ -1348,7 +1350,7 @@ const Gate = {
   }); },
   setup() { if (this._sp) return this._sp; return this._sp = new Promise(res0 => { const res = v => { this._sp = null; res0(v); };
     let who = 1;
-    this.show(`<div class="setup"><div style="font-size:54px;color:var(--accent)">${ic("hearts")}</div><h1>Make it yours</h1><p class="lead">Tell us about you two. You can change all of this later.</p>
+    this.show(`<div class="setup"><div style="font-size:54px;">${art("hearts")}</div><h1>Make it yours</h1><p class="lead">Tell us about you two. You can change all of this later.</p>
       <form id="su"><label class="lbl">Your names</label><div style="display:flex;gap:8px"><input class="field" name="n1" placeholder="Name 1" required><input class="field" name="n2" placeholder="Name 2" required></div>
       <label class="lbl">We met on (optional)</label><input class="field" type="date" aria-label="Day you met" name="met" max="${keyD()}">
       <label class="lbl">Together since (optional)</label><input class="field" type="date" aria-label="Together since" name="start" max="${keyD()}">
@@ -1365,7 +1367,7 @@ const Gate = {
   }); },
   pickMe() { return new Promise(res => {
     const p = S().profile;
-    this.show(`<div class="setup"><div style="font-size:48px;color:var(--accent)">${ic("hand")}</div><h1>Who's this?</h1><p class="lead">Pick your name for this phone.</p><div class="choice"><button data-w="1">${esc(p.n1)}</button><button data-w="2">${esc(p.n2)}</button></div></div>`);
+    this.show(`<div class="setup"><div style="font-size:48px;">${art("hand")}</div><h1>Who's this?</h1><p class="lead">Pick your name for this phone.</p><div class="choice"><button data-w="1">${esc(p.n1)}</button><button data-w="2">${esc(p.n2)}</button></div></div>`);
     $$("[data-w]").forEach(b => b.onclick = () => { ls.set("us_me", +b.dataset.w); ls.set("us_me_set", 1); res(); });
   }); },
   keypad(title, onDone, cancel) {
@@ -1384,7 +1386,7 @@ const Gate = {
   forgot() {
     if (Store.mode === "cloud") { if (confirm("Sign in again with your couple account to reset the passcode?")) { localStorage.removeItem("us_pin"); Store.auth.signOut().then(() => location.reload()); } return; }
     document.removeEventListener("keydown", this._key);
-    this.show(`<div class="setup"><div class="card"><div style="font-size:44px;color:var(--accent)">${ic("key")}</div><h1>Forgot passcode</h1><p class="lead">Enter the date you two got together to reset it. Your data stays safe.</p>
+    this.show(`<div class="setup"><div class="card"><div style="font-size:44px;">${art("key")}</div><h1>Forgot passcode</h1><p class="lead">Enter the date you two got together to reset it. Your data stays safe.</p>
       <form id="fgf"><label class="lbl">Date you got together</label><input class="field" type="date" name="d" required><button class="btn">Reset passcode</button><p id="fge" style="color:var(--accent);font-size:14px"></p></form>
       <button class="link" id="fgb" style="margin-top:6px">← Back</button></div></div>`);
     $("#fgb").onclick = () => this.lock(this._cb);
@@ -1412,7 +1414,7 @@ function showErr(msg) { try { console.warn("[Us]", msg); } catch (e) {}
   if (showErr._t && Date.now() - showErr._t < 8000) return; showErr._t = Date.now(); toast(tr("Something went wrong — please refresh")); }
 addEventListener("error", e => showErr((e.message || "Error") + (e.filename ? " @ " + e.filename.split("/").pop() + ":" + e.lineno : "")));
 addEventListener("unhandledrejection", e => showErr("Promise: " + (e.reason && (e.reason.code || e.reason.message) || e.reason)));
-function loading(on, text) { if (on) Gate.show(`<div class="setup" style="align-items:center;text-align:center"><div style="font-size:46px;animation:beat 1.4s infinite;color:var(--accent)">${ic("heartf")}</div><p class="lead" style="margin-top:14px">${esc(tr(text || "Loading…"))}</p></div>`); }
+function loading(on, text) { if (on) Gate.show(`<div class="setup" style="align-items:center;text-align:center"><div style="font-size:46px;animation:beat 1.4s infinite;">${art("heartf")}</div><p class="lead" style="margin-top:14px">${esc(tr(text || "Loading…"))}</p></div>`); }
 (async function boot() {
   if (window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey) loading(true, "Loading…");
   try { await Store.init(); } catch (e) { document.body.innerHTML = `<p style="padding:30px">Couldn't start: ${esc(e.message)}. Check firebase-config.js.</p>`; return; }
@@ -1461,13 +1463,13 @@ actions.search = () => sheet("Search", `<input class="field" id="sq" placeholder
   const inp = $("#sq", sh), box = $("#sr", sh); let res = []; setTimeout(() => inp.focus(), 250);
   inp.oninput = () => { const q = inp.value.trim(); res = searchAll(q);
     box.innerHTML = q.length < 2 ? `<div class="hint">${tr("Type at least 2 letters")}</div>` : !res.length ? `<div class="hint">${tr("Nothing found")}</div>` :
-      res.map((r, i) => `<button type="button" class="sr-row" data-i="${i}">${r.ph ? `<img src="${th(r.ph)}" alt="">` : `<span class="sr-ic">${ic(r.ic)}</span>`}<span class="grow"><b>${hl(r.t, q)}</b><small>${tr(r.k)}${r.d ? " · " + fmtD(r.d) : ""}${r.sn && r.sn !== r.t ? " · " + hl(String(r.sn).slice(0, 80), q) : ""}</small></span></button>`).join("");
+      res.map((r, i) => `<button type="button" class="sr-row" data-i="${i}">${r.ph ? `<img src="${th(r.ph)}" alt="">` : `<span class="sr-ic">${art(r.ic)}</span>`}<span class="grow"><b>${hl(r.t, q)}</b><small>${tr(r.k)}${r.d ? " · " + fmtD(r.d) : ""}${r.sn && r.sn !== r.t ? " · " + hl(String(r.sn).slice(0, 80), q) : ""}</small></span></button>`).join("");
     $$(".sr-row", box).forEach(b => b.onclick = () => { const r = res[+b.dataset.i]; close(); setTimeout(r.go, 200); }); };
 });
 
 
 // ═════════════ HER — private notebook + AI coach (only you can see this) ═════════════
-const HER_CATS = [["like", "heart", "Likes"], ["dislike", "ban", "Dislikes"], ["food", "bowl", "Food"], ["habit", "repeat", "Habits"], ["mood", "weather", "Moods & days"], ["gift", "gift", "Wants / gift hints"], ["size", "ruler", "Sizes"], ["other", "note", "Other"]];
+const HER_CATS = [["like", "heartf", "Likes"], ["dislike", "ban", "Dislikes"], ["food", "bowl", "Food"], ["habit", "repeat", "Habits"], ["mood", "weather", "Moods & days"], ["gift", "gift", "Wants / gift hints"], ["size", "ruler", "Sizes"], ["other", "note", "Other"]];
 const herCat = k => HER_CATS.find(c => c[0] === k) || HER_CATS[7];
 const HP = () => { const p = Store.priv; p.her = p.her || []; p.coach = p.coach || []; p.insights = p.insights || {}; return p; };
 sub.her = sub.her || "notes"; let herFilter = "all";
@@ -1477,23 +1479,23 @@ views.her = () => { const P = HP(), who = esc(nm(other()));
   ${seg("her", [["notes", "Notebook"], ["coach", "AI coach"], ["insights", "Insights"]])}${body}`; };
 function herNotesV() { const P = HP(), list = P.her.filter(x => herFilter === "all" || x.cat === herFilter).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
   const count = k => P.her.filter(x => x.cat === k).length;
-  return `<div class="chips her-chips"><button class="chip${herFilter === "all" ? " on" : ""}" data-act="herF" data-k="all">${tr("All")} ${P.her.length}</button>${HER_CATS.map(([k, e, t]) => count(k) ? `<button class="chip${herFilter === k ? " on" : ""}" data-act="herF" data-k="${k}">${ic(e)} ${tr(t)} ${count(k)}</button>` : "").join("")}</div>
-  ${list.length ? `<div class="list">${list.map(x => { const c = herCat(x.cat); return `<div class="row plain her-row"><span class="her-ic">${ic(c[1])}</span><div class="grow" data-act="herEdit" data-id="${x.id}" style="cursor:pointer"><div class="t">${esc(x.t)}</div><div class="s">${tr(c[2])} · ${fmtD(x.date)}</div></div><button class="del" aria-label="${tr("Delete")}" data-act="herDel" data-id="${x.id}">${ic("x")}</button></div>`; }).join("")}</div>`
-   : `<div class="card empty her-empty"><div style="font-size:44px;color:var(--accent)">${ic("bulb")}</div><b>${tr("Start your notebook")}</b><p>${tr("Write down anything you notice — what they love, hate, their habits, how their day went. The AI coach learns from it.")}</p><button class="btn" data-act="herAdd">${tr("Add the first note")}</button></div>`}`; }
+  return `<div class="chips her-chips"><button class="chip${herFilter === "all" ? " on" : ""}" data-act="herF" data-k="all">${tr("All")} ${P.her.length}</button>${HER_CATS.map(([k, e, t]) => count(k) ? `<button class="chip${herFilter === k ? " on" : ""}" data-act="herF" data-k="${k}">${art(e)} ${tr(t)} ${count(k)}</button>` : "").join("")}</div>
+  ${list.length ? `<div class="list">${list.map(x => { const c = herCat(x.cat); return `<div class="row plain her-row"><span class="her-ic">${art(c[1])}</span><div class="grow" data-act="herEdit" data-id="${x.id}" style="cursor:pointer"><div class="t">${esc(x.t)}</div><div class="s">${tr(c[2])} · ${fmtD(x.date)}</div></div><button class="del" aria-label="${tr("Delete")}" data-act="herDel" data-id="${x.id}">${ic("x")}</button></div>`; }).join("")}</div>`
+   : `<div class="card empty her-empty"><div style="font-size:44px;">${art("bulb")}</div><b>${tr("Start your notebook")}</b><p>${tr("Write down anything you notice — what they love, hate, their habits, how their day went. The AI coach learns from it.")}</p><button class="btn" data-act="herAdd">${tr("Add the first note")}</button></div>`}`; }
 function herCoachV() { const P = HP();
-  return `<div class="coach card">${P.coach.length ? P.coach.map(m => `<div class="bub ${m.r === "u" ? "me" : "them"}">${m.r === "u" ? esc(m.t) : md(m.t)}</div>`).join("") : `<div class="coach-hi"><div style="font-size:40px;color:var(--accent)">${ic("bot")}</div><b>${tr("Your relationship coach")}</b><p>${tr("Tell it what's happening, like \"they're upset that I forgot to reply\". It answers using your notebook.")}</p>
+  return `<div class="coach card">${P.coach.length ? P.coach.map(m => `<div class="bub ${m.r === "u" ? "me" : "them"}">${m.r === "u" ? esc(m.t) : md(m.t)}</div>`).join("") : `<div class="coach-hi"><div style="font-size:40px;">${art("bot")}</div><b>${tr("Your relationship coach")}</b><p>${tr("Tell it what's happening, like \"they're upset that I forgot to reply\". It answers using your notebook.")}</p>
     ${aiLocked() ? `<span class="ai-lock">${ic("lock")} ${tr("Sign in to use the coach")}</span>` : ""}<div class="coach-sugg">${["They seem upset today, what should I do?", "What small thing would make them happy this week?", "How do I apologise for being late?"].map(q => `<button class="chip${aiLocked() ? " locked" : ""}" data-act="coachAsk" data-q="${esc(q)}"${aiLocked() ? ` aria-disabled="true"` : ""}>${aiLocked() ? `<span aria-hidden="true">${ic("lock")}</span> ` : ""}${tr(q)}</button>`).join("")}</div></div>`}
     <div id="coachWait" class="bub them typing" hidden><i></i><i></i><i></i></div></div>
   <form class="chat-bar coach-bar" data-act="coachSend"><input class="field" name="t" placeholder="${aiLocked() ? tr("Sign in to ask the coach") : tr("Ask the coach…")}" autocomplete="off"${aiLocked() ? " disabled" : ""}><button class="send" aria-label="Send"${aiLocked() ? " disabled" : ""}>${ic("send") || "➤"}</button></form>
   ${P.coach.length ? `<button class="btn sec small" data-act="coachClear" style="margin-top:10px">${tr("Clear conversation")}</button>` : ""}`; }
 function herInsightsV() { const P = HP(), I = P.insights;
-  const card = (k, e, t, s) => `<div class="card ins"><div class="ins-h"><span class="ins-ic">${ic(e)}</span><div class="grow"><b>${tr(t)}</b><small>${I[k] ? tr("Updated") + " " + fmtD(I[k].d) : tr(s)}</small></div><button class="btn small${I[k] ? " sec" : ""}${aiLocked() ? " locked" : ""}" data-act="insRun" data-k="${k}"${aiLocked() ? ` aria-disabled="true"` : ""}>${aiLocked() ? `<span aria-hidden="true">${ic("lock")}</span> ${tr("Sign in")}` : I[k] ? tr("Refresh") : tr("Create")}</button></div>${I[k] ? `<div class="ins-b">${md(I[k].t)}</div>` : ""}</div>`;
+  const card = (k, e, t, s) => `<div class="card ins"><div class="ins-h"><span class="ins-ic">${art(e)}</span><div class="grow"><b>${tr(t)}</b><small>${I[k] ? tr("Updated") + " " + fmtD(I[k].d) : tr(s)}</small></div><button class="btn small${I[k] ? " sec" : ""}${aiLocked() ? " locked" : ""}" data-act="insRun" data-k="${k}"${aiLocked() ? ` aria-disabled="true"` : ""}>${aiLocked() ? `<span aria-hidden="true">${ic("lock")}</span> ${tr("Sign in")}` : I[k] ? tr("Refresh") : tr("Create")}</button></div>${I[k] ? `<div class="ins-b">${md(I[k].t)}</div>` : ""}</div>`;
   return `${P.her.length < 3 ? `<p class="hint">${tr("Tip: add at least a few notes first — the more you write, the better the AI understands them.")}</p>` : ""}
   ${card("sum", "doc", "Partner summary", "What they love, in a short report")}${card("mood", "weather", "Mood patterns", "When they're happy or stressed, and why")}${card("ideas", "gift", "Gift & date ideas", "Ideas they would love")}`; }
 function md(t) { return esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/^#{1,3} (.+)$/gm, "<b class='mdh'>$1</b>").replace(/^[-*] (.+)$/gm, "• $1").replace(/\n/g, "<br>"); }
 actions.herF = b => { herFilter = b.dataset.k; render(); };
 actions.herAdd = (pre = {}) => { if (pre instanceof Element) pre = {}; const ed = pre && pre.id; let cat = (pre && pre.cat) || "like";
-  sheet(ed ? tr("Edit note") : `${tr("About")} ${nm(other())}`, `<form id="hf"><div class="cat-grid">${HER_CATS.map(([k, e, t]) => `<button type="button" class="cat${k === cat ? " on" : ""}" data-c="${k}"><span>${ic(e)}</span>${tr(t)}</button>`).join("")}</div>
+  sheet(ed ? tr("Edit note") : `${tr("About")} ${nm(other())}`, `<form id="hf"><div class="cat-grid">${HER_CATS.map(([k, e, t]) => `<button type="button" class="cat${k === cat ? " on" : ""}" data-c="${k}"><span>${art(e)}</span>${tr(t)}</button>`).join("")}</div>
     <textarea class="field" name="t" placeholder="${tr("e.g. Loves bubble tea with less sugar, hates when I'm late")}" required>${esc((pre && pre.t) || "")}</textarea>
     <label class="lbl">${tr("Date")}</label><input class="field" type="date" name="date" value="${(pre && pre.date) || keyD()}">
     <button class="btn">${ed ? tr("Save changes") : tr("Save note")}</button></form>`, (sh, close) => {
