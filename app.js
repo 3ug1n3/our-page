@@ -114,7 +114,10 @@ const LEGACY = { "\u{1F60D}": "love", "\u{1F970}": "adore", "\u{1F60A}": "happy"
   "\u{1F979}": "plead", "\u{2728}": "sparkle", "\u{1F338}": "flower", "\u{1F389}": "party" };
 const fk = v => { if (!v) return ""; const s = [...String(v)].filter(c => { const n = c.charCodeAt(0); return n !== 0xFE0E && n !== 0xFE0F; }).join(""); return FACE[s] ? s : (LEGACY[s] || ""); };
 // colourful art from icons.js, falls back to the line icon
-const art = n => (window.artSvg && artSvg(n)) || ic(n);
+// hearts (moods, stickers, reactions) are drawn in colour; every other object is a one-colour line icon
+const TINT = { flame: "#ff9500", cake: "#ff9500", bowl: "#ff9500", bulb: "#ff9500", hourglass: "#ff9500", ring: "#ff2d55", book: "#ff2d55", mail: "#ff2d55", cal: "#ff3b30", ban: "#ff3b30", medal: "#af52de", sparkle: "#af52de", gift: "#af52de", question: "#af52de", music: "#ff2d55",
+  photo: "#34c759", repeat: "#34c759", chart: "#007aff", weather: "#007aff", user: "#007aff", doc: "#007aff", save: "#007aff", bot: "#5856d6", moon: "#5856d6", link: "#007aff", key: "#ff9500", hand: "#ff9500", smile: "#ff9500" };
+const art = n => /^m_|^hearts?f?$/.test(n) && window.artSvg ? artSvg(n) || ic(n) : ICONS[n] ? `<svg class="i tic" style="--t:${TINT[n] || "#8e8e93"}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>` : "";
 const fi = v => art("m_" + (v ? fk(v) || "happy" : "blank"));
 const lang = () => ls.get("us_lang", "en");
 const LOC = () => lang() === "zh" ? "zh-CN" : undefined;
@@ -386,11 +389,11 @@ addEventListener("pointerdown", e => { lastClick = { x: e.clientX, y: e.clientY 
   if (getComputedStyle(c).position === "static") c.style.position = "relative"; c.style.overflow = "hidden"; c.appendChild(rp); setTimeout(() => rp.remove(), 700); }, { passive: true });
 function placeInd() { const b = $("#tabbar button.active"), i = $("#tabInd"); if (b && i) { i.style.left = b.offsetLeft + "px"; i.style.width = b.offsetWidth + "px"; i.style.top = b.offsetTop + "px"; i.style.height = b.offsetHeight + "px"; i.style.bottom = "auto"; } }
 if (window.ResizeObserver) { const ro = new ResizeObserver(() => placeInd()); setTimeout(() => $$("#tabbar button").forEach(b => ro.observe(b)), 0); }
-const ACCENTS = ["#d64560", "#a8433b", "#80608f", "#4f6f8f", "#5a7a58", "#b0622e"];
-// colours saved by older versions keep their place, in the quieter palette
-const OLD_ACCENT = { "#ff2d6f": 0, "#e11d48": 1, "#a855f7": 2, "#3b82f6": 3, "#10b981": 4, "#f97316": 5 };
+const ACCENTS = ["#ff2d55", "#ff3b30", "#af52de", "#007aff", "#34c759", "#ff9500"];
+// colours saved by older versions keep their place, in the system palette
+const OLD_ACCENT = { "#ff2d6f": 0, "#e11d48": 1, "#a855f7": 2, "#3b82f6": 3, "#10b981": 4, "#f97316": 5, "#d64560": 0, "#a8433b": 1, "#80608f": 2, "#4f6f8f": 3, "#5a7a58": 4, "#b0622e": 5 };
 const accentOf = c => !c ? ACCENTS[0] : c in OLD_ACCENT ? ACCENTS[OLD_ACCENT[c]] : c;
-const WALLS = { rose: "Cream", ocean: "Mist", sunset: "Apricot", mint: "Sage", lavender: "Lilac", night: "Stone" };
+const WALLS = { rose: "Grey", ocean: "Sky", sunset: "Peach", mint: "Mint", lavender: "Lavender", night: "Graphite" };
 function applyTheme() { const t = ls.get("us_theme", {}); document.documentElement.style.setProperty("--accent", accentOf(t.accent)); document.body.dataset.wall = t.wall || "rose"; if (window.setMode) setMode(t.mode); }
 function applyWall() { const p = S().profile, ph = p && p.wall && Store.photo(p.wall), w = $("#wall"); w.classList.toggle("has-photo", !!ph); if (ph) $("#wallPhoto").style.backgroundImage = `url("${safeSrc(ph.data)}")`; }
 function morph(from, to) {
@@ -684,7 +687,7 @@ function timelineV() {
     return yr + `<article class="chapter${ph ? " with-photo" : ""}${it.fixed ? " first" : ""}" data-chid="${it.id}">
       ${(() => { const ids = chPhotos(it); if (!ids.length) return "";
         const shown = ids.slice(0, 3), more = ids.length - shown.length;
-        return `<div class="ch-scrap n${shown.length}">${shown.map((id, k) => `<button class="pola p${k}" aria-label="${tr("Open photo")} ${k + 1}" data-act="openPhoto" data-id="${id}"><img src="${k ? th(Store.photo(id)) : big(Store.photo(id))}" loading="lazy" decoding="async" alt="">${k === shown.length - 1 && more > 0 ? `<span class="more">+${more}</span>` : ""}</button>`).join("")}</div>`; })()}
+        return `<div class="ch-scrap n${shown.length}"><img class="scrap-bg" src="${th(Store.photo(shown[0]))}" alt="" aria-hidden="true">${shown.map((id, k) => `<button class="pola p${k}" aria-label="${tr("Open photo")} ${k + 1}" data-act="openPhoto" data-id="${id}"><img src="${k ? th(Store.photo(id)) : big(Store.photo(id))}" loading="lazy" decoding="async" alt="">${k === shown.length - 1 && more > 0 ? `<span class="more">+${more}</span>` : ""}</button>`).join("")}</div>`; })()}
       <div class="ch-body">${ph && !it.fixed ? `<span class="ch-sticker">${fi(it.mood || "heart")}</span>` : ""}<div class="ch-date">${d ? d.toLocaleDateString(LOC(), { day: "numeric", month: "long" }) : ""}</div>
       <h3>${esc(it.title)}${it.fixed ? " " + ic("heartf") : ""}</h3>${it.loc ? `<button class="loc-tag" data-act="showOnMap" data-id="${it.id}">${ic("pin")} ${esc(it.loc.name || tr("On the map"))}</button>` : ""}${it.text ? `<p class="ch-text">${esc(it.text)}</p>` : ""}${it.fixed ? "" : chBadges(it)}${it.loc && isFinite(it.loc.lat) ? miniMap(it) : ""}
       ${it.fixed ? "" : !mine(it) ? `<div class="ch-by">Added by ${esc(nm(it.by))}</div>` : `<div class="ch-actions"><button class="ch-del" data-act="editMoment" data-id="${it.id}">Edit</button><button class="ch-del" data-act="delMoment" data-id="${it.id}">Delete</button></div>`}</div></article>`; }).join("")}
@@ -1088,9 +1091,9 @@ const notesV = () => `<div class="notes-wrap"><div class="notes-side"><button cl
   ${S().notes.length ? `<div class="notes stk">${[...S().notes].reverse().map((n, i) => `<div class="note" style="background:${NOTE_COLORS[n.c % NOTE_COLORS.length]};animation-delay:${i * 30}ms;transform:rotate(${((n.c * 7) % 5) - 2}deg)">${noteImg(n) ? `<img src="${noteImg(n)}">` : ""}${n.t ? `<p>${esc(n.t)}</p>` : ""}<small><span>— ${esc(nm(n.by))}, ${fmtD(n.d)}</span>${n.by === me() ? `<span>${n.t ? `<button aria-label="${tr("Edit")}" data-act="editNote" data-id="${n.id}" style="opacity:.6;margin-right:8px">${ic("edit")}</button>` : ""}<button aria-label="${tr("Delete")}" data-act="delNote" data-id="${n.id}" style="opacity:.6">${ic("x")}</button></span>` : ""}</small></div>`).join("")}</div>` : `<div class="card empty">No notes yet</div>`}</div></div>`;
 actions.addNote = f => { const t = f.t.value.trim(); if (!t) return; Store.update(s => s.notes.push({ id: uid(), t, by: me(), d: keyD(), c: Math.floor(Math.random() * 6) })); toast("Note stuck"); };
 actions.doodle = () => sheet("Doodle", `<canvas class="doodle" id="cv" width="700" height="700"></canvas>
-  <div class="colors">${["#2a2422", "#d64560", "#80608f", "#4f6f8f", "#5a7a58", "#d09a3c"].map((c, i) => `<button data-c="${c}" class="${i ? "" : "on"}" style="background:${c}"></button>`).join("")}<button id="clr" style="width:auto;padding:0 12px;border-radius:16px;background:var(--fill);font-size:14px;font-weight:600">Clear</button></div>
+  <div class="colors">${["#1c1c1e", "#ff2d55", "#af52de", "#007aff", "#34c759", "#ff9500"].map((c, i) => `<button data-c="${c}" class="${i ? "" : "on"}" style="background:${c}"></button>`).join("")}<button id="clr" style="width:auto;padding:0 12px;border-radius:16px;background:var(--fill);font-size:14px;font-weight:600">Clear</button></div>
   <button class="btn" id="sendD">Stick on the wall</button>`, (sh, close) => {
-  const cv = $("#cv", sh), x = cv.getContext("2d"); let col = "#2a2422", drawing = false, last = null, used = false;
+  const cv = $("#cv", sh), x = cv.getContext("2d"); let col = "#1c1c1e", drawing = false, last = null, used = false;
   x.lineCap = x.lineJoin = "round"; x.lineWidth = 9;
   const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
   cv.onpointerdown = e => { drawing = true; last = pt(e); cv.setPointerCapture(e.pointerId); };
@@ -1202,7 +1205,7 @@ const settingsHTML = () => { const p = S().profile; return `${Store.mode === "cl
   <div class="card">
     <label class="lbl">${tr("Appearance")}</label><div class="choice modes">${[["light", "sun", "Light"], ["dark", "moon", "Dark"], ["auto", "contrast", "Auto"]].map(([k, e, t]) => { const on = (ls.get("us_theme", {}).mode || "auto") === k; return `<button data-setmode="${k}" class="${on ? "on" : ""}" aria-pressed="${on}"><span aria-hidden="true">${ic(e)}</span> ${tr(t)}</button>`; }).join("")}</div>
     <label class="lbl">Accent colour</label><div class="colors">${ACCENTS.map(c => `<button data-accent="${c}" aria-label="${tr("Accent colour")} ${c}" class="${accentOf(ls.get("us_theme", {}).accent) === c ? "on" : ""}" style="background:${c}"></button>`).join("")}</div>
-    <label class="lbl">Paper</label><div class="walls">${Object.entries(WALLS).map(([k, n]) => `<button data-wallk="${k}" class="wsw ws-${k}${(ls.get("us_theme", {}).wall || "rose") === k ? " on" : ""}"><span>${n}</span></button>`).join("")}</div>
+    <label class="lbl">Background</label><div class="walls">${Object.entries(WALLS).map(([k, n]) => `<button data-wallk="${k}" class="wsw ws-${k}${(ls.get("us_theme", {}).wall || "rose") === k ? " on" : ""}"><span>${n}</span></button>`).join("")}</div>
   </div></div><div class="section-h">${tr("Language")}</div><div class="us-sec">
   <div class="choice"><button data-lang="en" class="${lang() === "en" ? "on" : ""}">English</button><button data-lang="zh" class="${lang() === "zh" ? "on" : ""}">中文</button></div></div><div class="section-h">${tr("Reminders")}</div><div class="us-sec">
   <div class="list">
