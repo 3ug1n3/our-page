@@ -1333,7 +1333,6 @@ html[data-mode=dark] :is(.card,.list,.tile,.w,.chapter,.sbar,.spin-box){box-shad
 .backdrop{background:rgba(8,4,16,.58)!important}
 .fab-tile{animation:tileIn .3s var(--ios) both;animation-delay:calc(60ms + var(--i,0)*25ms)}
 @keyframes tileIn{from{opacity:0;transform:translateY(8px)}60%{opacity:1}to{opacity:1;transform:none}}
-.nav-new{display:none!important}
 /* desktop: one comfortable 720px column, same edges on every page */
 @media (min-width:900px){
  #app{max-width:1060px}
@@ -1341,8 +1340,6 @@ html[data-mode=dark] :is(.card,.list,.tile,.w,.chapter,.sbar,.spin-box){box-shad
  .gallery{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
  #fab{display:none!important}
  #screen:not(:has(.chat)){padding-bottom:70px!important}
- .tabbar .nav-new{display:flex!important;justify-content:center;gap:8px;padding:12px 16px;margin:0 0 14px;border-radius:999px;font-size:15px;font-weight:600;color:#fff;background:var(--accent-btn)}
- .nav-new:hover{filter:brightness(1.08)}.nav-new .ti{font-size:18px}
  .notes-wrap{display:grid;grid-template-columns:260px minmax(0,1fr);gap:26px;align-items:start}
  .notes-side{position:sticky;top:24px}
  .notes-side textarea.field{min-height:150px!important}
@@ -1375,3 +1372,8 @@ svg.art{width:1em;height:1em;overflow:visible;vertical-align:-.16em;flex:none}
 .hub-ic,.her-ic,.ins-ic,.sr-ic{font-size:27px}.wrow .w-ic{font-size:27px;width:34px}
 .cat span{font-size:30px}.chip svg.art{font-size:1.25em}.banner svg.art{font-size:1.4em}.lbl svg.art{font-size:1.35em}
 .face.front svg.art{font-size:1.3em}
+
+/* ═══ v86: adding belongs to the page, not the menu. Phones use the round + */
+.add-btn{display:none}
+@media (min-width:900px){.add-btn{display:inline-flex;align-items:center;gap:7px;height:44px;padding:0 18px 0 14px;border:0;border-radius:var(--r-md);cursor:pointer;font:600 15px/1 inherit;font-family:inherit;color:#fff;background:var(--accent-btn);transition:transform .3s var(--spring),filter .2s}
+.add-btn:hover{filter:brightness(1.08)}.add-btn:active{transform:scale(.96)}.add-btn svg.i{font-size:18px}.top-btns{align-items:center}}

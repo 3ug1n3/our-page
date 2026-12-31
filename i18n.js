@@ -138,3 +138,4 @@ Object.assign(window.ZH, {"Today":"今天", "Don't forget to celebrate":"别忘�
   "In love":"恋爱中", "Loved":"被爱着", "Happy":"开心", "Calm":"平静", "Sleepy":"困了", "Unwell":"不舒服", "Sad":"难过", "Annoyed":"烦躁", "Need a hug":"想要抱抱", "Excited":"兴奋",
   "Love":"爱心", "Haha":"哈哈", "Wow":"哇", "Like":"赞", "Party":"庆祝", "Yum":"好吃", "Sparkle":"闪闪", "Flower":"花", "Star":"星星"});
 window.ZH_RX.push([/^(.+) is thinking of you$/, "$1 在想你"], [/^(.+) sent you love$/, "$1 给你送了爱心"]);
+Object.assign(window.ZH, {"Add note":"添加笔记"});
