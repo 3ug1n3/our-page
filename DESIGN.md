@@ -1,78 +1,65 @@
 ---
 version: alpha
 name: Our Page
-description: Private couple website. Calm, Apple-like, soft glass on a gradient wall, one pink accent.
+description: Private couple website. A bespoke keepsake: paper, a book serif, one muted rose, real shadows only on real objects.
 colors:
-  primary: "#ff2d6f"
-  primary-ink: "#cc2459"
-  secondary: "#a855f7"
-  text: "#111114"
-  text-dark: "#f5f5f7"
-  sub: "rgba(30,30,40,.68)"
-  sub-dark: "rgba(235,235,245,.62)"
-  surface: "rgba(255,255,255,.9)"
-  surface-dark: "rgba(28,28,32,.92)"
-  success: "#22c55e"
+  page: "#faf7f2"
+  page-dark: "#141214"
+  text: "#2a2422"
+  text-dark: "#f2ebe3"
+  sub: "#6d625c"
+  sub-dark: "#aba099"
+  surface: "#fffdf9"
+  surface-dark: "#1e1b1d"
+  line: "rgba(70,48,36,.15)"
+  line-dark: "rgba(255,238,220,.13)"
+  primary: "#d64560"
+  success: "#5a7a58"
 typography:
-  large-title: { fontFamily: "-apple-system, SF Pro Display, Inter, system-ui", fontSize: 34px, fontWeight: 800, letterSpacing: -0.025em }
-  section: { fontFamily: "{typography.large-title.fontFamily}", fontSize: 22px, fontWeight: 700, letterSpacing: -0.01em }
-  body: { fontFamily: "-apple-system, SF Pro Text, Inter, system-ui", fontSize: 16px, fontWeight: 400, lineHeight: 1.4 }
-  caption: { fontFamily: "{typography.body.fontFamily}", fontSize: 13px, fontWeight: 500 }
-  label: { fontFamily: "{typography.body.fontFamily}", fontSize: 12px, fontWeight: 700, letterSpacing: 0.05em }
-rounded:
-  sm: 12px
-  md: 20px
-  lg: 28px
-  pill: 999px
-spacing:
-  xs: 4px
-  sm: 8px
-  md: 16px
-  lg: 24px
-  xl: 40px
-components:
-  button-primary: { backgroundColor: "{colors.primary}", textColor: "#ffffff", rounded: "{rounded.pill}", height: 52px, typography: "{typography.body}" }
-  button-primary-pressed: { backgroundColor: "{colors.primary}" }
-  card: { backgroundColor: "{colors.surface}", rounded: "{rounded.md}", padding: 18px }
-  link: { textColor: "{colors.primary-ink}" }
+  large-title: { fontFamily: "Newsreader, Noto Serif SC, Georgia, serif", fontSize: 46px, fontWeight: 500, letterSpacing: -0.022em }
+  section: { fontFamily: "{typography.large-title.fontFamily}", fontSize: 26px, fontWeight: 500 }
+  chapter: { fontFamily: "{typography.large-title.fontFamily}", fontSize: 34px, fontWeight: 500 }
+  story: { fontFamily: "{typography.large-title.fontFamily}", fontSize: 19px, lineHeight: 1.55 }
+  body: { fontFamily: "system-ui, -apple-system, Inter, Segoe UI, sans-serif", fontSize: 16px, lineHeight: 1.5 }
+rounded: { print: 2px, sm: 8px, md: 11px, lg: 14px, sheet: 20px }
 ---
 
 ## Overview
-Feels like a calm iPhone app made for two people. Soft and warm, with nothing loud. Motion is smooth and short.
+It should feel like a journal two people keep, not an app. Quiet page, generous space, the photos and the writing do the talking.
 
-## Colors
-- One accent (pink by default; the user can change it in Theme). Use it for the main action and for small highlights only.
-- Accent **text** on light backgrounds uses `primary-ink` (a darker accent) so it passes WCAG AA (4.5:1). In dark mode the normal accent is fine.
-- Secondary text uses `sub`, tuned to pass AA on both themes.
+## Colours
+- The page is warm paper (light) or warm charcoal (dark) with a very faint grain (`.wall::before`). No blobs, no gradients in the interface.
+- One accent, muted rose by default. Use it for the main action, the + button, the tab underline, places and the heart. Selected chips and choices are ink, not accent.
+- White text goes on `--accent-btn`. Accent text uses `--accent-ink`.
+- Us > Theme offers six papers (`body[data-wall]`) and six muted accents. Old saved colours are mapped by `accentOf()`.
 
-## Typography
-System font (SF Pro on Apple devices). Large titles are tight (−2.5% letter-spacing). Headings use balanced wrapping and paragraphs use pretty wrapping. Numbers use tabular figures.
+## Type
+- Newsreader (Noto Serif SC for Chinese): page titles, section headings, dates, chapter titles, stories, diary, big numbers.
+- System sans: buttons, fields, lists, menus, metadata.
+- Caveat / LXGW WenKai TC: only where someone would really write by hand (print captions, sticky notes).
+- Dates are italic in English and upright in Chinese. No all-caps labels.
 
 ## Layout
-Sidebar on computer, bottom tab bar on phone. Content is one 720px column on every page, so titles and edges never move between tabs. Spacing follows the 4/8/16/24/40 scale.
+- One 720px column on computer; bottom bar on phone.
+- Lists are rows between hairlines. Do not wrap a list, form or section in a box.
+- Home: the cover is a printed picture with the day count underneath, then On this day, then one ruled strip of widgets.
+- Our Story reads like a book: print on one side, writing on the other, a hairline between chapters.
 
-## Elevation & Depth
-Flat cards with a light border. In dark mode cards are smoked glass (translucent over the blurred wall, no extra blur). Real blur is only on the menu/tab bar. Floating things use `--solid`.
+## Depth
+- `--lift` (tight contact + soft ambient) for prints: photos, polaroids, sticky notes, map.
+- `--float` for things above the page: phone bar, pop-ups, toast.
+- Everything else is flat.
 
-## Shapes
-Cards use 20px corners, sheets use 28px, and buttons and chips are pills.
-
-## Components
-Primary button (pill, accent), secondary button (tinted fill), card, list row, segmented control, collapsible bar (`details.sbar`), date picker (`.dp`), lightbox.
-
-## Scrapbook signature
-Memories look like paper: white tilted polaroids, taped notes, and handwriting (Caveat, LXGW WenKai TC for Chinese). Use it only for things the couple made (stories, notes, On this day, the two of them). Menus, forms and settings stay plain.
+## Motion
+- Tabs and sub-tabs change instantly. No page fades, no staggered entrances.
+- Springs are for pop-ups, opening a photo, ticking things off and tapping the heart.
+- Respect "reduce motion".
 
 ## Icons
-Moods, stickers and reactions are heart characters; birthdays, gifts, plans and notes are colourful objects. Both live in `icons.js` (`art("cake")`, `fi(mood)`). Never emoji. Menu, search, close and other controls stay as line icons (`ic()`).
+Moods, stickers and objects live in `icons.js` (`art()`, `fi()`); controls are line icons (`ic()`). Never emoji.
+
+## Words
+Say it the way one of you would: "Keep something", "Write the next chapter", "What shall we do tonight?". Short, plain, no selling. Every new string needs a Chinese line in `i18n.js`.
 
 ## Light and dark
-`html[data-mode]` is `light` or `dark`, set from Us > Theme (Light, Dark, Auto). Write dark rules as `:where(html[data-mode=dark]) .thing{}`, never `@media (prefers-color-scheme)`.
-
-## Do's and Don'ts
-- Do use `--accent-btn` (a deeper accent) behind white text, never `--accent`.
-- Do show a visible focus ring (accent, 3px) for keyboard users.
-- Do keep press feedback at scale .97–.985 and transitions around .2–.5s.
-- Do respect "reduce motion".
-- Don't add new colours. Use the accent, or the success green for "done".
-- Don't put accent-coloured small text on light backgrounds without using `primary-ink`.
+`html[data-mode]` is `light` or `dark`. Write `html[data-mode=dark] .thing{}`, never `@media (prefers-color-scheme)`.

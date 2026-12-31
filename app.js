@@ -310,10 +310,10 @@ function demoPhoto(c1, c2, icon) { const c = document.createElement("canvas"); c
 let _demoPh = null;
 function demoPhotos() { if (_demoPh) return _demoPh; const t = new Date();
   const mk = (id, c1, c2, e, cap, daysAgo, album) => { const d = keyD(new Date(t - daysAgo * DAY)), data = demoPhoto(c1, c2, e); return { id, data, thumb: data, caption: cap, date: d, ts: Date.now() - daysAgo * DAY, kind: "", album }; };
-  return _demoPh = [mk("d1", "#ff9a8b", "#ff6a88", "sunset", "Sunset at Batu Ferringhi", 20, "Penang"), mk("d2", "#a18cd1", "#fbc2eb", "bowl", "Midnight noodles", 45, ""),
-    mk("d3", "#84fab0", "#8fd3f4", "leaf", "Botanic garden walk", 80, ""), mk("d4", "#fccb90", "#d57eeb", "wheel", "Funfair night", 130, "Dates"),
-    mk("d5", "#f6d365", "#fda085", "coffee", "Our café", 200, "Dates"), mk("d6", "#89f7fe", "#66a6ff", "beach", "First beach trip", 300, "Penang"),
-    Object.assign(mk("d7", "#ff758c", "#ff7eb3", "tree", "Christmas market", 0, ""), { date: keyD(new Date(t.getFullYear() - 1, t.getMonth(), t.getDate())), by: 2 })]; }
+  return _demoPh = [mk("d1", "#d9a08a", "#b8685f", "sunset", "Sunset at Batu Ferringhi", 20, "Penang"), mk("d2", "#8a7a8c", "#c9a9a6", "bowl", "Midnight noodles", 45, ""),
+    mk("d3", "#9db08c", "#6f8c7c", "leaf", "Botanic garden walk", 80, ""), mk("d4", "#d8b07a", "#a9695c", "wheel", "Funfair night", 130, "Dates"),
+    mk("d5", "#d9bd8b", "#b58a63", "coffee", "Our café", 200, "Dates"), mk("d6", "#9fb9bd", "#5f8291", "beach", "First beach trip", 300, "Penang"),
+    Object.assign(mk("d7", "#7d8f74", "#4f6656", "tree", "Christmas market", 0, ""), { date: keyD(new Date(t.getFullYear() - 1, t.getMonth(), t.getDate())), by: 2 })]; }
 function demoMsgs() { const n = Date.now(); return [{ id: "m1", t: "Good morning, did you sleep well?", by: 2, ts: n - 5 * 36e5 }, { id: "m2", t: "Yes! Dreamt about the beach trip", by: 1, ts: n - 4.9 * 36e5 }, { id: "m3", t: "Dinner tonight? I'll pick the place", by: 2, ts: n - 3600e3 }]; }
 function demoState() { const t = new Date(), k = n => keyD(new Date(t - n * DAY)), s = DEFAULT();
   s.profile = { n1: "You", n2: "Partner", met: k(820), start: k(700), b1: keyD(new Date(t.getFullYear() - 21, t.getMonth(), t.getDate() + 12)), b2: keyD(new Date(t.getFullYear() - 21, t.getMonth() + 2, 3)), cover: "d1" };
@@ -347,12 +347,8 @@ const sub = { memories: "timeline", together: "bucket" };
 const views = {};
 const ORDER = ["home", "memories", "plans", "chat", "me", "her", "us"];
 const US_PAGES = ["fun"]; let usPage = null;
-function transition(fn, back) {
-  document.documentElement.classList.toggle("back", !!back);
-  if (document.startViewTransition) {
-    $("#screen").classList.add("vt"); const vt = document.startViewTransition(fn); return vt.finished;
-  } fn();
-}
+// tabs change instantly: motion is kept for sheets, photos and small touches
+function transition(fn) { fn(); }
 // every page opens at its top; the second pass beats a phone swipe that is still gliding
 function toTop() { const z = () => window.scrollTo({ top: 0, left: 0, behavior: "instant" }); z(); requestAnimationFrame(z); }
 function go(t) { if (t === "together") t = "plans"; if (US_PAGES.includes(t)) { const same = tab === "us" && usPage === t; usPage = t; if (tab === "us") { if (!same) transition(() => { toTop(); render(true); toTop(); }); return; } t = "us"; }
@@ -371,7 +367,7 @@ function applyResume() { let r = null; try { r = JSON.parse(sessionStorage.getIt
   $$("#tabbar [data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
   if (!r.unread) { const l = Store.msgs[Store.msgs.length - 1]; if (l) ls.set("us_seen", l.ts); }
   requestAnimationFrame(() => window.scrollTo({ top: r.y || 0 })); return true; }
-function countUp() { const n = $(".phero .n"); if (!n) return; const end = +n.textContent.replace(/\D/g, ""); const t0 = performance.now(), D = 1400;
+function countUp() { const n = $(".phero .n"); if (!n || matchMedia("(prefers-reduced-motion: reduce)").matches) return; const end = +n.textContent.replace(/\D/g, ""); const t0 = performance.now(), D = 1400;
   const step = t => { const p = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - p, 4); n.textContent = Math.round(end * e).toLocaleString(); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
 // tilt + spotlight + cursor glow + ripple
 const glow = document.createElement("div"); glow.id = "glow"; glow.style.display = "none";
@@ -390,9 +386,12 @@ addEventListener("pointerdown", e => { lastClick = { x: e.clientX, y: e.clientY 
   if (getComputedStyle(c).position === "static") c.style.position = "relative"; c.style.overflow = "hidden"; c.appendChild(rp); setTimeout(() => rp.remove(), 700); }, { passive: true });
 function placeInd() { const b = $("#tabbar button.active"), i = $("#tabInd"); if (b && i) { i.style.left = b.offsetLeft + "px"; i.style.width = b.offsetWidth + "px"; i.style.top = b.offsetTop + "px"; i.style.height = b.offsetHeight + "px"; i.style.bottom = "auto"; } }
 if (window.ResizeObserver) { const ro = new ResizeObserver(() => placeInd()); setTimeout(() => $$("#tabbar button").forEach(b => ro.observe(b)), 0); }
-const ACCENTS = ["#ff2d6f", "#e11d48", "#a855f7", "#3b82f6", "#10b981", "#f97316"];
-const WALLS = { rose: "Rose", ocean: "Ocean", sunset: "Sunset", mint: "Mint", lavender: "Lavender", night: "Night" };
-function applyTheme() { const t = ls.get("us_theme", {}); document.documentElement.style.setProperty("--accent", t.accent || "#ff2d6f"); document.body.dataset.wall = t.wall || "rose"; if (window.setMode) setMode(t.mode); }
+const ACCENTS = ["#d64560", "#a8433b", "#80608f", "#4f6f8f", "#5a7a58", "#b0622e"];
+// colours saved by older versions keep their place, in the quieter palette
+const OLD_ACCENT = { "#ff2d6f": 0, "#e11d48": 1, "#a855f7": 2, "#3b82f6": 3, "#10b981": 4, "#f97316": 5 };
+const accentOf = c => !c ? ACCENTS[0] : c in OLD_ACCENT ? ACCENTS[OLD_ACCENT[c]] : c;
+const WALLS = { rose: "Cream", ocean: "Mist", sunset: "Apricot", mint: "Sage", lavender: "Lilac", night: "Stone" };
+function applyTheme() { const t = ls.get("us_theme", {}); document.documentElement.style.setProperty("--accent", accentOf(t.accent)); document.body.dataset.wall = t.wall || "rose"; if (window.setMode) setMode(t.mode); }
 function applyWall() { const p = S().profile, ph = p && p.wall && Store.photo(p.wall), w = $("#wall"); w.classList.toggle("has-photo", !!ph); if (ph) $("#wallPhoto").style.backgroundImage = `url("${safeSrc(ph.data)}")`; }
 function morph(from, to) {
   if (from.nodeType !== to.nodeType || from.nodeName !== to.nodeName) { from.replaceWith(to.cloneNode(true)); return; }
@@ -426,7 +425,7 @@ function render(anim) {
 
   if (tab === "us" && !usPage) bindSettings(el);
   { const hl = $('#tabbar [data-tab="her"] span:last-child'); if (hl) hl.textContent = tr("Partner"); }
-  if (anim) countUp();
+  if (anim && !render._counted && $(".phero .n")) { render._counted = 1; countUp(); }
   bind(el);
   placePills(); placeInd(); applyWall(); afterRender();
 }
@@ -452,12 +451,12 @@ function swapBelowSeg() {
   const newSeg = $(".seg", tmp);
   if (!oldSeg || !newSeg || oldSeg.dataset.seg !== newSeg.dataset.seg || oldSeg.parentNode.children.length === 0) {
     el.innerHTML = tmp.innerHTML; bind(el); placePills(); placeInd(); afterRender();
-    const s = $(".seg", el); let n = s && s.nextElementSibling; while (n) { if (n.tagName !== "INPUT") n.classList.add("swap"); n = n.nextElementSibling; } return;
+    const s = $(".seg", el); let n = s && s.nextElementSibling; while (n) { n = n.nextElementSibling; } return;
   }
   // keep title + segmented bar; only replace what is below it
   let n = oldSeg.nextElementSibling; while (n) { const x = n.nextElementSibling; n.remove(); n = x; }
   const add = []; let m = newSeg.nextElementSibling; while (m) { add.push(m); m = m.nextElementSibling; }
-  add.forEach(f => { if (f.tagName !== "INPUT") f.classList.add("swap"); oldSeg.parentNode.appendChild(f); });
+  add.forEach(f => { oldSeg.parentNode.appendChild(f); });
   // anything before the bar that changed (e.g. header buttons) is swapped quietly
   const oldTop = [...oldSeg.parentNode.children].filter(c => c !== oldSeg && !add.includes(c));
   const newTop = [...newSeg.parentNode.children].filter(c => c !== newSeg && !add.includes(c) && c.parentNode === newSeg.parentNode);
@@ -526,7 +525,7 @@ actions.editWidgets = () => { let o = widgetOrder();
     $$("[data-dn]", sh).forEach(b => b.onclick = () => { const i = o.indexOf(b.dataset.dn); [o[i + 1], o[i]] = [o[i], o[i + 1]]; save(sh); });
     $$("[data-on]", sh).forEach(c => c.onchange = () => { const k = c.dataset.on; o = c.checked ? [...o, k] : o.filter(x => x !== k); save(sh); }); };
   const save = sh => { ls.set("us_widgets", o); draw(sh); render(false); };
-  sheet(tr("Home widgets"), `<p class="cap" style="margin:0 0 12px">${tr("Turn widgets on or off and change their order.")}</p><div class="list" id="wl"></div>`, sh => draw(sh)); };
+  sheet(tr("What's on this page"), `<p class="cap" style="margin:0 0 12px">${tr("Choose what you see here, and in what order.")}</p><div class="list" id="wl"></div>`, sh => draw(sh)); };
 views.home = () => {
   const alb = Store.album;
   const p = S().profile, start = parseD(p.start || keyD()), now = new Date();
@@ -547,10 +546,10 @@ views.home = () => {
       <div class="mood-pair"><div><div class="e">${fi(mood[1])}</div><div class="who">${esc(nm(1))}</div></div><div><div class="e">${fi(mood[2])}</div><div class="who">${esc(nm(2))}</div></div></div></button>`,
     love: () => `<div class="w w-s"><div class="wl">${ic("heart")} Thinking of you</div>
       <div class="wb" style="justify-content:center"><button class="nudge-btn" data-act="nudge" aria-label="Send love">${ic("heartf")}</button>
-      <div class="cap" style="text-align:center;margin-top:8px">${nud[other()] ? `${esc(nm(other()))} sent ${nud[other()]} ${nud[other()] === 1 ? "heart" : "hearts"} today` : `Tap to send love`}</div></div></div>`,
+      <div class="cap" style="text-align:center;margin-top:8px">${nud[other()] ? `${esc(nm(other()))} sent ${nud[other()]} ${nud[other()] === 1 ? "heart" : "hearts"} today` : `Send a little love`}</div></div></div>`,
     next: () => `<button class="w w-s" data-act="goCal"><div class="wl">${ic("cal")} ${ann ? (ann.e === "ring" ? "Anniversary" : esc(ann.t)) : "Next"}</div>${ann ? ring(annPct, ann.n) : ""}<div class="cap" style="text-align:center">${ann ? (ann.n === 0 ? "Today!" : "days to go") : ""}</div></button>`,
     q: () => `<button class="w w-s" data-act="qSheet"><div class="wl">${ic("flame")} Daily question</div>
-      <div class="wb"><div class="big">${streak()}<span style="font-size:22px;color:#ff9500">${art("flame")}</span></div><div class="cap">${ans[me()] ? (ans[other()] ? "Both answered — tap to read" : `Waiting for ${esc(nm(other()))}`) : "Answer today's question"}</div></div></button>`
+      <div class="wb"><div class="big">${streak()}<span style="font-size:22px">${art("flame")}</span></div><div class="cap">${ans[me()] ? (ans[other()] ? "Both answered — tap to read" : `Waiting for ${esc(nm(other()))}`) : "Answer today's question"}</div></div></button>`
   };
   const order = widgetOrder();
   return `
@@ -567,11 +566,11 @@ views.home = () => {
       ${p.met && parseD(p.met) <= today0() ? `<div class="known">${daysBetween(parseD(p.met), today0()).toLocaleString()} days since we met</div>` : ""}
       ${p.start ? `<div class="ticker" id="ticker">${tickerChips()}</div>` : ""}
     </div>
-    ${cv ? "" : `<button class="phero-add" data-act="settings">＋ Add a cover photo</button>`}
+    ${cv ? "" : `<button class="phero-add" data-act="settings">＋ Choose our cover photo</button>`}
   </section>`; })()}
   ${onThisDayV()}
   <div class="widgets">${order.map(k => WG[k] ? WG[k]() : "").join("")}</div>
-  <button class="edit-w" data-act="editWidgets">${ic("edit")} ${tr("Edit widgets")}</button>`;
+  <button class="edit-w" data-act="editWidgets">${ic("edit")} ${tr("Rearrange this page")}</button>`;
 };
 function onThisDay() { const t = new Date(), md = keyD(t).slice(5), y = t.getFullYear(), out = [];
   Store.album.forEach(p => { if (p.date && p.date.slice(5) === md && +p.date.slice(0, 4) < y) out.push({ y: +p.date.slice(0, 4), ph: p, t: p.caption }); });
@@ -611,7 +610,7 @@ function upcoming() {
   return out.sort((a, b) => a.n - b.n);
 }
 
-actions.moodSheet = () => sheet("How are you feeling?", `<div class="pair" id="mp"></div><div class="moods" style="margin-top:16px">${window.MOODS.map(m => `<button data-m="${m}" aria-label="${esc(tr(FACE_L[m] || m))}" title="${esc(tr(FACE_L[m] || m))}">${fi(m)}<small class="mood-l">${esc(tr(FACE_L[m] || m))}</small></button>`).join("")}</div>`, (sh, close) => {
+actions.moodSheet = () => sheet("How's your heart today?", `<div class="pair" id="mp"></div><div class="moods" style="margin-top:16px">${window.MOODS.map(m => `<button data-m="${m}" aria-label="${esc(tr(FACE_L[m] || m))}" title="${esc(tr(FACE_L[m] || m))}">${fi(m)}<small class="mood-l">${esc(tr(FACE_L[m] || m))}</small></button>`).join("")}</div>`, (sh, close) => {
   const draw = () => { const md = S().moods[keyD()] || {}; $("#mp", sh).innerHTML = [1, 2].map(i => `<div><div class="who">${esc(nm(i))}</div><div class="big">${fi(md[i])}</div></div>`).join(""); $$("[data-m]", sh).forEach(b => b.classList.toggle("sel", fk(md[me()]) === b.dataset.m)); };
   draw(); $$("[data-m]", sh).forEach(b => b.onclick = () => { actions.mood(b); draw(); setTimeout(close, 450); });
 });
@@ -685,11 +684,11 @@ function timelineV() {
     return yr + `<article class="chapter${ph ? " with-photo" : ""}${it.fixed ? " first" : ""}" data-chid="${it.id}">
       ${(() => { const ids = chPhotos(it); if (!ids.length) return "";
         const shown = ids.slice(0, 3), more = ids.length - shown.length;
-        return `<div class="ch-scrap n${shown.length}"><img class="scrap-bg" src="${th(Store.photo(shown[0]))}" alt="" aria-hidden="true">${shown.map((id, k) => `<button class="pola p${k}" aria-label="${tr("Open photo")} ${k + 1}" data-act="openPhoto" data-id="${id}"><img src="${k ? th(Store.photo(id)) : big(Store.photo(id))}" loading="lazy" decoding="async" alt="">${k === shown.length - 1 && more > 0 ? `<span class="more">+${more}</span>` : ""}</button>`).join("")}</div>`; })()}
+        return `<div class="ch-scrap n${shown.length}">${shown.map((id, k) => `<button class="pola p${k}" aria-label="${tr("Open photo")} ${k + 1}" data-act="openPhoto" data-id="${id}"><img src="${k ? th(Store.photo(id)) : big(Store.photo(id))}" loading="lazy" decoding="async" alt="">${k === shown.length - 1 && more > 0 ? `<span class="more">+${more}</span>` : ""}</button>`).join("")}</div>`; })()}
       <div class="ch-body">${ph && !it.fixed ? `<span class="ch-sticker">${fi(it.mood || "heart")}</span>` : ""}<div class="ch-date">${d ? d.toLocaleDateString(LOC(), { day: "numeric", month: "long" }) : ""}</div>
-      <h3 class="${ph ? "hand" : ""}">${esc(it.title)}${it.fixed ? " " + ic("heartf") : ""}</h3>${it.loc ? `<button class="loc-tag" data-act="showOnMap" data-id="${it.id}">${ic("pin")} ${esc(it.loc.name || tr("On the map"))}</button>` : ""}${it.text ? `<p class="ch-text">${esc(it.text)}</p>` : ""}${it.fixed ? "" : chBadges(it)}${it.loc && isFinite(it.loc.lat) ? miniMap(it) : ""}
+      <h3>${esc(it.title)}${it.fixed ? " " + ic("heartf") : ""}</h3>${it.loc ? `<button class="loc-tag" data-act="showOnMap" data-id="${it.id}">${ic("pin")} ${esc(it.loc.name || tr("On the map"))}</button>` : ""}${it.text ? `<p class="ch-text">${esc(it.text)}</p>` : ""}${it.fixed ? "" : chBadges(it)}${it.loc && isFinite(it.loc.lat) ? miniMap(it) : ""}
       ${it.fixed ? "" : !mine(it) ? `<div class="ch-by">Added by ${esc(nm(it.by))}</div>` : `<div class="ch-actions"><button class="ch-del" data-act="editMoment" data-id="${it.id}">Edit</button><button class="ch-del" data-act="delMoment" data-id="${it.id}">Delete</button></div>`}</div></article>`; }).join("")}
-    <button class="chapter add" data-act="addMoment"><span>＋</span> Add the next chapter</button></div>`;
+    <button class="chapter add" data-act="addMoment"><span>＋</span> Write the next chapter</button></div>`;
 }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-stk]"); if (!b) return; const f = b.closest("form"); if (!f || !f.mood) return; f.mood.value = b.dataset.stk; $$("[data-stk]", f).forEach(x => x.classList.toggle("on", x === b)); });
 function miniMap(it) { const z = 14, n = 2 ** z, lat = it.loc.lat * Math.PI / 180;
@@ -707,7 +706,7 @@ function galleryV() {
   const cur = sub.album && albums.includes(sub.album) ? sub.album : "";
   const list = cur ? all.filter(p => p.album === cur) : all;
   const chips = `<div class="chips">${["", ...albums].map(x => `<button class="chip${x === cur ? " on" : ""}" data-act="album" data-a="${esc(x)}">${x ? esc(x) : "All"}</button>`).join("")}<button class="chip" data-act="newAlbum">＋ New album</button></div>`;
-  if (!list.length) return chips + `<div class="card empty">No photos yet.<br><br><button class="btn small" data-act="pickPhotos">Add photos</button></div>`;
+  if (!list.length) return chips + `<div class="card empty">No photos here yet. Start with one you love.<br><br><button class="btn small" data-act="pickPhotos">Add photos</button></div>`;
   const groups = {}; list.forEach(p => { const k = (p.date || "").slice(0, 7); (groups[k] = groups[k] || []).push(p); });
   let i = 0;
   const mon = k => parseD(k + "-01") ? parseD(k + "-01").toLocaleDateString(LOC(), { month: "short", year: "numeric" }) : "";
@@ -720,7 +719,7 @@ function placesV() { const it = mapItems();
   return `<div class="mapwrap card" style="padding:0"><div id="map" data-keep="map"></div>
     <form class="map-search" id="mapSearch"><input class="field" name="q" placeholder="Search a place…" autocomplete="off"><button class="btn small">Search</button></form></div>
     <p class="hint">Tip: tap the map to start a new chapter right there.</p>
-    <div class="list">${it.length ? it.map(p => `<div class="row plain">${p.ph ? `<img class="row-ph" src="${th(p.ph)}" alt="">` : `<div class="dot" style="background:var(--accent)">${ic("pin")}</div>`}
+    <div class="list">${it.length ? it.map(p => `<div class="row plain">${p.ph ? `<img class="row-ph" src="${th(p.ph)}" alt="">` : `<div class="dot pin-dot">${ic("pin")}</div>`}
       <div class="grow" data-act="flyTo" data-id="${p.id}" style="cursor:pointer"><div class="t">${esc(p.title)}</div><div class="s">${ic("pin")} ${esc(p.name || "")}${p.date ? " · " + fmtD(p.date) : ""}</div></div>
       ${p.kind === "ch" ? `<button class="del" aria-label="${tr("Open story")}" data-act="openCh" data-id="${p.id}" title="Open story">›</button>` : mine(p) ? `<button class="del" aria-label="${tr("Delete place")}" data-act="delPlace" data-id="${p.id}">${ic("x")}</button>` : ""}</div>`).join("")
       : `<div class="empty">No places yet. Add a chapter with a place, or a photo with location — it shows up here automatically</div>`}</div>`; }
@@ -986,16 +985,16 @@ views.me = () => { const w = (S().wish || {})[me()] || [], pw = (S().wish || {})
   let body;
   if (sub.me === "gifts") body = `<p class="hint">${ic("lock")} Only you can see this.</p>
       <form class="inline-add" data-act="addGift"><input class="field" name="t" placeholder="Gift idea for ${esc(nm(other()))}…" required><button class="btn">Add</button></form>
-      <div class="list">${P.gifts.length ? P.gifts.map(g => `<div class="row plain ${g.done ? "done" : ""}"><button class="check ${g.done ? "on" : ""}" aria-pressed="${!!g.done}" aria-label="${esc(g.t)}" data-act="togGift" data-id="${g.id}">${g.done ? ic("check") : ""}</button><div class="grow" data-act="editGift" data-id="${g.id}" style="cursor:text"><div class="t">${esc(g.t)}</div></div><button class="del" aria-label="${tr("Delete")}" data-act="delGift" data-id="${g.id}">${ic("x")}</button></div>`).join("") : `<div class="empty">No ideas yet</div>`}</div>
-      ${pw.length ? `<div class="section-h">${esc(nm(other()))}'s wishlist</div><div class="list">${pw.map(x => `<div class="row plain"><div class="grow"><div class="t">${esc(x.t)}</div>${x.link ? `<a class="s" href="${esc(safeHref(x.link))}" target="_blank" rel="noopener" style="color:var(--accent)">${ic("link")} ${tr("Open link")}</a>` : ""}</div>
+      <div class="list">${P.gifts.length ? P.gifts.map(g => `<div class="row plain ${g.done ? "done" : ""}"><button class="check ${g.done ? "on" : ""}" aria-pressed="${!!g.done}" aria-label="${esc(g.t)}" data-act="togGift" data-id="${g.id}">${g.done ? ic("check") : ""}</button><div class="grow" data-act="editGift" data-id="${g.id}" style="cursor:text"><div class="t">${esc(g.t)}</div></div><button class="del" aria-label="${tr("Delete")}" data-act="delGift" data-id="${g.id}">${ic("x")}</button></div>`).join("") : `<div class="empty">No ideas yet. Listen for hints.</div>`}</div>
+      ${pw.length ? `<div class="section-h">${esc(nm(other()))}'s wishlist</div><div class="list">${pw.map(x => `<div class="row plain"><div class="grow"><div class="t">${esc(x.t)}</div>${x.link ? `<a class="s" href="${esc(safeHref(x.link))}" target="_blank" rel="noopener" style="color:var(--accent-ink)">${ic("link")} ${tr("Open link")}</a>` : ""}</div>
         <button class="btn small ${x.got ? "" : "sec"}" data-act="gotWish" data-id="${x.id}">${x.got ? ic("gift") + " " + (lang() === "zh" ? "已准备" : "Got it") : "I'll get this"}</button></div>`).join("")}</div><p class="hint">${esc(nm(other()))} can't see what you mark.</p>` : ""}`;
   else if (sub.me === "diary") body = `<p class="hint">${ic("lock")} Private diary — only you can read it.</p>
-      <form data-act="addDiary" class="card"><textarea class="field" name="t" placeholder="How was today?" required style="min-height:100px"></textarea><button class="btn">Save entry</button></form>
+      <form data-act="addDiary" class="card"><textarea class="field" name="t" placeholder="What do you want to remember about today?" required style="min-height:100px"></textarea><button class="btn">Keep this day</button></form>
       ${[...P.diary].sort((a, b) => b.date.localeCompare(a.date)).map(d => `<div class="card"><div class="ch-date">${fmtD(d.date)}</div><p style="white-space:pre-wrap;margin:8px 0 0;line-height:1.5">${esc(d.t)}</p>
-        <div class="ch-actions"><button class="ch-del" data-act="editDiary" data-id="${d.id}">Edit</button><button class="ch-del" data-act="delDiary" data-id="${d.id}">Delete</button></div></div>`).join("") || `<div class="card empty">No entries yet</div>`}`;
+        <div class="ch-actions"><button class="ch-del" data-act="editDiary" data-id="${d.id}">Edit</button><button class="ch-del" data-act="delDiary" data-id="${d.id}">Delete</button></div></div>`).join("") || `<div class="card empty">Nothing written yet</div>`}`;
   else body = `<p class="hint">${ic("gift")} ${esc(nm(other()))} can see your wishlist, so they know what you'd love.</p>
-      <form class="card" data-act="addWish"><input class="field" name="t" placeholder="Something you'd love…" required><input class="field" name="link" placeholder="Link (optional)" type="url"><button class="btn">Add to wishlist</button></form>
-      <div class="list">${w.length ? w.map(x => `<div class="row plain"><div class="grow" data-act="editWish" data-id="${x.id}" style="cursor:text"><div class="t">${esc(x.t)}</div>${x.link ? `<div class="s">${esc(x.link.replace(/^https?:\/\//, "").slice(0, 40))}</div>` : ""}</div><button class="del" aria-label="${tr("Delete")}" data-act="delWish" data-id="${x.id}">${ic("x")}</button></div>`).join("") : `<div class="empty">Your wishlist is empty</div>`}</div>`;
+      <form class="card" data-act="addWish"><input class="field" name="t" placeholder="Something you'd love…" required><input class="field" name="link" placeholder="Link (optional)" type="url"><button class="btn">Put it on my list</button></form>
+      <div class="list">${w.length ? w.map(x => `<div class="row plain"><div class="grow" data-act="editWish" data-id="${x.id}" style="cursor:text"><div class="t">${esc(x.t)}</div>${x.link ? `<div class="s">${esc(x.link.replace(/^https?:\/\//, "").slice(0, 40))}</div>` : ""}</div><button class="del" aria-label="${tr("Delete")}" data-act="delWish" data-id="${x.id}">${ic("x")}</button></div>`).join("") : `<div class="empty">Nothing on your list yet</div>`}</div>`;
   return `<div class="top"><div><div class="date-sub">${esc(nm(me()))} · ${tr("Just for you")}</div><h1 class="large">${tr("Me")}</h1></div><div class="top-btns"><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button></div></div>
   ${seg("me", [["wish", "My wishlist"], ["gifts", "Gift ideas"], ["diary", "Diary"]])}${body}`; };
 actions.addWish = f => { const t = f.t.value.trim(), link = f.link.value.trim(); if (!t) return; Store.update(s => myWish(s).push({ id: uid(), t, link: /^https?:\/\//.test(link) ? link : "" })); toast("Added"); };
@@ -1023,9 +1022,9 @@ views.us = () => { if (usPage && views[usPage]) return `<button class="back-btn"
 actions.usBack = () => go("us");
 actions.usPlans = () => go("together"); actions.usFun = () => go("fun"); actions.usMe = () => go("me");
 // one big + button
-const FAB_ITEMS = [["ch", "book", "New chapter", "A story with photo & place", "#ff2d6f"], ["ph", "photo", "Photos", "Add photos or videos", "#ff9500"], ["dt", "cal", "Plan a date", "Put it on our calendar", "#5856d6"],
-  ["nt", "mail", "Love note", "Stick a note for them", "#ff6b9a"], ["bk", "sparkle", "Bucket list", "Something to do together", "#34c759"], ["hr", "bulb", "About Partner", "Save something you noticed", "#af52de"]];
-actions.fab = () => sheet("Add something", `<div class="fab-grid">${FAB_ITEMS.map(([k, e, t, s, c], i) => `<button class="fab-tile" data-k="${k}" style="--c:${c};--i:${i}"><span class="fab-ic">${art(e)}</span><b>${tr(t)}</b><small>${tr(s)}</small></button>`).join("")}</div>`, (sh, close) => {
+const FAB_ITEMS = [["ch", "book", "New chapter", "A day worth keeping", "#ff2d6f"], ["ph", "photo", "Photos", "A few more for the album", "#b0622e"], ["dt", "cal", "Plan a date", "Something to look forward to", "#5856d6"],
+  ["nt", "mail", "Love note", "Leave it where they'll find it", "#ff6b9a"], ["bk", "sparkle", "Bucket list", "One day, the two of us", "#34c759"], ["hr", "bulb", "About Partner", "A small thing you noticed", "#af52de"]];
+actions.fab = () => sheet(tr("Keep something"), `<div class="fab-grid">${FAB_ITEMS.map(([k, e, t, s, c], i) => `<button class="fab-tile" data-k="${k}" style="--c:${c};--i:${i}"><span class="fab-ic">${art(e)}</span><b>${tr(t)}</b><small>${tr(s)}</small></button>`).join("")}</div>`, (sh, close) => {
   $$(".fab-tile", sh).forEach(b => { b.onclick = () => { close(); setTimeout(() => fabGo(b.dataset.k), 220); }; }); }, { cls: "fab-sheet" });
 function fabGo(v) {
   if (v === "ch") actions.addMoment();
@@ -1048,8 +1047,8 @@ function checklist(key, items, ph) {
 const bucketV = () => checklist("bucket", S().bucket, "Something to do together…");
 const datesV = () => {
   const open = S().ideas.filter(i => !i.done);
-  return `<div class="spin-box" id="spin"><span>${open.length ? "Tap spin for tonight's date" : "Add some date ideas!"}</span></div>
-  <button class="btn" data-act="spin" style="margin-bottom:18px">Spin a date</button>${checklist("ideas", S().ideas, "New date idea…")}`;
+  return `<div class="spin-box" id="spin"><span>${open.length ? "What shall we do tonight?" : "Add some date ideas!"}</span></div>
+  <button class="btn" data-act="spin" style="margin-bottom:18px">Pick one for us</button>${checklist("ideas", S().ideas, "New date idea…")}`;
 };
 actions.addItem = f => { const t = f.t.value.trim(); if (!t) return; Store.update(s => s[f.dataset.k].push({ id: uid(), t, done: false, by: me() })); haptic(); };
 actions.toggle = b => { Store.update(s => { const i = s[b.dataset.k].find(x => x.id === b.dataset.id); i.done = !i.done; i.doneAt = i.done ? keyD() : null; }); haptic(); };
@@ -1067,7 +1066,7 @@ actions.spin = () => {
 const calV = () => {
   const up = upcoming(), t = today0();
   const past = S().events.filter(e => !e.yearly && parseD(e.date) < t).sort((a, b) => b.date.localeCompare(a.date));
-  return `<button class="btn" data-act="addEvent" style="margin-bottom:16px">＋ Add date or plan</button>
+  return `<button class="btn" data-act="addEvent" style="margin-bottom:16px">＋ Add a day to look forward to</button>
   <div class="list">${up.map(u => `<div class="row"><div class="dot" style="--c:${u.c}">${art(u.e)}</div><div class="grow"><div class="t">${esc(u.t)}</div><div class="s">${u.d.toLocaleDateString(LOC(), { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</div></div><div class="badge">${inDays(u.n)}</div></div>`).join("")}</div>
   ${S().events.length ? `<div class="section-h">Your plans</div><div class="list">${S().events.map(e => `<div class="row plain"><div class="grow"><div class="t">${esc(e.title)}</div><div class="s">${fmtD(e.date)}${e.yearly ? " · every year" : ""}</div></div>${mine(e) ? `<button class="del" aria-label="${tr("Edit")}" data-act="editEvent" data-id="${e.id}">${ic("edit")}</button><button class="del" aria-label="${tr("Delete")}" data-act="delEvent" data-id="${e.id}">${ic("x")}</button>` : `<span class="badge">${esc(nm(e.by))}</span>`}</div>`).join("")}</div>` : ""}
   ${past.length ? `<p style="color:var(--sub);font-size:13px;margin:4px">${past.length} past plan(s)</p>` : ""}`;
@@ -1089,9 +1088,9 @@ const notesV = () => `<div class="notes-wrap"><div class="notes-side"><button cl
   ${S().notes.length ? `<div class="notes stk">${[...S().notes].reverse().map((n, i) => `<div class="note" style="background:${NOTE_COLORS[n.c % NOTE_COLORS.length]};animation-delay:${i * 30}ms;transform:rotate(${((n.c * 7) % 5) - 2}deg)">${noteImg(n) ? `<img src="${noteImg(n)}">` : ""}${n.t ? `<p>${esc(n.t)}</p>` : ""}<small><span>— ${esc(nm(n.by))}, ${fmtD(n.d)}</span>${n.by === me() ? `<span>${n.t ? `<button aria-label="${tr("Edit")}" data-act="editNote" data-id="${n.id}" style="opacity:.6;margin-right:8px">${ic("edit")}</button>` : ""}<button aria-label="${tr("Delete")}" data-act="delNote" data-id="${n.id}" style="opacity:.6">${ic("x")}</button></span>` : ""}</small></div>`).join("")}</div>` : `<div class="card empty">No notes yet</div>`}</div></div>`;
 actions.addNote = f => { const t = f.t.value.trim(); if (!t) return; Store.update(s => s.notes.push({ id: uid(), t, by: me(), d: keyD(), c: Math.floor(Math.random() * 6) })); toast("Note stuck"); };
 actions.doodle = () => sheet("Doodle", `<canvas class="doodle" id="cv" width="700" height="700"></canvas>
-  <div class="colors">${["#111", "#ff2d6f", "#a855f7", "#3b82f6", "#22c55e", "#f59e0b"].map((c, i) => `<button data-c="${c}" class="${i ? "" : "on"}" style="background:${c}"></button>`).join("")}<button id="clr" style="width:auto;padding:0 12px;border-radius:16px;background:var(--fill);font-size:14px;font-weight:600">Clear</button></div>
+  <div class="colors">${["#2a2422", "#d64560", "#80608f", "#4f6f8f", "#5a7a58", "#d09a3c"].map((c, i) => `<button data-c="${c}" class="${i ? "" : "on"}" style="background:${c}"></button>`).join("")}<button id="clr" style="width:auto;padding:0 12px;border-radius:16px;background:var(--fill);font-size:14px;font-weight:600">Clear</button></div>
   <button class="btn" id="sendD">Stick on the wall</button>`, (sh, close) => {
-  const cv = $("#cv", sh), x = cv.getContext("2d"); let col = "#111", drawing = false, last = null, used = false;
+  const cv = $("#cv", sh), x = cv.getContext("2d"); let col = "#2a2422", drawing = false, last = null, used = false;
   x.lineCap = x.lineJoin = "round"; x.lineWidth = 9;
   const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
   cv.onpointerdown = e => { drawing = true; last = pt(e); cv.setPointerCapture(e.pointerId); };
@@ -1202,8 +1201,8 @@ const settingsHTML = () => { const p = S().profile; return `${Store.mode === "cl
   </div></div>` : ""}<div class="section-h">${tr("Theme")}</div><div class="us-sec">
   <div class="card">
     <label class="lbl">${tr("Appearance")}</label><div class="choice modes">${[["light", "sun", "Light"], ["dark", "moon", "Dark"], ["auto", "contrast", "Auto"]].map(([k, e, t]) => { const on = (ls.get("us_theme", {}).mode || "auto") === k; return `<button data-setmode="${k}" class="${on ? "on" : ""}" aria-pressed="${on}"><span aria-hidden="true">${ic(e)}</span> ${tr(t)}</button>`; }).join("")}</div>
-    <label class="lbl">Accent colour</label><div class="colors">${ACCENTS.map(c => `<button data-accent="${c}" aria-label="${tr("Accent colour")} ${c}" class="${(ls.get("us_theme", {}).accent || ACCENTS[0]) === c ? "on" : ""}" style="background:${c}"></button>`).join("")}</div>
-    <label class="lbl">Background</label><div class="walls">${Object.entries(WALLS).map(([k, n]) => `<button data-wallk="${k}" class="wsw ws-${k}${(ls.get("us_theme", {}).wall || "rose") === k ? " on" : ""}"><span>${n}</span></button>`).join("")}</div>
+    <label class="lbl">Accent colour</label><div class="colors">${ACCENTS.map(c => `<button data-accent="${c}" aria-label="${tr("Accent colour")} ${c}" class="${accentOf(ls.get("us_theme", {}).accent) === c ? "on" : ""}" style="background:${c}"></button>`).join("")}</div>
+    <label class="lbl">Paper</label><div class="walls">${Object.entries(WALLS).map(([k, n]) => `<button data-wallk="${k}" class="wsw ws-${k}${(ls.get("us_theme", {}).wall || "rose") === k ? " on" : ""}"><span>${n}</span></button>`).join("")}</div>
   </div></div><div class="section-h">${tr("Language")}</div><div class="us-sec">
   <div class="choice"><button data-lang="en" class="${lang() === "en" ? "on" : ""}">English</button><button data-lang="zh" class="${lang() === "zh" ? "on" : ""}">中文</button></div></div><div class="section-h">${tr("Reminders")}</div><div class="us-sec">
   <div class="list">
@@ -1478,7 +1477,7 @@ views.her = () => { const P = HP(), who = esc(nm(other()));
   ${seg("her", [["notes", "Notebook"], ["coach", "AI coach"], ["insights", "Insights"]])}${body}`; };
 function herNotesV() { const P = HP(), list = P.her.filter(x => herFilter === "all" || x.cat === herFilter).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
   const count = k => P.her.filter(x => x.cat === k).length;
-  return `${P.her.length ? `<button class="btn" data-act="herAdd" style="margin-bottom:16px">${ic("plus")} ${tr("Add note")}</button>` : ""}<div class="chips her-chips"><button class="chip${herFilter === "all" ? " on" : ""}" data-act="herF" data-k="all">${tr("All")} ${P.her.length}</button>${HER_CATS.map(([k, e, t]) => count(k) ? `<button class="chip${herFilter === k ? " on" : ""}" data-act="herF" data-k="${k}">${art(e)} ${tr(t)} ${count(k)}</button>` : "").join("")}</div>
+  return `${P.her.length ? `<button class="btn" data-act="herAdd" style="margin-bottom:16px">${ic("plus")} ${tr("Write something down")}</button>` : ""}<div class="chips her-chips"><button class="chip${herFilter === "all" ? " on" : ""}" data-act="herF" data-k="all">${tr("All")} ${P.her.length}</button>${HER_CATS.map(([k, e, t]) => count(k) ? `<button class="chip${herFilter === k ? " on" : ""}" data-act="herF" data-k="${k}">${art(e)} ${tr(t)} ${count(k)}</button>` : "").join("")}</div>
   ${list.length ? `<div class="list">${list.map(x => { const c = herCat(x.cat); return `<div class="row plain her-row"><span class="her-ic">${art(c[1])}</span><div class="grow" data-act="herEdit" data-id="${x.id}" style="cursor:pointer"><div class="t">${esc(x.t)}</div><div class="s">${tr(c[2])} · ${fmtD(x.date)}</div></div><button class="del" aria-label="${tr("Delete")}" data-act="herDel" data-id="${x.id}">${ic("x")}</button></div>`; }).join("")}</div>`
    : `<div class="card empty her-empty"><div style="font-size:44px;">${art("bulb")}</div><b>${tr("Start your notebook")}</b><p>${tr("Write down anything you notice — what they love, hate, their habits, how their day went. The AI coach learns from it.")}</p><button class="btn" data-act="herAdd">${tr("Add the first note")}</button></div>`}`; }
 function herCoachV() { const P = HP();
@@ -1557,7 +1556,7 @@ addEventListener("appinstalled", () => { installEvt = null; toast(tr("Installed"
 const isApp = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone;
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 function installCard() { if (isApp()) return "";
-  return `<div class="card install"><img src="icon-192.png" alt=""><div class="grow"><b>${tr("Put Us on your home screen")}</b><small>${tr("Opens full screen like a real app")}</small></div><button class="btn small" data-act="install">${tr("Install")}</button></div>`; }
+  return `<div class="card install"><img src="icon-192.png" alt=""><div class="grow"><b>${tr("Put Us on your home screen")}</b><small>${tr("One tap away, whenever you miss each other")}</small></div><button class="btn small" data-act="install">${tr("Install")}</button></div>`; }
 actions.install = async () => { if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice; if (r.outcome === "accepted") installEvt = null; return; }
   const ios = isIOS();
   sheet(tr("Add to home screen"), `<div class="inst-steps">${(ios ? [["1", "Open this page in Safari"], ["2", "Tap the Share button at the bottom"], ["3", "Scroll and tap \"Add to Home Screen\""], ["4", "Tap Add — the app icon appears on your phone"]]
