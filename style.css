@@ -125,7 +125,16 @@ svg.i{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-l
 .nudge-btn{width:74px;height:74px;border-radius:50%;margin:6px auto 0;display:grid;place-items:center;font-size:34px;color:#fff;
   background:linear-gradient(135deg,#ff6b9d,#ff2d6f);box-shadow:0 10px 24px rgba(255,45,111,.45),inset 0 2px 0 rgba(255,255,255,.4);transition:transform .5s var(--spring)}
 .nudge-btn:active{transform:scale(.85)}
-.burst{position:fixed;pointer-events:none;z-index:300;font-size:26px;animation:fly 1.1s var(--ease) forwards}
+.burst{position:fixed;pointer-events:none;z-index:300;font-size:26px;color:var(--accent,#ff2d6f);animation:fly 1.1s var(--ease) forwards}
+/* v84: SVG icons in place of emoji */
+.burst svg.i{filter:drop-shadow(0 3px 6px rgba(255,45,111,.35))}
+.tile .e,.otd-ph,.dot,.face.front{color:#fff}
+.pin-ic span svg.i{transform:rotate(45deg)}
+.moods button{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--accent)}
+.moods .mood-l{font-size:10px;font-weight:600;color:var(--sub);line-height:1.1;text-align:center}
+.mood-pair .e,.pair .big,.ch-sticker,.stk-pick button,.rx-pick button,.bub .rx{color:var(--accent)}
+.bub .rx svg.i+svg.i{margin-left:2px}
+.check svg.i{width:.9em;height:.9em}
 @keyframes fly{to{transform:translate(var(--x),var(--y)) scale(.4) rotate(var(--r));opacity:0}}
 
 /* mood widget */

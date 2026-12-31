@@ -69,7 +69,8 @@ window.LOVE_QUIZ = [
 ];
 window.LOVE_NAMES = { W: "Words of affirmation", A: "Acts of service", G: "Receiving gifts", Q: "Quality time", T: "Physical touch" };
 
-window.MOODS = ["😍","🥰","😊","😌","😴","🤒","😢","😤","🥺","🤩"];
+// mood keys, rendered as SVG faces in app.js (FACE / FACE_L)
+window.MOODS = ["love", "adore", "happy", "calm", "sleepy", "sick", "sad", "angry", "plead", "excited"];
 
 // ── 中文 ──
 window.QUESTIONS_ZH = [
