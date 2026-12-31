@@ -1590,3 +1590,16 @@ button.row:active,.sbar summary:active,.hub-row:active{transform:none!important;
 .sheet.drag{transition:none!important}
 .backdrop{transition:opacity .42s var(--glide)!important}
 @media (prefers-reduced-motion:reduce){.tabbar .ind,.seg .pill,.choice .pill,.sheet,.backdrop,.tabbar button{transition-duration:.01ms!important}}
+
+/* ═══ v92 ═══ computer: "+ New" in the side bar. phone: the round + stays put above the bar */
+.tabbar .side-new{display:none}
+@media (min-width:900px){
+ #fab{display:none!important}
+ .tabbar .side-new{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;margin:0 2px 18px;padding:10px 16px;border-radius:999px;corner-shape:round;background:var(--accent-btn);color:#fff;font-size:16px;font-weight:600;letter-spacing:-.015em}
+ .tabbar .side-new svg{font-size:17px;stroke-width:2.4}
+ .brand{padding-bottom:16px}
+}
+@media (hover:hover){.side-new:hover{filter:brightness(1.06)}}
+/* narrow enough that the + and the heart can never share the same spot */
+@media (max-width:899px){.nudge-btn{width:min(66px,15vw);height:min(66px,15vw);font-size:28px}}
+@media (max-width:385px){#fab{width:48px;height:48px;right:10px}.nudge-btn{width:50px;height:50px;font-size:23px}}

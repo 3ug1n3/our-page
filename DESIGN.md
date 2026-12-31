@@ -39,8 +39,8 @@ Apple structure on a warm, quiet light. System font everywhere, content first.
 SF Pro / system sans only. Numbers are tabular. Handwriting (Caveat, LXGW WenKai TC) only on sticky notes and polaroid captions. No serif, no italics, no all-caps labels.
 
 ## Layout
-- Computer: floating frosted side bar, one 720px column, round + at the bottom right. No add button in the side bar.
-- Phone: frosted bottom bar, round + above it. On Home it steps above the "Thinking of you" card (`dodgeFab()`).
+- Computer: floating frosted side bar with "+ New" under the name, one 720px column. No round +.
+- Phone: frosted bottom bar, round + above it. It never moves; the heart on Home is kept clear of its column.
 - Home order: invite strip (until paired), cover, widgets, On this day.
 - Photos: three columns, 3px gaps. Notes: writing on the left, board on the right.
 

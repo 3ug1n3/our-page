@@ -390,7 +390,7 @@ addEventListener("pointerdown", e => { lastClick = { x: e.clientX, y: e.clientY 
 // menu highlight: glides on a tap, jumps on load / resize. Its target is worked out, not measured mid-animation
 let indKey = "";
 function placeInd(glide) { const bar = $("#tabbar"), i = $("#tabInd"), b = $("button.active", bar); if (!b || !i) return; let x, y, w, h;
-  if (innerWidth < 900) { const bs = $$("button", bar), c = getComputedStyle(bar), pl = parseFloat(c.paddingLeft), u = (bar.clientWidth - pl - parseFloat(c.paddingRight)) / (bs.length + 2);
+  if (innerWidth < 900) { const bs = $$("[data-tab]", bar), c = getComputedStyle(bar), pl = parseFloat(c.paddingLeft), u = (bar.clientWidth - pl - parseFloat(c.paddingRight)) / (bs.length + 2);
     x = pl + bs.indexOf(b) * u; w = u * 3; y = b.offsetTop; h = b.offsetHeight; }
   else { x = b.offsetLeft; y = b.offsetTop; w = b.offsetWidth; h = b.offsetHeight; }
   if (!w) return; const k = [x, y, w, h].map(v => Math.round(v * 10)).join(); if (k === indKey) return;
@@ -440,7 +440,7 @@ function render(anim) {
   bind(el);
   placePills(); placeInd(); applyWall(); afterRender();
 }
-function afterRender() { if (tab === "memories" && sub.memories === "places") initMap(); if (tab === "chat") { const l = $("#chatList"); if (l) l.scrollTop = l.scrollHeight; markChatSeen(); } updateBadges(); dodgeFab(); }
+function afterRender() { if (tab === "memories" && sub.memories === "places") initMap(); if (tab === "chat") { const l = $("#chatList"); if (l) l.scrollTop = l.scrollHeight; markChatSeen(); } updateBadges(); }
 let refreshQueued = false;
 function refresh(force) {
   if (document.querySelector(".tilt.hov") && !force) { clearTimeout(refresh._t); refresh._t = setTimeout(() => refresh(force), 400); return; }
@@ -450,7 +450,7 @@ function refresh(force) {
   refreshQueued = true; requestAnimationFrame(() => { refreshQueued = false; render(false); });
 }
 $$("#tabbar [data-tab]").forEach(b => b.addEventListener("click", () => go(b.dataset.tab)));
-$("#fab").addEventListener("click", () => { haptic(); actions.fab(); });
+["#fab", "#sideNew"].forEach(k => $(k).addEventListener("click", () => { haptic(); actions.fab(); }));
 
 function seg(name, items) {
   const cur = sub[name];
@@ -478,12 +478,6 @@ function swapBelowSeg() {
   $$("button[data-segk]", oldSeg).forEach(b => b.classList.toggle("on", sub[oldSeg.dataset.seg] === b.dataset.segk));
   bind(el); placePills(); afterRender();
 }
-// phone: the round + steps above the "Thinking of you" card instead of covering its heart
-function dodgeFab() { const f = $("#fab"), c = tab === "home" && innerWidth < 900 && $(".nudge-btn"); if (!f) return; let up = 0;
-  if (c && !f.hidden) { const r = c.closest(".w").getBoundingClientRect(), cs = getComputedStyle(f), h = f.offsetHeight, bot = innerHeight - parseFloat(cs.bottom), top = bot - h, left = innerWidth - parseFloat(cs.right) - f.offsetWidth;
-    if (r.right > left - 8 && r.bottom > top - 8 && r.top < bot + 8) up = bot - r.top + 10; }
-  f.style.translate = up ? `0 ${-Math.round(up)}px` : ""; }
-addEventListener("scroll", dodgeFab, { passive: true }); addEventListener("resize", dodgeFab);
 // segments are equal-width, so the pill is one segment wide and moves by whole steps of itself.
 // It remembers where it was: if a render replaced it, it starts at the old step and glides to the new one.
 const pillAt = {};
