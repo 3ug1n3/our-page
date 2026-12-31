@@ -555,7 +555,7 @@ views.home = () => {
   const order = widgetOrder();
   return `
   <div class="top"><div><div class="date-sub">${now.toLocaleDateString(LOC(), { weekday: "long", day: "numeric", month: "long" })}</div><h1 class="large">Hi, ${esc(nm(me()))}</h1></div>
-  <div class="top-btns"><button class="add-btn" data-act="fab">${ic("plus")}<span>${tr("Add")}</span></button><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button></div></div>
+  <div class="top-btns"><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button></div></div>
   ${Store.mode === "cloud" && Store.members && Store.members.length < 2 ? `<div class="card" style="text-align:center;margin-bottom:16px"><div style="font-size:15px;color:var(--sub)">Send this code to your partner so they can join</div>
     <div style="font-size:38px;font-weight:800;letter-spacing:10px;margin:8px 0" class="grad">${esc(Store.code)}</div>
     <button class="btn small" data-act="copyCode">Copy code</button></div>` : ""}
@@ -671,7 +671,7 @@ actions.pastQ = () => {
 
 // ═════════════ MEMORIES ═════════════
 views.memories = () => `
-  <div class="top"><h1 class="large">Memories</h1><div class="top-btns"><button class="add-btn" data-act="fab">${ic("plus")}<span>${tr("Add")}</span></button><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button></div></div>
+  <div class="top"><h1 class="large">Memories</h1><div class="top-btns"><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button></div></div>
   ${seg("memories", [["timeline", "Our Story"], ["places", "Places"], ["gallery", "Photos"]])}
   ${({ timeline: timelineV, gallery: galleryV, places: placesV })[sub.memories]()}
   <input type="file" id="photoIn" accept="image/*,video/*" multiple hidden data-act="photosChosen">`;
@@ -996,7 +996,7 @@ views.me = () => { const w = (S().wish || {})[me()] || [], pw = (S().wish || {})
   else body = `<p class="hint">${ic("gift")} ${esc(nm(other()))} can see your wishlist, so they know what you'd love.</p>
       <form class="card" data-act="addWish"><input class="field" name="t" placeholder="Something you'd love…" required><input class="field" name="link" placeholder="Link (optional)" type="url"><button class="btn">Add to wishlist</button></form>
       <div class="list">${w.length ? w.map(x => `<div class="row plain"><div class="grow" data-act="editWish" data-id="${x.id}" style="cursor:text"><div class="t">${esc(x.t)}</div>${x.link ? `<div class="s">${esc(x.link.replace(/^https?:\/\//, "").slice(0, 40))}</div>` : ""}</div><button class="del" aria-label="${tr("Delete")}" data-act="delWish" data-id="${x.id}">${ic("x")}</button></div>`).join("") : `<div class="empty">Your wishlist is empty</div>`}</div>`;
-  return `<div class="top"><div><div class="date-sub">${esc(nm(me()))} · ${tr("Just for you")}</div><h1 class="large">${tr("Me")}</h1></div><div class="top-btns"><button class="add-btn" data-act="fab">${ic("plus")}<span>${tr("Add")}</span></button><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button></div></div>
+  return `<div class="top"><div><div class="date-sub">${esc(nm(me()))} · ${tr("Just for you")}</div><h1 class="large">${tr("Me")}</h1></div><div class="top-btns"><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button></div></div>
   ${seg("me", [["wish", "My wishlist"], ["gifts", "Gift ideas"], ["diary", "Diary"]])}${body}`; };
 actions.addWish = f => { const t = f.t.value.trim(), link = f.link.value.trim(); if (!t) return; Store.update(s => myWish(s).push({ id: uid(), t, link: /^https?:\/\//.test(link) ? link : "" })); toast("Added"); };
 actions.editWish = b => { const x = myWish(S()).find(y => y.id === b.dataset.id); if (x) editText("Edit", x.t, v => Store.update(s => { myWish(s).find(y => y.id === x.id).t = v; })); };
@@ -1035,7 +1035,7 @@ function fabGo(v) {
   else { sub.together = v === "nt" ? "notes" : "bucket"; if (tab === "plans") { swapBelowSeg(); placePills(); } else go("plans"); setTimeout(() => { const f = $(".inline-add .field, #screen textarea.field"); if (f) f.focus(); }, 500); } }
 views.plans = () => views.together();
 views.together = () => `
-  <div class="top"><h1 class="large">Plans</h1><div class="top-btns"><button class="add-btn" data-act="fab">${ic("plus")}<span>${tr("Add")}</span></button><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button></div></div>
+  <div class="top"><h1 class="large">Plans</h1><div class="top-btns"><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button></div></div>
   ${seg("together", [["bucket", "Bucket"], ["dates", "Dates"], ["calendar", "Calendar"], ["notes", "Notes"]])}
   ${({ bucket: bucketV, dates: datesV, calendar: calV, notes: notesV })[sub.together]()}`;
 
@@ -1474,7 +1474,7 @@ const HP = () => { const p = Store.priv; p.her = p.her || []; p.coach = p.coach 
 sub.her = sub.her || "notes"; let herFilter = "all";
 views.her = () => { const P = HP(), who = esc(nm(other()));
   const body = sub.her === "notes" ? herNotesV() : sub.her === "coach" ? herCoachV() : herInsightsV();
-  return `<div class="top"><div><div class="date-sub">${ic("lock")} ${who} · ${tr("Only you can see this")}</div><h1 class="large">${tr("Partner")}</h1></div><div class="top-btns"><button class="add-btn" data-act="fab">${ic("plus")}<span>${tr("Add")}</span></button><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button></div></div>
+  return `<div class="top"><div><div class="date-sub">${ic("lock")} ${who} · ${tr("Only you can see this")}</div><h1 class="large">${tr("Partner")}</h1></div><div class="top-btns"><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button></div></div>
   ${seg("her", [["notes", "Notebook"], ["coach", "AI coach"], ["insights", "Insights"]])}${body}`; };
 function herNotesV() { const P = HP(), list = P.her.filter(x => herFilter === "all" || x.cat === herFilter).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
   const count = k => P.her.filter(x => x.cat === k).length;
