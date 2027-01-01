@@ -1111,10 +1111,23 @@ views.us = () => { if (usPage && views[usPage]) return `<button class="back-btn"
 actions.usBack = () => go("us");
 actions.usPlans = () => go("together"); actions.usFun = () => go("fun"); actions.usMe = () => go("me");
 // one big + button
-const FAB_ITEMS = [["ch", "book", "New chapter", "A day worth keeping", "#ff2d6f"], ["ph", "photo", "Photos", "A few more for the album", "#b0622e"], ["dt", "cal", "Plan a date", "On our calendar", "#5856d6"],
-  ["nt", "mail", "Love note", "Leave it where they'll find it", "#ff6b9a"], ["bk", "sparkle", "Bucket list", "One day, the two of us", "#34c759"], ["hr", "bulb", "About Partner", "A small thing you noticed", "#af52de"]];
-actions.fab = () => sheet(tr("Keep something"), `<div class="fab-grid">${FAB_ITEMS.map(([k, e, t, s, c], i) => `<button class="fab-tile" data-k="${k}" style="--c:${c};--i:${i}"><span class="fab-ic">${art(e)}</span><b>${tr(t)}</b><small>${tr(s)}</small></button>`).join("")}</div>`, (sh, close) => {
-  $$(".fab-tile", sh).forEach(b => { b.onclick = () => { close(); setTimeout(() => fabGo(b.dataset.k), 220); }; }); }, { cls: "fab-sheet" });
+const FAB_ITEMS = [["ch", "book", "New chapter"], ["ph", "photo", "Add photos"], ["dt", "cal", "Plan a date"], ["nt", "mail", "Love note"], ["bk", "sparkle", "Bucket list"], ["hr", "bulb", ""]];
+// a small menu that grows out of the round +, which turns into the close button
+let addClose = null;
+actions.fab = () => { if (addClose) return addClose(); const btn = $("#fab"), el = document.createElement("div"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.className = "addm"; el.innerHTML = `<div class="addm-bg"></div><div class="addm-list" role="menu" aria-label="${tr("Add")}">${FAB_ITEMS.map(([k, e, t]) => `<button role="menuitem" data-k="${k}">${art(e)}<span>${t ? tr(t) : lang() === "zh" ? `关于${esc(nm(other()))}` : `About ${esc(nm(other()))}`}</span></button>`).join("")}</div>`;
+  const quiet = [...document.body.children].filter(x => x !== btn && x.id !== "gate" && x.id !== "toast" && !x.inert); quiet.forEach(x => x.inert = true);
+  document.body.appendChild(el); const menu = $(".addm-list", el), items = $$("button", menu);
+  const place = () => { const r = btn.getBoundingClientRect(), w = el.clientWidth; menu.style.right = Math.max(10, w - r.right) + "px"; menu.style.bottom = (r.width ? innerHeight - r.top + 12 : 110) + "px"; };
+  place(); addEventListener("resize", place); document.documentElement.classList.add("has-add"); btn.setAttribute("aria-expanded", "true"); btn.setAttribute("aria-label", tr("Close"));
+  el.getBoundingClientRect(); el.classList.add("on");
+  const key = e => { if (document.body.classList.contains("gated")) return; const at = items.indexOf(document.activeElement);
+    if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); addClose(true); } else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); el.classList.add("kb"); items[e.key === "ArrowDown" ? (at + 1) % items.length : (at < 1 ? items.length : at) - 1].focus(); }
+    else if (e.key === "Tab") { e.preventDefault(); el.classList.add("kb"); const all = [...items, btn], k = all.indexOf(document.activeElement); all[(k + (e.shiftKey ? all.length - 1 : 1)) % all.length].focus(); } };
+  document.addEventListener("keydown", key, true);
+  addClose = focus => { addClose = null; document.removeEventListener("keydown", key, true); removeEventListener("resize", place); quiet.forEach(x => x.inert = false); document.documentElement.classList.remove("has-add"); btn.removeAttribute("aria-expanded"); btn.setAttribute("aria-label", tr("Add"));
+    el.classList.remove("on"); setTimeout(() => el.remove(), calm ? 0 : 240); if (focus === true) btn.focus({ preventScroll: true }); };
+  $(".addm-bg", el).onclick = () => addClose(); items.forEach(b => { b.onclick = () => { haptic(); addClose(); setTimeout(() => fabGo(b.dataset.k), calm ? 0 : 130); }; }); };
 function fabGo(v) {
   if (v === "ch") actions.addMoment();
   else if (v === "ph") { sub.memories = "gallery"; if (tab === "memories") swapBelowSeg(); else go("memories"); setTimeout(() => { const i = $("#photoIn"); if (i) i.click(); }, 500); }

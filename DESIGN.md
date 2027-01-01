@@ -71,3 +71,4 @@ Short, warm and plain. Every new string needs a Chinese line in `i18n.js`.
 ## Light and dark
 Write `html[data-mode=dark] .thing{}`, never `@media (prefers-color-scheme)`.
 - Memory film (v100): "Play our story" row in Memories. Full screen, oldest first, 5 seconds each, slow zoom, date and title at the bottom. White controls only, no accent colour over photos.
+- Add menu (v101): a 262px list that grows out of the round +, which turns into ×. Icon and name only, same on phone and computer. No tiles, no second line of text.
