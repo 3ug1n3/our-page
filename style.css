@@ -1703,3 +1703,47 @@ html.bend .film:not([data-look=scrap]) :is(.film-pill,.film-x){background:radial
 @media (prefers-reduced-motion:reduce){.grab>.ind,.grab>.pill{scale:1}#fab:active{transform:none!important}}
 @media (max-width:899px){.tabbar{transform:none;translate:-50% 0}} /* centred without a transform, so shrinking stays centred */
 html.bend .demo-bar{--lg:rgba(255,252,251,.8)}html.bend[data-mode=dark] .demo-bar{--lg:rgba(44,34,50,.78)}
+
+/* ── v106 glass that knows what is around it ── */
+/* computer: the bar is as tall as its tabs, and the photos beside it colour it */
+@media (min-width:900px){.tabbar{bottom:auto!important;padding-bottom:14px}}
+.spill{position:absolute;inset:0;z-index:-1;border-radius:inherit;corner-shape:inherit;overflow:hidden;pointer-events:none}
+.spill>span{position:absolute;inset:0;filter:blur(20px) saturate(170%);opacity:.3;will-change:transform}.spill i{position:absolute;background:center/cover;transform:scaleX(-1)}
+html[data-mode=dark] .spill>span{opacity:.5}
+/* phone: one piece of glass, softer in the middle, light or dark by what is under it */
+@media (max-width:899px){
+ .tabbar{--t1:255,252,251;--tx:var(--text);color:rgb(24,18,22)}
+ html.bend .tabbar::before{inset:3px;border-radius:25px;background:radial-gradient(120% 130% at 50% 50%,rgba(255,252,251,.84) 35%,rgba(255,252,251,.66) 78%,rgba(255,252,251,.3));filter:blur(4px);transition:background-color .3s}
+ html.bend[data-mode=dark] .tabbar::before{background:radial-gradient(120% 130% at 50% 50%,rgba(38,29,43,.84) 35%,rgba(38,29,43,.68) 78%,rgba(38,29,43,.3))}
+ .tabbar button{transition:color .3s,transform .34s var(--release)!important}
+ html .tabbar[data-under=dark]{--lg:rgba(44,34,50,.62);--lg-blur:blur(28px) saturate(190%) brightness(.58);--rim-hi:rgba(255,255,255,.72);--rim-lo:rgba(255,255,255,.1);--lg-rim:inset 0 1px 0 rgba(255,255,255,.24)}
+ html.bend .tabbar[data-under=dark]{background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,0) 42%),rgba(44,34,50,.3)!important}
+ html.bend .tabbar[data-under=dark]::before{background:radial-gradient(120% 130% at 50% 50%,rgba(38,29,43,.8) 35%,rgba(38,29,43,.64) 78%,rgba(38,29,43,.3))}
+ html .tabbar[data-under=dark] button:not(.active){color:rgba(255,255,255,.94)}html:not([data-mode=dark]) .tabbar[data-under=dark] button.active{color:color-mix(in srgb,var(--accent) 30%,#fff)}
+ html .tabbar[data-under=dark] .ind{background:linear-gradient(rgba(255,255,255,.1),rgba(255,255,255,0) 58%),color-mix(in srgb,var(--accent) 34%,transparent)}
+ html[data-mode=dark] .tabbar[data-under=light]{--lg:rgba(255,252,251,.82);--lg-blur:blur(28px) saturate(200%);--rim-hi:#fff;--rim-lo:rgba(255,255,255,.28)}
+ html.bend[data-mode=dark] .tabbar[data-under=light]{background:rgba(255,252,251,.25)!important}
+ html.bend[data-mode=dark] .tabbar[data-under=light]::before{background:radial-gradient(120% 130% at 50% 50%,rgba(255,252,251,.86) 35%,rgba(255,252,251,.7) 78%,rgba(255,252,251,.34))}
+ html[data-mode=dark] .tabbar[data-under=light] button:not(.active){color:rgb(24,18,22)}html[data-mode=dark] .tabbar[data-under=light] button.active{color:color-mix(in srgb,var(--accent) 62%,#000)}
+ html[data-mode=dark] .tabbar[data-under=light] .ind{background:linear-gradient(rgba(255,255,255,.3),rgba(255,255,255,0) 50%),color-mix(in srgb,var(--accent) 20%,transparent)}
+ /* the page melts away under the bar instead of being cut */
+ #app::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(46px + var(--safe-b));z-index:19;pointer-events:none;background:linear-gradient(transparent,color-mix(in srgb,var(--page) 82%,transparent))}
+ body:is(.gated) #app::after{display:none}
+}
+/* the light shines behind the sign, not over it */
+#fab>svg,.film-x>svg{position:relative;z-index:1}
+/* small controls share the same light: a fine edge, no glass on content */
+#screen .top .icon-btn{position:relative;background:linear-gradient(160deg,rgba(255,255,255,.5),rgba(255,255,255,0) 55%),var(--surface)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.35),0 0 0 .5px rgba(70,30,45,.1),0 4px 14px rgba(70,30,45,.1)!important}
+html[data-mode=dark] #screen .top .icon-btn{background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,0) 55%),var(--surface)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(255,255,255,.07),0 4px 14px rgba(0,0,0,.24)!important}
+.btn:not(.sec):not(.danger),.film-go,.send{box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(0,0,0,.08)}
+.seg,.choice[data-ch]{box-shadow:inset 0 1px 2px rgba(40,10,25,.07),0 1px 0 rgba(255,255,255,.4)}html[data-mode=dark] :is(.seg,.choice[data-ch]){box-shadow:inset 0 1px 2px rgba(0,0,0,.28),0 1px 0 rgba(255,255,255,.05)}
+.choice[data-ch]{touch-action:pan-y;-webkit-user-select:none;user-select:none}
+/* a switch's knob turns to glass while you press it */
+.sw i::after{transition:transform .35s var(--bounce),scale .28s var(--release),background-color .2s,box-shadow .2s}
+.sw input:active+i::after{scale:1.34 1.16;background:rgba(255,255,255,.62);box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(255,255,255,.5),0 3px 10px rgba(0,0,0,.28)}
+/* stronger edges when the device asks for more contrast */
+@media (prefers-contrast:more){:root{--lg:#fff;--lg-menu:#fff}html[data-mode=dark]{--lg:#000;--lg-menu:#000}html :is(.tabbar,.addm-list){background:var(--lg)!important;outline:1.5px solid var(--text)}.tabbar::before,.spill{display:none}}
+@media (prefers-reduced-transparency:reduce){.spill{display:none}}
+@media (prefers-reduced-motion:reduce){.sw input:active+i::after{scale:1}}
+@media (min-width:900px){.tabbar button:not(.active){color:color-mix(in srgb,var(--text) 90%,transparent)}html:not([data-mode=dark]) .tabbar button.active{color:color-mix(in srgb,var(--accent-ink) 74%,#000)}html[data-mode=dark] .tabbar button.active{color:color-mix(in srgb,var(--accent-ink) 30%,#fff)}html[data-mode=dark] .spill>span{opacity:.42}}
+@media (max-width:899px){#app:has(.tabbar[data-under=dark])::after{background:linear-gradient(transparent,rgba(0,0,0,.34))}#app:has(.tabbar[data-under=light])::after{background:none}}

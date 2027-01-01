@@ -280,7 +280,7 @@ const Store = {
     const s = await this.base.collection("vchunks").where("vid", "==", p.id).get(); const ch = s.docs.map(d => d.data()).sort((a, b) => a.i - b.i);
     const bin = atob(ch.map(c => c.d).join("")), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
     freeVideo(p.id); return VSRC[p.id] = URL.createObjectURL(new Blob([u8], { type: /^video\/[\w.+-]+$/.test(p.mime || "") ? p.mime : "video/mp4" })); },
-  get album() { const pr = this.state.profile || {}, skip = new Set([pr.av1, pr.av2, pr.wall, pr.cover]); return this.photos.filter(p => !p.kind && !skip.has(p.id)); }
+  get album() { const pr = this.state.profile || {}, skip = new Set([pr.av1, pr.av2, pr.wall, pr.cover]), told = new Set((this.state.timeline || []).flatMap(c => c.photos && c.photos.length ? c.photos : c.photo ? [c.photo] : [])); return this.photos.filter(p => !p.kind && (told.has(p.id) || !skip.has(p.id))); } // a cover that is also in our story still counts as a photo
 };
 function videoPoster(file) { return new Promise(res => { const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = URL.createObjectURL(file);
   let done = false; const ok = d => { if (!done) { done = true; res(d); const u = v.src; v.onerror = null; v.removeAttribute("src"); v.load(); freeUrl(u); } }, fail = () => ok(demoPhoto("#333", "#666", "film"));
@@ -498,7 +498,8 @@ function swapBelowSeg() {
 // It remembers where it was: if a render replaced it, it starts at the old step and glides to the new one.
 const pillAt = {};
 // a drop of liquid: it stretches along the way it travels, then settles
-function droplet(el, tall) { if (!el.animate || calmNow()) return; const s = (along, across) => tall ? `${across} ${along}` : `${along} ${across}`;
+let letGo = 0;
+function droplet(el, tall) { if (!el.animate || calmNow() || performance.now() < letGo) return; const s = (along, across) => tall ? `${across} ${along}` : `${along} ${across}`;
   el.animate([{ scale: "1 1" }, { scale: s(1.16, .88), offset: .3, easing: "ease-in-out" }, { scale: s(.965, 1.035), offset: .72, easing: "ease-in-out" }, { scale: "1 1" }], { duration: 460, easing: "ease-out" }); }
 function placePills() { $$(".seg,.choice[data-ch]").forEach(s => { const p = $(".pill", s), bs = $$("button", s), i = bs.findIndex(b => b.classList.contains("on")); if (!p) return;
   p.style.display = i < 0 ? "none" : ""; if (i < 0) return; const key = s.dataset.seg || s.dataset.ch, at = n => { p.style.transform = `translate3d(${n * 100}%,0,0)`; };
@@ -507,7 +508,7 @@ function placePills() { $$(".seg,.choice[data-ch]").forEach(s => { const p = $("
   if (pillAt[key] !== undefined && pillAt[key] !== i) droplet(p); at(i); pillAt[key] = i; }); }
 window.addEventListener("resize", () => { placePills(); placeInd(); });
 // after a drag the highlight glides from where it was let go (glass.js)
-addEventListener("glass:settle", () => { indKey = "let go"; placeInd(true); placePills(); });
+addEventListener("glass:settle", e => { letGo = performance.now() + 120; indKey = "let go"; if (e.detail === "back") { placeInd(true); placePills(); } });
 // phone bar: smaller while you scroll down, back as soon as you scroll up or reach the top
 { let last = 0, queued = false, small = false; const set = v => { if (v !== small) { small = v; document.body.classList.toggle("bar-small", v); } };
   addEventListener("scroll", () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; const y = window.scrollY, end = document.documentElement.scrollHeight - innerHeight;
@@ -745,7 +746,7 @@ function miniMap(it) { const z = 14, n = 2 ** z, lat = it.loc.lat * Math.PI / 18
 function chBadges(it) { const n = chPhotos(it).length, d = parseD(it.date), b = [];
   if (n) b.push(`${ic("camera")} ${n}`);
   if (d) { const ago = daysBetween(d, today0()); b.push(`${ic("clock")} ${ago <= 0 ? tr("Today") : ago === 1 ? tr("Yesterday") : ago < 30 ? ago + " " + tr("days ago") : ago < 365 ? Math.round(ago / 30) + " " + tr("mo ago") : Math.floor(ago / 365) + " " + tr("yr ago")}`);
-    const st = S().profile.start && parseD(S().profile.start); if (st && d >= st) b.push(`${ic("hearts")} ${tr("Day")} ${(daysBetween(st, d) + 1).toLocaleString()}`); }
+    const st = S().profile.start && parseD(S().profile.start); if (st && d >= st) { const n = (daysBetween(st, d) + 1).toLocaleString(); b.push(`${ic("hearts")} ${lang() === "zh" ? `第 ${n} 天` : `Day ${n}`}`); }; }
   return b.length ? `<div class="ch-badges">${b.map(x => `<span>${x}</span>`).join("")}</div>` : ""; }
 function galleryV() {
   const all = Store.album, albums = [...new Set(all.map(p => p.album).filter(Boolean))].sort();

@@ -3,8 +3,9 @@
 (() => {
   const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches, $ = s => document.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const GLASS = "#tabbar,#fab,.demo-bar,.addm-list,.film-pill,.film-x";
-  const brands = (navigator.userAgentData && navigator.userAgentData.brands || []).some(b => /Chromium/.test(b.brand));
-  const canBend = brands && CSS.supports("backdrop-filter", "url(#a)") && !matchMedia("(prefers-reduced-transparency: reduce)").matches;
+  // Chrome, Edge, Android and the browsers inside Android apps; every browser on an iPhone is Safari underneath
+  const chromium = (navigator.userAgentData && navigator.userAgentData.brands || []).some(b => /Chromium/.test(b.brand)) || (/Chrome\/(\d+)/.test(navigator.userAgent) && +RegExp.$1 >= 100 && !/iPhone|iPad|CriOS/.test(navigator.userAgent));
+  const canBend = chromium && CSS.supports("backdrop-filter", "url(#a)") && !matchMedia("(prefers-reduced-transparency: reduce)").matches;
 
   // ── the lens: a map that says, for every point near the edge, where to take the picture from ──
   const NS = "http://www.w3.org/2000/svg", maps = new Map(); let defs = null;
@@ -41,8 +42,8 @@
 
   // ── drag: hold the highlight and slide it along the bar; the tab under it opens when you let go ──
   let hold = null;
-  addEventListener("pointerdown", e => { if (hold || e.button || !e.isPrimary) return; const bar = e.target.closest && e.target.closest("#tabbar,.seg"); if (!bar || (bar.id === "tabbar" && innerWidth >= 900)) return;
-    const pill = bar.querySelector(".ind,.pill"), keys = $$("[data-tab],[data-segk]", bar); if (!pill || keys.length < 2) return; hold = { bar, pill, keys, x: e.clientX, id: e.pointerId, on: false }; }, { passive: true });
+  addEventListener("pointerdown", e => { if (hold || e.button || !e.isPrimary) return; const bar = e.target.closest && e.target.closest("#tabbar,.seg,.choice[data-ch]"); if (!bar || (bar.id === "tabbar" && innerWidth >= 900)) return;
+    const pill = bar.querySelector(".ind,.pill"), keys = $$("button", bar); if (!pill || keys.length < 2) return; hold = { bar, pill, keys, x: e.clientX, id: e.pointerId, on: false }; }, { passive: true });
   addEventListener("pointermove", e => { const h = hold; if (!h || e.pointerId !== h.id) return; if (!h.bar.isConnected) { hold = null; return; }
     if (!h.on) { if (Math.abs(e.clientX - h.x) < 8) return; h.on = true; h.now = h.keys.findIndex(b => b.matches(".active,.on")); h.bar.classList.add("grab"); }
     const b = h.bar.getBoundingClientRect(), k = h.bar.offsetWidth / b.width, x = (e.clientX - b.left) * k, w = h.pill.offsetWidth, lo = h.keys[0].offsetLeft, last = h.keys[h.keys.length - 1], hi = last.offsetLeft + last.offsetWidth - w, left = Math.min(hi, Math.max(lo, x - w / 2));
@@ -51,8 +52,30 @@
     if (at !== h.now) { h.now = at; if (navigator.vibrate && e.pointerType === "touch") try { navigator.vibrate(6); } catch (x) {} } h.keys.forEach((q, i) => q.classList.toggle("near", i === at)); }, { passive: true });
   const drop = e => { const h = hold; if (!h || e.pointerId !== h.id) return; hold = null; if (!h.on) return; h.bar.classList.remove("grab"); h.keys.forEach(q => q.classList.remove("near"));
     const stop = c => { if (c.isTrusted && h.bar.contains(c.target)) { c.stopPropagation(); c.preventDefault(); } }; addEventListener("click", stop, true); setTimeout(() => removeEventListener("click", stop, true), 60);
-    const to = h.keys[h.now], back = e.type === "pointercancel" || to.matches(".active,.on"); dispatchEvent(new Event("glass:settle")); if (!back) to.click(); };
+    const to = h.keys[h.now], back = e.type === "pointercancel" || to.matches(".active,.on"); dispatchEvent(new CustomEvent("glass:settle", { detail: back ? "back" : "on" })); if (!back) { to.focus({ preventScroll: true }); to.click(); } };
   addEventListener("pointerup", drop); addEventListener("pointercancel", drop);
+
+  // ── what is behind the glass ──
+  const tones = new Map(), lum = (r, g, b) => (.2126 * r + .7152 * g + .0722 * b) / 255, urlOf = e => { const u = getComputedStyle(e).backgroundImage.match(/url\("((?:[^"\\]|\\.)*)"\)/); return u && u[1].replace(/\\(.)/g, "$1"); };
+  // average brightness of a picture, worked out once from a tiny copy
+  function tone(src) { if (tones.has(src)) return tones.get(src); tones.set(src, null); if (/^https?:/.test(src) && !src.startsWith(location.origin)) return null; if (tones.size > 200) tones.clear(); const i = new Image(); i.onload = () => { try { const c = document.createElement("canvas"); c.width = c.height = 6; const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(i, 0, 0, 6, 6); const d = x.getImageData(0, 0, 6, 6).data; let s = 0; for (let k = 0; k < d.length; k += 4) s += lum(d[k], d[k + 1], d[k + 2]); tones.set(src, s / 36); look(); } catch (e) {} }; i.src = src; return null; }
+  const bar = $("#tabbar"), base = () => document.documentElement.dataset.mode === "dark" ? .1 : .95;
+  function toneAt(x, y) { for (const e of document.elementsFromPoint(x, y)) { if (bar.contains(e) || e.closest("#fab,.demo-bar,.addm")) continue;
+      if (e.tagName === "IMG" && e.currentSrc) { const t = tone(e.currentSrc); if (t != null) return t; continue; } const u = e.classList.contains("phero") && urlOf(e); if (u) { const t = tone(u); if (t != null) return t * .8; continue; }
+      const c = getComputedStyle(e).backgroundColor.match(/[\d.]+/g); if (c && /^rgb/.test(getComputedStyle(e).backgroundColor) && (c[3] === undefined || +c[3] > .6)) return lum(+c[0], +c[1], +c[2]); } return base(); }
+  // a small bar turns dark over dark pictures and light over bright ones, whatever the page's own mode
+  let waiting = 0; function look() { if (waiting || !bar) return; waiting = setTimeout(() => { waiting = 0; if (innerWidth >= 900 || document.body.classList.contains("gated") || document.querySelector(".film,.lightbox")) return; const b = bar.getBoundingClientRect(), dark = document.documentElement.dataset.mode === "dark"; let s = 0; const at = [.08, .29, .5, .71, .92]; at.forEach(k => s += toneAt(b.left + b.width * k, b.top + b.height / 2)); s /= at.length;
+      const now = bar.dataset.under, next = dark ? (s > (now === "light" ? .58 : .7) ? "light" : "") : (s < (now === "dark" ? .5 : .38) ? "dark" : ""); if (next) bar.dataset.under = next; else delete bar.dataset.under; }, 110); }
+  addEventListener("scroll", look, { passive: true });
+
+  // ── computer: colour from the photos beside it spills onto the side bar, mirrored, and moves as you scroll ──
+  let spill = null, sheetEl = null, plan = ""; function pour() { if (!bar || innerWidth < 900) { if (spill) { spill.remove(); spill = null; plan = ""; } return; }
+    if (!spill) { spill = document.createElement("span"); spill.className = "spill"; spill.setAttribute("aria-hidden", "true"); sheetEl = document.createElement("span"); spill.appendChild(sheetEl); bar.prepend(spill); }
+    const b = bar.getBoundingClientRect(), list = []; $$("#screen :is(.phero,.scrap-bg,.otd-card img,.gallery .ph img)").forEach(e => { if (list.length > 13 || e.closest(".page-out")) return; const r = (e.className === "scrap-bg" ? e.parentNode : e).getBoundingClientRect(), gap = r.left - b.right; if (!r.width || gap > 60 || gap < 0) return; const src = e.tagName === "IMG" ? e.currentSrc || e.src : urlOf(e); if (src) list.push({ src, x: b.width + gap - r.width, y: r.top + scrollY - b.top, w: r.width, h: r.height }); });
+    const key = list.map(l => [l.src.length, l.src.slice(-24), Math.round(l.y), Math.round(l.w)]).join("|"); if (key !== plan) { plan = key; sheetEl.textContent = ""; list.forEach(l => { const d = document.createElement("i"); d.style.cssText = `left:${l.x}px;top:${l.y}px;width:${l.w}px;height:${l.h}px`; d.style.backgroundImage = `url("${l.src.replace(/"/g, "%22")}")`; sheetEl.appendChild(d); }); }
+    slide(); }
+  const slide = () => { if (spill) sheetEl.style.transform = `translate3d(0,${-scrollY}px,0)`; }; addEventListener("scroll", slide, { passive: true });
+  let soon = 0; const fresh = () => { clearTimeout(soon); soon = setTimeout(() => { pour(); look(); }, 180); }; if ($("#screen")) new MutationObserver(fresh).observe($("#screen"), { childList: true, subtree: true }); addEventListener("resize", fresh); addEventListener("load", fresh, true); new MutationObserver(fresh).observe(document.documentElement, { attributes: true, attributeFilter: ["data-mode"] }); fresh();
 
   // ── keep every piece of glass fitted ──
   if (canBend) { const svg = document.createElementNS(NS, "svg"); svg.setAttribute("width", 0); svg.setAttribute("height", 0); svg.setAttribute("aria-hidden", "true"); svg.style.cssText = "position:absolute;pointer-events:none"; defs = document.createElementNS(NS, "defs"); svg.appendChild(defs); document.body.appendChild(svg); document.documentElement.classList.add("bend");
