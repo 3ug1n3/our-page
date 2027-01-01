@@ -1747,3 +1747,19 @@ html[data-mode=dark] #screen .top .icon-btn{background:linear-gradient(160deg,rg
 @media (prefers-reduced-motion:reduce){.sw input:active+i::after{scale:1}}
 @media (min-width:900px){.tabbar button:not(.active){color:color-mix(in srgb,var(--text) 90%,transparent)}html:not([data-mode=dark]) .tabbar button.active{color:color-mix(in srgb,var(--accent-ink) 74%,#000)}html[data-mode=dark] .tabbar button.active{color:color-mix(in srgb,var(--accent-ink) 30%,#fff)}html[data-mode=dark] .spill>span{opacity:.42}}
 @media (max-width:899px){#app:has(.tabbar[data-under=dark])::after{background:linear-gradient(transparent,rgba(0,0,0,.34))}#app:has(.tabbar[data-under=light])::after{background:none}}
+
+/* ── v107 smooth changes ── */
+@property --lg{syntax:"<color>";inherits:true;initial-value:#fff}
+@property --core{syntax:"<color>";inherits:true;initial-value:#fffcfb}
+.spill>span{transition:opacity .38s ease-out}.spill>span.out,html[data-mode=dark] .spill>span.out{opacity:0}
+/* light mode: only light comes through, never the shadows of a dark photo */
+html:not([data-mode=dark]) .spill>span:not(.out){filter:blur(24px) saturate(210%) brightness(1.75);opacity:.3}
+@media (max-width:899px){
+ .tabbar{--core:#fffcfb;transition:--lg .16s linear,--core .16s linear,scale .42s var(--glide),opacity .3s}
+ html[data-mode=dark] .tabbar,html .tabbar[data-under=dark]{--core:#261d2b}html[data-mode=dark] .tabbar[data-under=light]{--core:#fffcfb}
+ /* glass and names change together: the names switch at the halfway point */
+ .tabbar button{transition:color 0s linear .08s,transform .34s var(--release)!important}
+ html.bend .tabbar::before,html.bend[data-mode=dark] .tabbar::before,html.bend .tabbar[data-under]::before,html.bend[data-mode=dark] .tabbar[data-under=light]::before{--mid:84%;--far:67%;transition:none;background:radial-gradient(120% 130% at 50% 50%,color-mix(in srgb,var(--core) var(--mid),transparent) 35%,color-mix(in srgb,var(--core) var(--far),transparent) 78%,color-mix(in srgb,var(--core) 30%,transparent))}
+ html.bend .tabbar[data-mixed]::before,html.bend[data-mode=dark] .tabbar[data-mixed]::before{--mid:92%;--far:88%}
+}
+@media (prefers-reduced-motion:reduce){.tabbar{transition:none}.spill>span{transition:none}}
