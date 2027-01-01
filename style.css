@@ -1533,3 +1533,11 @@ html.has-letter{overflow:hidden}html.has-letter .demo-bar{opacity:0;pointer-even
 @media (prefers-reduced-motion:reduce){.env-scene{animation:none}.envl,.envl.leaving .env-read{transition:none}}
 .envl.opened .env-x{display:none}
 .letter-rows .hub-row{border-radius:0!important}.letter-rows{overflow:hidden}
+
+/* ── v98 ── computer: side bar and page sit together as one centred group, 32px apart */
+@media (min-width:900px){
+ :root{--side:216px;--col:780px;--gap:32px;--edge:max(24px,calc((100vw - var(--side) - var(--gap) - var(--col))/2))}
+ .tabbar{left:var(--edge)!important;width:var(--side)!important;box-sizing:border-box}
+ #app{padding-left:calc(var(--edge) + var(--side) + var(--gap))!important;padding-right:24px!important}
+ #screen{max-width:var(--col)!important;margin-left:0!important;margin-right:0!important;padding-left:0!important;padding-right:0!important}
+}
