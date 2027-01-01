@@ -453,7 +453,7 @@ function refresh(force) {
   refreshQueued = true; requestAnimationFrame(() => { refreshQueued = false; render(false); });
 }
 $$("#tabbar [data-tab]").forEach(b => b.addEventListener("click", () => go(b.dataset.tab)));
-["#fab", "#sideNew"].forEach(k => $(k).addEventListener("click", () => { haptic(); actions.fab(); }));
+$("#fab").addEventListener("click", () => { haptic(); actions.fab(); });
 
 function seg(name, items) {
   const cur = sub[name];

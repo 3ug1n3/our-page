@@ -1315,15 +1315,10 @@ button.row:active,.sbar summary:active,.hub-row:active{transform:none!important;
 @media (prefers-reduced-motion:reduce){
  .tabbar .ind,.seg .pill,.choice .pill,.sheet,.backdrop,.tabbar button{transition-duration:.01ms!important}
 }
-.tabbar .side-new{display:none}
 @media (min-width:900px){
- #fab{display:none!important}
- .tabbar .side-new{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;margin:0 2px 18px;padding:10px 16px;border-radius:999px;corner-shape:round;background:var(--accent-btn);color:#fff;font-size:16px;font-weight:600;letter-spacing:-.015em}
- .tabbar .side-new svg{font-size:17px;stroke-width:2.4}
  .brand{padding-bottom:16px}
 }
 @media (hover:hover){
- .side-new:hover{filter:brightness(1.06)}
 }
 @media (max-width:899px){
  .nudge-btn{width:min(66px,15vw);height:min(66px,15vw);font-size:28px}
@@ -1540,4 +1535,10 @@ html.has-letter{overflow:hidden}html.has-letter .demo-bar{opacity:0;pointer-even
  .tabbar{left:var(--edge)!important;width:var(--side)!important;box-sizing:border-box}
  #app{padding-left:calc(var(--edge) + var(--side) + var(--gap))!important;padding-right:24px!important}
  #screen{max-width:var(--col)!important;margin-left:0!important;margin-right:0!important;padding-left:0!important;padding-right:0!important}
+}
+
+/* ── v99 ── computer: round + at the bottom right, just outside the page column */
+@media (min-width:900px){
+ #fab{width:56px;height:56px;bottom:32px;right:max(24px,calc(var(--edge) - 80px))}
+ #screen{padding-bottom:112px!important}
 }
