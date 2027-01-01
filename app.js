@@ -407,7 +407,7 @@ function placeInd(glide) { const bar = $("#tabbar"), i = $("#tabInd"), b = $("bu
   else { x = b.offsetLeft; y = b.offsetTop; w = b.offsetWidth; h = b.offsetHeight; }
   if (!w) return; const k = [x, y, w, h].map(v => Math.round(v * 10)).join(); if (k === indKey) return;
   const go = glide === true && indKey; indKey = k; if (!go) bar.classList.add("snap"); else droplet(i, innerWidth >= 900);
-  i.style.transform = `translate3d(${x}px,${y}px,0)`; i.style.width = w + "px"; i.style.height = h + "px";
+  i.style.translate = `${x}px ${y}px`; i.style.width = w + "px"; i.style.height = h + "px";
   if (!go) { i.offsetWidth; bar.classList.remove("snap"); } }
 const ACCENTS = ["#ff2d55", "#ff3b30", "#af52de", "#007aff", "#34c759", "#ff9500"];
 // colours saved by older versions keep their place, in the system palette
@@ -504,7 +504,7 @@ let letGo = 0;
 function droplet(el, tall) { if (!el.animate || calmNow() || performance.now() < letGo) return; const s = (along, across) => tall ? `${across} ${along}` : `${along} ${across}`;
   el.animate([{ scale: "1 1" }, { scale: s(1.16, .88), offset: .3, easing: "ease-in-out" }, { scale: s(.965, 1.035), offset: .72, easing: "ease-in-out" }, { scale: "1 1" }], { duration: 460, easing: "ease-out" }); }
 function placePills() { $$(".seg,.choice[data-ch]").forEach(s => { const p = $(".pill", s), bs = $$("button", s), i = bs.findIndex(b => b.classList.contains("on")); if (!p) return;
-  p.style.display = i < 0 ? "none" : ""; if (i < 0) return; const key = s.dataset.seg || s.dataset.ch, at = n => { p.style.transform = `translate3d(${n * 100}%,0,0)`; };
+  p.style.display = i < 0 ? "none" : ""; if (i < 0) return; const key = s.dataset.seg || s.dataset.ch, at = n => { p.style.translate = `${n * 100}% 0`; };
   p.style.width = `calc((100% - 6px) / ${bs.length})`;
   if (!p._on) { p._on = 1; const was = pillAt[key]; p.style.transition = "none"; at(was === undefined || was >= bs.length ? i : was); p.offsetWidth; p.style.transition = ""; }
   if (pillAt[key] !== undefined && pillAt[key] !== i) droplet(p); at(i); pillAt[key] = i; }); }
@@ -885,10 +885,10 @@ async function initMap() { const el = $("#map"); if (!el) return;
   drawPins(); }
 function drawPins(fit = true) { if (!MAP || !window.L) return; if (mapLayer) mapLayer.remove(); mapLayer = L.layerGroup().addTo(MAP);
   const icon = L.divIcon({ className: "pin-ic", html: `<span>${ic("heartf")}</span>`, iconSize: [34, 34], iconAnchor: [17, 34], popupAnchor: [0, -30] });
-  const pts = mapItems().map(p => { L.marker([p.lat, p.lng], { icon }).addTo(mapLayer).bindPopup(`<div class="pop">${p.ph ? `<img src="${th(p.ph)}">` : ""}<b>${esc(p.title)}</b><small>${ic("pin")} ${esc(p.name || "")}${p.date ? " · " + fmtD(p.date) : ""}</small>${p.note ? `<small>${esc(p.note)}</small>` : ""}${p.kind === "ch" ? `<button data-open="${p.id}">${tr("Open story")} ›</button>` : ""}</div>`, { maxWidth: 240 }); return [p.lat, p.lng]; });
+  const pts = mapItems().map(p => { L.marker([p.lat, p.lng], { icon }).addTo(mapLayer).bindPopup(`<div class="pop">${p.ph ? `<img src="${th(p.ph)}">` : ""}<b>${esc(p.title)}</b><small>${ic("pin")} ${esc(p.name || "")}${p.date ? " · " + fmtD(p.date) : ""}</small>${p.note ? `<small>${esc(p.note)}</small>` : ""}${p.kind === "ch" ? `<button data-open="${p.id}">${tr("Open story")} ›</button>` : ""}</div>`, { maxWidth: 240, autoPanPaddingTopLeft: [12, 76], autoPanPaddingBottomRight: [12, 12] }); return [p.lat, p.lng]; });
   setTimeout(() => { if (!MAP) return; MAP.invalidateSize();
     if (pendingFly) { MAP.setView([pendingFly.lat, pendingFly.lng], 14); pendingFly = null; MAP._fitted = true; }
-    else if (fit && pts.length && !MAP._fitted) { MAP.fitBounds(pts, { padding: [50, 50], maxZoom: 12, animate: false }); MAP._fitted = true; } }, 300); }
+    else if (fit && pts.length && !MAP._fitted) { MAP.fitBounds(pts, { paddingTopLeft: [44, 112], paddingBottomRight: [44, 36], maxZoom: 12, animate: false }) /* the search box lies over the top */; MAP._fitted = true; } }, 300); }
 function openChapter(id) { if (MAP) MAP.closePopup(); sub.memories = "timeline"; tab === "memories" ? swapBelowSeg() : go("memories");
   setTimeout(() => { const el = document.querySelector(`[data-chid="${id}"]`); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1800); } }, 450); }
 actions.openCh = b => openChapter(b.dataset.id);

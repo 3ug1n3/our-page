@@ -1253,10 +1253,10 @@ html[data-mode=dark] .chapter.add{background:color-mix(in srgb,var(--accent) 24%
 html[data-mode=dark] svg.tic{color:color-mix(in srgb,var(--t) 78%,#fff)}
 .face.front svg.art path{fill:#fff;stroke:#fff}
 :root{--glide:cubic-bezier(.32,.72,0,1);--release:cubic-bezier(.34,1.35,.64,1)}
-.tabbar .ind{left:0;top:0;bottom:auto;right:auto;margin:0;transition:transform .38s var(--glide),width .38s var(--glide),height .38s var(--glide)!important}
+.tabbar .ind{left:0;top:0;bottom:auto;right:auto;margin:0;transition:translate .38s var(--glide),width .38s var(--glide),height .38s var(--glide)!important}
 .tabbar.snap,.tabbar.snap *{transition:none!important}
 .tabbar button{transition:color .2s,transform .34s var(--release)!important}
-.seg .pill,.choice .pill{position:absolute;left:3px;top:3px;bottom:3px;z-index:0;pointer-events:none;box-sizing:border-box;background:var(--thumb);border-radius:999px!important;corner-shape:round!important;box-shadow:0 1px 2px rgba(0,0,0,.08),0 3px 8px rgba(0,0,0,.1);transition:transform .36s var(--glide)!important}
+.seg .pill,.choice .pill{position:absolute;left:3px;top:3px;bottom:3px;z-index:0;pointer-events:none;box-sizing:border-box;background:var(--thumb);border-radius:999px!important;corner-shape:round!important;box-shadow:0 1px 2px rgba(0,0,0,.08),0 3px 8px rgba(0,0,0,.1);transition:translate .36s var(--glide)!important}
 .choice[data-ch]{position:relative;display:flex}
 .choice[data-ch] button{position:relative;z-index:1;flex:1 1 0;min-width:0}
 .choice[data-ch] button.on{background:transparent!important;box-shadow:none!important}
@@ -1694,11 +1694,12 @@ html.bend .film:not([data-look=scrap]) :is(.film-pill,.film-x){background:radial
 }
 /* dragging: the highlight lifts off as a clear drop */
 .tabbar,.seg{touch-action:pan-y}.seg{-webkit-user-select:none;user-select:none}
-.tabbar .ind,.seg .pill{transition-property:transform,width,height,scale,background-color!important}
+.tabbar .ind,.seg .pill{transition-property:translate,width,height,scale,background-color!important}
 .grab>.ind,.grab>.pill{transition:scale .22s var(--release),translate 0s!important;scale:1.13 1.16;z-index:2;box-shadow:var(--drop-rim),0 4px 14px rgba(0,0,0,.2)!important}
 .grab>.pill{scale:1.05 1.16}.grab button{transition:color .12s!important}.grab>button{position:relative;z-index:3}
 .tabbar.grab button.active:not(.near){color:var(--text)!important}.tabbar.grab button.near{color:var(--accent-ink)!important}
-@media (prefers-reduced-motion:reduce){.grab>.ind,.grab>.pill{scale:1}#fab:active{transform:none!important}}
+#tabbar.grab>.ind{transition:scale .22s var(--release),translate .2s var(--release)!important;scale:1.07 1.12}
+@media (prefers-reduced-motion:reduce){#tabbar.grab>.ind{scale:1;transition:none!important}.grab>.ind,.grab>.pill{scale:1}#fab:active{transform:none!important}}
 @media (max-width:899px){.tabbar{transform:none;translate:-50% 0}} /* centred without a transform, so shrinking stays centred */
 html.bend .demo-bar{--lg:rgba(255,252,251,.8)}html.bend[data-mode=dark] .demo-bar{--lg:rgba(44,34,50,.78)}
 
@@ -1776,3 +1777,12 @@ html:not([data-mode=dark]) .spill>span:not(.out){filter:blur(24px) saturate(210%
 @media (max-width:379px){.tabbar{--grow:2.85}}
 @media (max-width:359px){.tabbar{--grow:3}.tabbar button{font-size:12px}.tabbar button .ti svg{width:23px;height:23px}}
 @media (max-width:899px) and (prefers-reduced-motion:reduce){.tabbar button,.tabbar button>span:last-child{transition:none!important}}
+
+/* ── v110 map buttons and credit line follow light and dark ── */
+#map .leaflet-bar{border:0;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.2)}
+#map .leaflet-bar a{width:40px;height:40px;line-height:40px;font-size:20px;background:var(--solid);color:var(--text);border-color:var(--line)}
+#map .leaflet-bar a.leaflet-disabled{opacity:.45}@media (hover:hover){#map .leaflet-bar a:hover{background:color-mix(in srgb,var(--text) 9%,var(--solid))}}
+#map .leaflet-control-attribution{background:color-mix(in srgb,var(--solid) 78%,transparent);color:var(--sub);border-radius:8px 0 0 0;padding:1px 7px}#map .leaflet-control-attribution a{color:var(--text)}
+#map .leaflet-popup-content-wrapper,#map .leaflet-popup-tip{background:var(--solid);color:var(--text)}
+.map-search{left:64px}
+#map .pop small{color:var(--sub)!important;opacity:1}
