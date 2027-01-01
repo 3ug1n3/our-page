@@ -1,6 +1,6 @@
 // Opens instantly from the saved copy, refreshes it in the background (stale-while-revalidate).
 // Each release has its own complete cache, so an old page never mixes with new files.
-const C = "us-v99", V = "1798851600";
+const C = "us-v100", V = "1798855200";
 const CORE = ["./", "manifest.json", "icon.svg", "icon-192.png", ...["style.css", "firebase-config.js", "data.js", "i18n.js", "icons.js", "app.js"].map(f => f + "?v=" + V)];
 const fresh = r => fetch(r, { cache: "no-cache" });
 

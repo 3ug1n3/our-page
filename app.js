@@ -49,6 +49,9 @@ const DP = {
 Object.keys(DP).forEach(k => { ICONS[k] = `<path d="${DP[k]}"/>`; });
 const FACE0 = '<circle cx="12" cy="12" r="9"/>';
 Object.assign(ICONS, {
+  playf:'<path d="M8 5.6v12.8a1 1 0 0 0 1.5.85l10.4-6.4a1 1 0 0 0 0-1.7L9.5 4.75A1 1 0 0 0 8 5.6z" fill="currentColor"/>',
+  pausef:'<rect x="6.5" y="5" width="3.8" height="14" rx="1.2" fill="currentColor"/><rect x="13.700" y="5" width="3.8" height="14" rx="1.2" fill="currentColor"/>',
+  replay:'<path d="M4.500 12a7.500 7.500 0 1 0 2.400-5.500L4.500 8.700"/><path d="M4.500 4.300v4.400h4.400"/>',
   heartf:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="currentColor"/>',
   hearts:'<path d="M9 20s-6-3.8-6-8.5A3.4 3.4 0 0 1 9 9.3a3.4 3.4 0 0 1 6 2.2c0 4.7-6 8.5-6 8.5z"/><path d="M14.5 6a2.8 2.8 0 0 1 6 1.3c0 2.4-2 4.3-3.3 5.3"/>',
   heartbreak:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="m12 7.4-1.5 3.6 3 2-1.5 3"/>',
@@ -695,6 +698,7 @@ actions.pastQ = () => {
 views.memories = () => `
   <div class="top"><h1 class="large">Memories</h1><div class="top-btns"><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button></div></div>
   ${seg("memories", [["timeline", "Our Story"], ["places", "Places"], ["gallery", "Photos"]])}
+  ${sub.memories === "places" ? "" : filmRow()}
   ${({ timeline: timelineV, gallery: galleryV, places: placesV })[sub.memories]()}
   <input type="file" id="photoIn" accept="image/*,video/*" multiple hidden data-act="photosChosen">`;
 
@@ -746,6 +750,61 @@ function placesV() { const it = mapItems();
       <div class="grow" data-act="flyTo" data-id="${p.id}" style="cursor:pointer"><div class="t">${esc(p.title)}</div><div class="s">${ic("pin")} ${esc(p.name || "")}${p.date ? " · " + fmtD(p.date) : ""}</div></div>
       ${p.kind === "ch" ? `<button class="del" aria-label="${tr("Open story")}" data-act="openCh" data-id="${p.id}" title="Open story">›</button>` : mine(p) ? `<button class="del" aria-label="${tr("Delete place")}" data-act="delPlace" data-id="${p.id}">${ic("x")}</button>` : ""}</div>`).join("")
       : `<div class="empty">No places yet. Add a chapter with a place, or a photo with location — it shows up here automatically</div>`}</div>`; }
+// ── memory film: every photo full screen, oldest first ──
+function filmList() { const seen = new Set(), out = [];
+  S().timeline.forEach(c => chPhotos(c).forEach(id => { if (!seen.has(id)) { seen.add(id); out.push({ p: Store.photo(id), t: c.title, d: c.date }); } }));
+  Store.album.forEach(p => { if (!seen.has(p.id)) { seen.add(p.id); out.push({ p, t: p.caption || p.album || "", d: p.date }); } });
+  return out.filter(x => th(x.p)).sort((a, b) => (a.d || "9999").localeCompare(b.d || "9999") || (a.p.ts || 0) - (b.p.ts || 0)); }
+function filmRow() { const l = filmList(), n = l.length, c = n && l[n - 1].p;
+  return `<button class="film-row" data-act="playStory">${c ? `<img src="${th(c)}" alt="" decoding="async">` : `<span class="film-no">${ic("photo")}</span>`}<span class="grow"><b>Play our story</b><small>${n ? `${n} photo${n > 1 ? "s" : ""}` : "No photos yet"}</small></span><span class="film-go">${ic("playf")}</span></button>`; }
+actions.playStory = () => { const list = filmList(); if ($(".film")) return;
+  if (!list.length) return sheet("Play our story", `<div class="empty film-empty">${ic("photo")}<p>Add a few photos and they will play here, from the first day to today.</p></div><button class="btn" id="filmAdd">Add photos</button>`, (sh, close) => { $("#filmAdd", sh).onclick = () => { close(); setTimeout(actions.addPhotosHome, 260); }; });
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, MS = 5000, many = list.length > 30, back = document.activeElement, el = document.createElement("div");
+  el.className = "film"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", tr("Play our story"));
+  el.innerHTML = `<div class="film-stage"></div><div class="film-shade"></div><div class="film-cap" aria-live="polite"><small></small><b></b></div>
+    <button class="film-tap prev" tabindex="-1" aria-label="${tr("Previous")}"></button><button class="film-tap mid" aria-label="${tr("Pause")}"><span class="film-st"></span></button><button class="film-tap next" tabindex="-1" aria-label="${tr("Next")}"></button>
+    <div class="film-bars" aria-hidden="true">${(many ? [0] : list).map(() => "<i><u></u></i>").join("")}</div>
+    <button class="film-x" aria-label="${tr("Close")}">${ic("x")}</button>`;
+  const quiet = [...document.body.children].filter(x => x !== el && x.id !== "gate" && x.id !== "toast" && !x.inert); quiet.forEach(x => x.inert = true);
+  document.documentElement.classList.add("has-film"); document.body.appendChild(el); requestAnimationFrame(() => el.classList.add("on"));
+  const stage = $(".film-stage", el), cap = $(".film-cap", el), mid = $(".mid", el), st = $(".film-st", el), fills = $$(".film-bars u", el);
+  let at = -1, paused = false, asleep = false, ended = false, gone = false, bar = null, zoom = null, turn = 0;
+  const run = () => { const go = !paused && !asleep && !ended; [bar, zoom].forEach(x => { if (x && x.playState !== "finished") go ? x.play() : x.pause(); });
+    el.classList.toggle("paused", paused || ended); st.innerHTML = ic(ended ? "replay" : paused ? "playf" : "pausef"); mid.setAttribute("aria-label", tr(ended ? "Play again" : paused ? "Play" : "Pause")); };
+  // fill the screen when the shape is close, otherwise show the whole photo over a soft copy of itself
+  const fit = (f, im) => { const r = (im.naturalWidth / im.naturalHeight) / (innerWidth / innerHeight); f.classList.toggle("whole", r > 1.45 || r < .69); };
+  const ready = src => new Promise(r => { const i = new Image(); i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => r(i)); i.onerror = () => r(null); i.src = src; });
+  const full = p => p.type === "video" ? "" : p.data ? safeSrc(p.data) : FULL[p.id] ? safeSrc(FULL[p.id]) : "";
+  const show = async (i, hand) => { const my = ++turn, x = list[i]; at = i; ended = false; if (bar) bar.cancel(); bar = null;
+    fills.forEach((u, j) => { u.style.transform = `scaleX(${many ? i / list.length : j < i ? 1 : 0})`; });
+    const im = await ready(full(x.p) || th(x.p)); if (gone || my !== turn) return;
+    const old = [...stage.children], f = document.createElement("div"); f.className = "film-f";
+    f.innerHTML = `<img class="film-bg" alt="" aria-hidden="true"><img class="pic" alt="">`; const pic = $(".pic", f); $(".film-bg", f).src = th(x.p); if (im) { pic.src = im.src; fit(f, im); } pic.alt = x.t || "";
+    stage.appendChild(f); const ms = calm ? 0 : hand ? 260 : 900;
+    if (ms && old.length) f.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: "ease-in-out" }).finished.then(() => old.forEach(o => o.remove()), () => {}); else old.forEach(o => o.remove());
+    const k = i % 4, far = `scale(1.1) translate(${[1.6, -1.6, 1.2, -1.2][k]}%,${[-1.2, 1.2, 1.4, -1.4][k]}%)`;
+    zoom = calm ? null : pic.animate(k % 2 ? [{ transform: far }, { transform: "scale(1.01)" }] : [{ transform: "scale(1.01)" }, { transform: far }], { duration: MS + 1400, easing: "linear", fill: "both" });
+    $("small", cap).textContent = x.d && parseD(x.d) ? parseD(x.d).toLocaleDateString(LOC(), { day: "numeric", month: "long", year: "numeric" }) : ""; $("b", cap).textContent = x.t || "";
+    if (!calm) cap.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: hand ? 240 : 620, easing: "cubic-bezier(.32,.72,0,1)" });
+    const u = fills[many ? 0 : i], n = list.length; bar = u.animate(many ? [{ transform: `scaleX(${i / n})` }, { transform: `scaleX(${(i + 1) / n})` }] : [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: MS, fill: "both" });
+    bar.onfinish = () => { if (i < n - 1) show(i + 1); else { ended = true; run(); } }; run();
+    // the sharp copy replaces the small one as soon as it arrives; the next photo is fetched early
+    if (!full(x.p) && x.p.type !== "video" && Store.mode === "cloud") Promise.resolve(loadFull(x.p)).then(v => v && ready(safeSrc(v))).then(b => { if (b && !gone && pic.isConnected) { pic.src = b.src; fit(f, b); } });
+    const nx = list[i + 1]; if (nx && !full(nx.p) && nx.p.type !== "video" && Store.mode === "cloud") loadFull(nx.p); };
+  const step = d => { const j = at + d; if (j < 0) return show(0, 1); if (j >= list.length) return ended ? null : close(); haptic(); show(j, 1); };
+  const toggle = () => { if (ended) { paused = false; return show(0, 1); } paused = !paused; run(); };
+  const sleepy = () => { asleep = document.hidden; setTimeout(() => { if (gone) return; if (document.body.classList.contains("gated")) paused = true; run(); }); };
+  const key = e => { if (document.body.classList.contains("gated") || $(".envl")) return;
+    if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); close(); } else if (e.key === "ArrowRight") { e.preventDefault(); step(1); } else if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
+    else if (e.key === " " && document.activeElement !== $(".film-x", el)) { e.preventDefault(); if (!e.repeat) toggle(); }
+    else if (e.key === "Tab") { e.preventDefault(); (document.activeElement === mid ? $(".film-x", el) : mid).focus(); el.classList.add("kb"); } };
+  function close() { if (gone) return; gone = true; if (bar) { bar.onfinish = null; bar.pause(); } document.removeEventListener("keydown", key, true); document.removeEventListener("visibilitychange", sleepy);
+    quiet.forEach(x => x.inert = false); document.documentElement.classList.remove("has-film"); el.classList.remove("on"); setTimeout(() => el.remove(), calm ? 0 : 380);
+    const b = back && back.isConnected ? back : $(".film-row"); if (b && b !== document.body) b.focus({ preventScroll: true }); }
+  document.addEventListener("keydown", key, true); document.addEventListener("visibilitychange", sleepy);
+  $(".prev", el).onclick = () => step(-1); $(".next", el).onclick = () => step(1); mid.onclick = toggle; $(".film-x", el).onclick = close;
+  mid.focus({ preventScroll: true }); show(0); };
+
 let MAP = null, mapLayer = null, pendingFly = null;
 async function loadLeaflet() { if (window.L) return; const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"; document.head.appendChild(css);
   await loadScript("https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"); }

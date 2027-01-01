@@ -1542,3 +1542,36 @@ html.has-letter{overflow:hidden}html.has-letter .demo-bar{opacity:0;pointer-even
  #fab{width:56px;height:56px;bottom:32px;right:max(24px,calc(var(--edge) - 80px))}
  #screen{padding-bottom:112px!important}
 }
+
+/* ── v100 memory film ── */
+.film-row{display:flex;align-items:center;gap:14px;width:100%;margin:0 0 18px;padding:10px 14px 10px 10px;border-radius:20px;background:var(--surface);color:var(--text);text-align:left;transition:transform .34s var(--release),background-color .2s}
+.film-row:active{transform:scale(.98);transition-duration:.08s}
+.film-row>img,.film-no{width:52px;height:52px;border-radius:12px;object-fit:cover;flex:none}
+.film-no{display:grid;place-items:center;background:var(--line);color:var(--sub);font-size:22px}
+.film-row .grow{flex:1;min-width:0}.film-row b{display:block;font-size:17px;font-weight:600;letter-spacing:-.018em}.film-row small{font-size:13px;color:var(--sub)}
+.film-go{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--accent-btn);color:#fff;font-size:18px}
+.film-go svg,.film-st svg,.film-x svg{display:block;margin:0}
+.film-empty svg{font-size:34px;color:var(--sub)}.film-empty p{margin:10px auto 0;max-width:280px}
+html.has-film{overflow:hidden!important;scrollbar-gutter:auto!important}.demo-bar{transition:opacity .2s}html.has-film .demo-bar{opacity:0;pointer-events:none}
+.film{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.96);color:#fff;overflow:hidden;opacity:0;transition:opacity .36s var(--glide);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.film.on{opacity:1}.film:not(.on){pointer-events:none}
+.film-stage,.film-f,.film-shade{position:absolute;inset:0;overflow:hidden}
+.film-f{background:#000}
+.film-f img{background:none!important;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.film-f .pic{will-change:transform}.film-f.whole .pic{object-fit:contain}
+.film-f .film-bg{display:none}.film-f.whole .film-bg{display:block;transform:scale(1.2);filter:blur(36px) brightness(.42) saturate(1.1)}
+.film-shade{pointer-events:none;background:linear-gradient(rgba(0,0,0,.5),transparent 130px),linear-gradient(transparent 58%,rgba(0,0,0,.34) 76%,rgba(0,0,0,.8))}
+.film-cap{position:absolute;left:0;right:0;bottom:0;padding:0 max(24px,calc(50vw - 560px)) calc(40px + env(safe-area-inset-bottom));pointer-events:none}
+.film-cap small{display:block;font-size:15px;font-weight:500;color:rgba(255,255,255,.82)}
+.film-cap b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin-top:4px;padding-bottom:.12em;font-size:clamp(28px,4.4vw,44px);line-height:1.14;font-weight:700;letter-spacing:-.022em;overflow-wrap:anywhere}
+.film-cap b:empty,.film-cap small:empty{display:none}
+.film-bars{position:absolute;top:calc(12px + env(safe-area-inset-top));left:14px;right:14px;display:flex;gap:4px;pointer-events:none}
+.film-bars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.32);overflow:hidden}
+.film-bars u{display:block;height:100%;background:#fff;border-radius:2px;transform:scaleX(0);transform-origin:0 50%}
+.film-tap{position:absolute;top:0;bottom:0;background:none;outline:none!important;box-shadow:none!important;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.film-tap.prev{left:0;width:30%}.film-tap.next{right:0;width:30%}.film-tap.mid{left:30%;width:40%;display:grid;place-items:center}
+.film-st{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font-size:34px;color:#fff;background:rgba(0,0,0,.5);opacity:0;transform:scale(.86);transition:opacity .22s,transform .34s var(--release)}
+.film.paused .film-st{opacity:1;transform:none}
+.film-x{position:absolute;top:calc(26px + env(safe-area-inset-top));right:14px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:20px;color:#fff;background:rgba(0,0,0,.42)}
+.film.kb .film-x:focus-visible,.film.kb .mid:focus-visible .film-st{outline:3px solid #fff!important;outline-offset:3px}.film.kb .mid:focus-visible .film-st{opacity:1}
+@media (hover:hover){.film-x:hover{background:rgba(0,0,0,.66)}}
