@@ -757,18 +757,28 @@ function filmList() { const seen = new Set(), out = [];
   return out.filter(x => th(x.p)).sort((a, b) => (a.d || "9999").localeCompare(b.d || "9999") || (a.p.ts || 0) - (b.p.ts || 0)); }
 function filmRow() { const l = filmList(), n = l.length, c = n && l[n - 1].p;
   return `<button class="film-row" data-act="playStory">${c ? `<img src="${th(c)}" alt="" decoding="async">` : `<span class="film-no">${ic("photo")}</span>`}<span class="grow"><b>Play our story</b><small>${n ? `${n} photo${n > 1 ? "s" : ""}` : "No photos yet"}</small></span><span class="film-go">${ic("playf")}</span></button>`; }
+// four ways to play it: [name, ms per photo, picture of the style]
+const FILM = { classic: ["Classic", 5000, '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M6.5 15.5h6"/>'],
+  polaroid: ["Polaroid", 5600, '<g transform="rotate(-6 12 12)"><rect x="4.5" y="3" width="15" height="18" rx="1.8"/><rect x="7.3" y="5.800" width="9.400" height="9" rx=".6"/></g>'],
+  cinema: ["Cinema", 7000, '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 8.500h18M3 15.500h18"/>'],
+  scrap: ["Scrapbook", 3400, '<rect x="8" y="3.500" width="12" height="11" rx="1.5" transform="rotate(8 14 9)"/><path d="M6.200 8.200 4.300 8.700a1.500 1.500 0 0 0-1 1.800l2 8a1.500 1.500 0 0 0 1.800 1.100l8.600-2.200a1.500 1.500 0 0 0 1-.9"/>'] };
+const filmIc = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${FILM[k][2]}</svg>`;
 actions.playStory = () => { const list = filmList(); if ($(".film")) return;
   if (!list.length) return sheet("Play our story", `<div class="empty film-empty">${ic("photo")}<p>Add a few photos and they will play here, from the first day to today.</p></div><button class="btn" id="filmAdd">Add photos</button>`, (sh, close) => { $("#filmAdd", sh).onclick = () => { close(); setTimeout(actions.addPhotosHome, 260); }; });
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, MS = 5000, many = list.length > 30, back = document.activeElement, el = document.createElement("div");
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, many = list.length > 30, back = document.activeElement, el = document.createElement("div");
   el.className = "film"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", tr("Play our story"));
-  el.innerHTML = `<div class="film-stage"></div><div class="film-shade"></div><div class="film-cap" aria-live="polite"><small></small><b></b></div>
+  el.innerHTML = `<div class="film-stage"></div><div class="film-shade"></div><div class="film-lb" aria-hidden="true"><i></i><i></i></div><div class="film-cap" aria-live="polite"><small></small><b></b></div>
     <button class="film-tap prev" tabindex="-1" aria-label="${tr("Previous")}"></button><button class="film-tap mid" aria-label="${tr("Pause")}"><span class="film-st"></span></button><button class="film-tap next" tabindex="-1" aria-label="${tr("Next")}"></button>
     <div class="film-bars" aria-hidden="true">${(many ? [0] : list).map(() => "<i><u></u></i>").join("")}</div>
-    <button class="film-x" aria-label="${tr("Close")}">${ic("x")}</button>`;
+    <div class="film-menu" role="menu" aria-label="${tr("Style")}">${Object.keys(FILM).map(k => `<button role="menuitemradio" data-k="${k}">${filmIc(k)}<span>${tr(FILM[k][0])}</span>${ic("check")}</button>`).join("")}</div>
+    <button class="film-pill" aria-haspopup="menu" aria-expanded="false"></button><button class="film-x" aria-label="${tr("Close")}">${ic("x")}</button>`;
   const quiet = [...document.body.children].filter(x => x !== el && x.id !== "gate" && x.id !== "toast" && !x.inert); quiet.forEach(x => x.inert = true);
   document.documentElement.classList.add("has-film"); document.body.appendChild(el); requestAnimationFrame(() => el.classList.add("on"));
   const stage = $(".film-stage", el), cap = $(".film-cap", el), mid = $(".mid", el), st = $(".film-st", el), fills = $$(".film-bars u", el);
-  let at = -1, paused = false, asleep = false, ended = false, gone = false, bar = null, zoom = null, turn = 0;
+  let at = -1, paused = false, asleep = false, ended = false, gone = false, bar = null, zoom = null, turn = 0, look = FILM[ls.get("us_film", "")] ? ls.get("us_film") : "classic";
+  const pill = $(".film-pill", el), menu = $(".film-menu", el), picks = $$("button", menu);
+  const wear = () => { el.dataset.look = look; pill.innerHTML = `${filmIc(look)}<span>${tr(FILM[look][0])}</span>`; pill.setAttribute("aria-label", `${tr("Style")}: ${tr(FILM[look][0])}`); picks.forEach(b => b.setAttribute("aria-checked", b.dataset.k === look)); };
+  const openMenu = on => { el.classList.toggle("menu", on); pill.setAttribute("aria-expanded", on); menu.inert = !on; if (!on && menu.contains(document.activeElement)) pill.focus({ preventScroll: true }); }; wear(); menu.inert = true;
   const run = () => { const go = !paused && !asleep && !ended; [bar, zoom].forEach(x => { if (x && x.playState !== "finished") go ? x.play() : x.pause(); });
     el.classList.toggle("paused", paused || ended); st.innerHTML = ic(ended ? "replay" : paused ? "playf" : "pausef"); mid.setAttribute("aria-label", tr(ended ? "Play again" : paused ? "Play" : "Pause")); };
   // fill the screen when the shape is close, otherwise show the whole photo over a soft copy of itself
@@ -778,31 +788,50 @@ actions.playStory = () => { const list = filmList(); if ($(".film")) return;
   const show = async (i, hand) => { const my = ++turn, x = list[i]; at = i; ended = false; if (bar) bar.cancel(); bar = null;
     fills.forEach((u, j) => { u.style.transform = `scaleX(${many ? i / list.length : j < i ? 1 : 0})`; });
     const im = await ready(full(x.p) || th(x.p)); if (gone || my !== turn) return;
-    const old = [...stage.children], f = document.createElement("div"); f.className = "film-f";
-    f.innerHTML = `<img class="film-bg" alt="" aria-hidden="true"><img class="pic" alt="">`; const pic = $(".pic", f); $(".film-bg", f).src = th(x.p); if (im) { pic.src = im.src; fit(f, im); } pic.alt = x.t || "";
-    stage.appendChild(f); const ms = calm ? 0 : hand ? 260 : 900;
-    if (ms && old.length) f.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: "ease-in-out" }).finished.then(() => old.forEach(o => o.remove()), () => {}); else old.forEach(o => o.remove());
-    const k = i % 4, far = `scale(1.1) translate(${[1.6, -1.6, 1.2, -1.2][k]}%,${[-1.2, 1.2, 1.4, -1.4][k]}%)`;
-    zoom = calm ? null : pic.animate(k % 2 ? [{ transform: far }, { transform: "scale(1.01)" }] : [{ transform: "scale(1.01)" }, { transform: far }], { duration: MS + 1400, easing: "linear", fill: "both" });
-    $("small", cap).textContent = x.d && parseD(x.d) ? parseD(x.d).toLocaleDateString(LOC(), { day: "numeric", month: "long", year: "numeric" }) : ""; $("b", cap).textContent = x.t || "";
-    if (!calm) cap.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: hand ? 240 : 620, easing: "cubic-bezier(.32,.72,0,1)" });
+    const old = [...stage.children], f = document.createElement("div"), MS = FILM[look][1], day = x.d && parseD(x.d), k = i % 4, EASE = "cubic-bezier(.32,.72,0,1)"; f.className = `film-f is-${look}`;
+    const long = day ? day.toLocaleDateString(LOC(), { day: "numeric", month: "long", year: "numeric" }) : "", card = look === "polaroid" || look === "scrap";
+    f.innerHTML = `<img class="film-bg" alt="" aria-hidden="true">${card ? `<div class="film-card"><div class="film-in"><div class="film-ph"><img class="pic" alt=""></div><p><b></b><small></small></p>${look === "scrap" ? `<i class="film-tape"></i>${day ? `<time>${lang() === "zh" ? x.d.replace(/-/g, ".") : day.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</time>` : ""}` : ""}</div></div>` : `<img class="pic" alt="">`}`;
+    const pic = $(".pic", f); $(".film-bg", f).src = th(x.p); if (im) { pic.src = im.src; fit(f, im); f.style.setProperty("--ar", Math.min(2.1, Math.max(.62, im.naturalWidth / im.naturalHeight)).toFixed(3)); } pic.alt = x.t || "";
+    if (card) { $("p b", f).textContent = x.t || ""; $("p small", f).textContent = long; f.style.setProperty("--tilt", (look === "scrap" ? [-5, 4, -2.5, 6] : [-3, 2.4, -1.8, 3.2])[k] + "deg"); }
+    stage.appendChild(f); const gone_ = n => old.slice(0, n ? -n : undefined).forEach(o => o.remove());
+    const fade = (ms, keep = 0) => { if (ms && old.length) f.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: "ease-in-out" }).finished.then(() => gone_(keep), () => {}); else gone_(keep); };
+    const drift = (t, a, b) => zoom = calm ? null : t.animate([{ transform: a }, { transform: b }], { duration: MS + 1400, easing: "linear", fill: "both" });
+    zoom = null;
+    if (look === "scrap") { gone_(2); // the last two cards stay underneath, like a pile
+      if (!calm) $(".film-card", f).animate([{ opacity: 0, transform: `translate(${k % 2 ? 34 : -34}%,16%) scale(1.16) rotate(${k % 2 ? 15 : -15}deg)` }, { opacity: 1, offset: .35 }, { opacity: 1, transform: "none" }], { duration: 520, easing: "cubic-bezier(.3,1.25,.5,1)" }); }
+    else if (look === "polaroid") { const c = $(".film-card", f); fade(calm ? 0 : hand ? 300 : 800);
+      if (!calm) { c.animate([{ transform: `translate(${hand === -1 ? -26 : 26}%,3%) rotate(${k % 2 ? 7 : -7}deg)` }, { transform: "none" }], { duration: hand ? 620 : 1100, easing: EASE }); drift($(".film-in", f), "scale(.985)", "scale(1.03)"); } }
+    else if (look === "cinema") { fade(calm ? 0 : hand ? 320 : 1500);
+      const W = f.clientWidth, H = f.clientHeight, r = im ? im.naturalWidth / im.naturalHeight : W / H, s = W / H;
+      if (r / s < 1.35 && s / r < 1.7) { f.classList.remove("whole"); // wider than it is tall: glide over the part the bars hide
+        const w = Math.max(W, H * r) * 1.05, h = w / r, dx = (w - W) / 2, dy = (h - H) / 2, side = dx > dy, m = side ? dx * .8 : Math.min(dy * .7, H * .12), d = k % 2 ? 1 : -1, mid0 = side ? 0 : Math.min(dy * .3, H * .1);
+        Object.assign(pic.style, { width: w + "px", height: h + "px", left: -dx + "px", top: -dy + mid0 + "px", right: "auto", bottom: "auto" }); drift(pic, side ? `translateX(${d * m}px)` : `translateY(${d * Math.min(m, dy - mid0)}px)`, side ? `translateX(${-d * m}px)` : `translateY(${-d * Math.min(m, dy - mid0)}px)`); }
+      else { f.classList.add("whole"); drift(pic, "scale(1)", "scale(1.05)"); } }
+    else { fade(calm ? 0 : hand ? 260 : 900); const far = `scale(1.1) translate(${[1.6, -1.6, 1.2, -1.2][k]}%,${[-1.2, 1.2, 1.4, -1.4][k]}%)`; k % 2 ? drift(pic, far, "scale(1.01)") : drift(pic, "scale(1.01)", far); }
+    $("small", cap).textContent = long; $("b", cap).textContent = x.t || "";
+    if (!calm) cap.animate([{ opacity: 0, transform: look === "cinema" ? "none" : "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: hand ? 240 : look === "cinema" ? 1200 : 620, easing: EASE });
     const u = fills[many ? 0 : i], n = list.length; bar = u.animate(many ? [{ transform: `scaleX(${i / n})` }, { transform: `scaleX(${(i + 1) / n})` }] : [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: MS, fill: "both" });
     bar.onfinish = () => { if (i < n - 1) show(i + 1); else { ended = true; run(); } }; run();
     // the sharp copy replaces the small one as soon as it arrives; the next photo is fetched early
-    if (!full(x.p) && x.p.type !== "video" && Store.mode === "cloud") Promise.resolve(loadFull(x.p)).then(v => v && ready(safeSrc(v))).then(b => { if (b && !gone && pic.isConnected) { pic.src = b.src; fit(f, b); } });
+    if (!full(x.p) && x.p.type !== "video" && Store.mode === "cloud") Promise.resolve(loadFull(x.p)).then(v => v && ready(safeSrc(v))).then(b => { if (b && !gone && pic.isConnected) { pic.src = b.src; if (look === "classic") fit(f, b); } });
     const nx = list[i + 1]; if (nx && !full(nx.p) && nx.p.type !== "video" && Store.mode === "cloud") loadFull(nx.p); };
-  const step = d => { const j = at + d; if (j < 0) return show(0, 1); if (j >= list.length) return ended ? null : close(); haptic(); show(j, 1); };
+  const step = d => { const j = at + d; if (j < 0) return show(0, 1); if (j >= list.length) return ended ? null : close(); haptic(); show(j, d); };
+  const pick = k => { if (k !== look) { look = k; ls.set("us_film", k); haptic(); wear(); stage.textContent = ""; show(at, 1); } };
+  const tap = f => () => el.classList.contains("menu") ? openMenu(false) : f();
   const toggle = () => { if (ended) { paused = false; return show(0, 1); } paused = !paused; run(); };
   const sleepy = () => { asleep = document.hidden; setTimeout(() => { if (gone) return; if (document.body.classList.contains("gated")) paused = true; run(); }); };
   const key = e => { if (document.body.classList.contains("gated") || $(".envl")) return;
-    if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); close(); } else if (e.key === "ArrowRight") { e.preventDefault(); step(1); } else if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
-    else if (e.key === " " && document.activeElement !== $(".film-x", el)) { e.preventDefault(); if (!e.repeat) toggle(); }
-    else if (e.key === "Tab") { e.preventDefault(); (document.activeElement === mid ? $(".film-x", el) : mid).focus(); el.classList.add("kb"); } };
-  function close() { if (gone) return; gone = true; if (bar) { bar.onfinish = null; bar.pause(); } document.removeEventListener("keydown", key, true); document.removeEventListener("visibilitychange", sleepy);
+    if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); el.classList.contains("menu") ? openMenu(false) : close(); }
+    else if (el.classList.contains("menu") && /^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); el.classList.add("kb"); const n = picks.indexOf(document.activeElement); picks[(n + (e.key === "ArrowDown" ? 1 : n < 0 ? 4 : 3)) % 4].focus(); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); step(1); } else if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
+    else if (e.key === " " && (document.activeElement === mid || !el.contains(document.activeElement))) { e.preventDefault(); if (!e.repeat) toggle(); }
+    else if (e.key === "Tab") { e.preventDefault(); el.classList.add("kb"); const all = [mid, pill, ...(el.classList.contains("menu") ? picks : []), $(".film-x", el)]; all[(all.indexOf(document.activeElement) + (e.shiftKey ? all.length - 1 : 1)) % all.length].focus(); } };
+  function close() { if (gone) return; gone = true; if (bar) { bar.onfinish = null; bar.pause(); } document.removeEventListener("keydown", key, true); document.removeEventListener("visibilitychange", sleepy); removeEventListener("resize", resized); clearTimeout(rt);
     quiet.forEach(x => x.inert = false); document.documentElement.classList.remove("has-film"); el.classList.remove("on"); setTimeout(() => el.remove(), calm ? 0 : 380);
     const b = back && back.isConnected ? back : $(".film-row"); if (b && b !== document.body) b.focus({ preventScroll: true }); }
   document.addEventListener("keydown", key, true); document.addEventListener("visibilitychange", sleepy);
-  $(".prev", el).onclick = () => step(-1); $(".next", el).onclick = () => step(1); mid.onclick = toggle; $(".film-x", el).onclick = close;
+  $(".prev", el).onclick = tap(() => step(-1)); $(".next", el).onclick = tap(() => step(1)); mid.onclick = tap(toggle); pill.onclick = () => openMenu(!el.classList.contains("menu")); picks.forEach(b => { b.onclick = () => pick(b.dataset.k); });
+  let wide = innerWidth, rt; const resized = () => { if (innerWidth === wide) return; wide = innerWidth; clearTimeout(rt); rt = setTimeout(() => { if (!gone && !ended) { stage.textContent = ""; show(at, 1); } }, 200); }; addEventListener("resize", resized); $(".film-x", el).onclick = close;
   mid.focus({ preventScroll: true }); show(0); };
 
 let MAP = null, mapLayer = null, pendingFly = null;

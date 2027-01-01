@@ -153,3 +153,5 @@ Object.assign(window.ZH_DEMO, {"I wanted one quiet place that is only ours.\n\nE
 // v100: memory film
 Object.assign(window.ZH, {"Play our story": "播放我们的故事", "No photos yet": "还没有照片", "Add a few photos and they will play here, from the first day to today.": "添加几张照片，就能在这里从第一天播放到今天。", "Pause": "暂停", "Play": "播放", "Play again": "再播一次", "Previous": "上一张", "Next": "下一张"});
 window.ZH_RX.unshift([/^(\d+) photos?$/, "$1 张照片"]);
+// v102: memory film styles
+Object.assign(window.ZH, {"Style": "风格", "Classic": "经典", "Polaroid": "拍立得", "Cinema": "电影", "Scrapbook": "手账"});
