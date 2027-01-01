@@ -1786,3 +1786,8 @@ html:not([data-mode=dark]) .spill>span:not(.out){filter:blur(24px) saturate(210%
 #map .leaflet-popup-content-wrapper,#map .leaflet-popup-tip{background:var(--solid);color:var(--text)}
 .map-search{left:64px}
 #map .pop small{color:var(--sub)!important;opacity:1}
+/* v111: iPhone. Empty date boxes keep their size, holding a button never selects its words or opens a menu */
+input[type=date]{-webkit-appearance:none;appearance:none;min-height:52px;text-align:left}
+input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.3em}
+.tabbar,.tabbar button,#fab,.seg button,.addm-list button,.blur,.sbar summary{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#screen .notes{columns:auto;display:flex;gap:14px;align-items:flex-start}.ncol{flex:1 1 0;min-width:0}

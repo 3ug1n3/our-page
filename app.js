@@ -1146,15 +1146,15 @@ views.me = () => { const w = (S().wish || {})[me()] || [], pw = (S().wish || {})
       <div class="list">${w.length ? w.map(x => `<div class="row plain"><div class="grow" data-act="editWish" data-id="${x.id}" style="cursor:text"><div class="t">${esc(x.t)}</div>${x.link ? `<a class="link-chip" href="${esc(safeHref(x.link))}" target="_blank" rel="noopener" onclick="event.stopPropagation()"><span>${esc(x.link.replace(/^https?:\/\/(www\.)?/, "").split(/[/?#]/)[0].slice(0, 32))}</span><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>` : ""}</div><button class="del" aria-label="${tr("Delete")}" data-act="delWish" data-id="${x.id}">${ic("x")}</button></div>`).join("") : `<div class="empty">Nothing on your list yet</div>`}</div>`;
   return `<div class="top"><div><div class="date-sub">${esc(nm(me()))} · ${tr("Just for you")}</div><h1 class="large">${tr("Me")}</h1></div><div class="top-btns"><button class="icon-btn" data-act="search" aria-label="Search">${ic("search")}</button></div></div>
   ${seg("me", [["wish", "My wishlist"], ["gifts", "Gift ideas"], ["diary", "Diary"]])}${body}`; };
-actions.addWish = f => { const t = f.t.value.trim(), link = f.link.value.trim(); if (!t) return; Store.update(s => myWish(s).push({ id: uid(), t, link: /^https?:\/\//.test(link) ? link : "" })); toast("Added"); };
+actions.addWish = f => { const t = f.t.value.trim(), link = f.link.value.trim(); if (!t) return; f.reset(); Store.update(s => myWish(s).push({ id: uid(), t, link: /^https?:\/\//.test(link) ? link : "" })); toast("Added"); };
 actions.editWish = b => { const x = myWish(S()).find(y => y.id === b.dataset.id); if (x) editText("Edit", x.t, v => Store.update(s => { myWish(s).find(y => y.id === x.id).t = v; })); };
 actions.delWish = b => Store.update(s => { s.wish[me()] = myWish(s).filter(y => y.id !== b.dataset.id); });
 actions.gotWish = b => Store.update(s => { const x = ((s.wish || {})[other()] || []).find(y => y.id === b.dataset.id); if (x) x.got = !x.got; });
-actions.addGift = f => { const t = f.t.value.trim(); if (!t) return; Store.priv.gifts.push({ id: uid(), t, done: false }); Store.savePriv(); };
+actions.addGift = f => { const t = f.t.value.trim(); if (!t) return; f.reset(); Store.priv.gifts.push({ id: uid(), t, done: false }); Store.savePriv(); };
 actions.editGift = b => { const g = Store.priv.gifts.find(x => x.id === b.dataset.id); if (g) editText("Edit", g.t, v => { g.t = v; Store.savePriv(); }); };
 actions.togGift = b => { const g = Store.priv.gifts.find(x => x.id === b.dataset.id); if (g) { g.done = !g.done; Store.savePriv(); } };
 actions.delGift = b => { Store.priv.gifts = Store.priv.gifts.filter(x => x.id !== b.dataset.id); Store.savePriv(); };
-actions.addDiary = f => { const t = f.t.value.trim(); if (!t) return; Store.priv.diary.push({ id: uid(), date: keyD(), t }); Store.savePriv(); toast("Saved"); };
+actions.addDiary = f => { const t = f.t.value.trim(); if (!t) return; f.reset(); Store.priv.diary.push({ id: uid(), date: keyD(), t }); Store.savePriv(); toast("Saved"); };
 actions.editDiary = b => { const d = Store.priv.diary.find(x => x.id === b.dataset.id); if (d) editText("Edit entry", d.t, v => { d.t = v; Store.savePriv(); }, true); };
 actions.delDiary = async b => { if (await choose("Delete this entry?", "This can't be undone.", [{ label: "Delete entry", value: 1, danger: true }])) { Store.priv.diary = Store.priv.diary.filter(x => x.id !== b.dataset.id); Store.savePriv(); } };
 
@@ -1215,7 +1215,7 @@ const datesV = () => `<section class="card spinner" data-keep="spinner" id="spin
     <p class="sp-say" id="spSay" role="status"></p>
     <div class="sp-acts"><button class="btn" id="spPlan" data-act="spinPlan" hidden>${ic("cal")} <span>${tr("Plan this date")}</span></button><button class="btn" id="spGo" data-act="spin">${ic("repeat")} <span>${tr("Spin")}</span></button></div>
   </section>${checklist("ideas", S().ideas, "New date idea…")}`;
-actions.addItem = f => { const t = f.t.value.trim(); if (!t) return; Store.update(s => s[f.dataset.k].push({ id: uid(), t, done: false, by: me() })); haptic(); };
+actions.addItem = f => { const t = f.t.value.trim(); if (!t) return; f.reset(); Store.update(s => s[f.dataset.k].push({ id: uid(), t, done: false, by: me() })); haptic(); };
 actions.toggle = b => { Store.update(s => { const i = s[b.dataset.k].find(x => x.id === b.dataset.id); i.done = !i.done; i.doneAt = i.done ? keyD() : null; }); haptic(); };
 function editText(title, val, cb, multi) { sheet(title, `<form id="etf">${multi ? `<textarea class="field" name="t" required>${esc(val)}</textarea>` : `<input class="field" name="t" value="${esc(val)}" required>`}<button class="btn">Save</button></form>`, (sh, close) => {
   const f = $("#etf", sh); setTimeout(() => f.t.focus(), 350); f.onsubmit = e => { e.preventDefault(); const v = f.t.value.trim(); if (v) cb(v); close(); }; }); }
@@ -1280,9 +1280,11 @@ actions.editEvent = b => { const ev = S().events.find(x => x.id === b.dataset.id
 actions.delEvent = b => Store.update(s => s.events = s.events.filter(x => x.id !== b.dataset.id));
 
 const NOTE_COLORS = ["#ffe58f", "#ffc9de", "#c9f2d4", "#cfe3ff", "#e5d4ff", "#ffd8b0"];
+// two real columns: Safari leaves the second CSS column empty when there are few notes
+function twoCols(list) { const c = ["", ""], h = [0, 0]; for (const [tall, html] of list) { const k = h[1] < h[0] ? 1 : 0; c[k] += html; h[k] += tall; } return c.map(x => `<div class="ncol">${x}</div>`).join(""); }
 const notesV = () => `<div class="notes-wrap"><div class="notes-side"><form class="note-box" data-act="addNote"><textarea class="field" name="t" placeholder="Leave a little note for ${esc(nm(other()))}…" required></textarea><div class="note-bar"><button type="button" class="note-dd" data-act="doodle">${ic("pen")}<span>Draw a doodle</span></button><button class="btn small">Stick it</button></div></form></div><div class="notes-board">
-  ${S().notes.length ? `<div class="notes stk">${[...S().notes].reverse().map((n, i) => `<div class="note" style="background:${NOTE_COLORS[n.c % NOTE_COLORS.length]};animation-delay:${i * 30}ms;transform:rotate(${((n.c * 7) % 5) - 2}deg)">${noteImg(n) ? `<img src="${noteImg(n)}">` : ""}${n.t ? `<p>${esc(n.t)}</p>` : ""}<small><span>— ${esc(nm(n.by))}, ${fmtD(n.d)}</span>${n.by === me() ? `<span>${n.t ? `<button aria-label="${tr("Edit")}" data-act="editNote" data-id="${n.id}" style="opacity:.6;margin-right:8px">${ic("edit")}</button>` : ""}<button aria-label="${tr("Delete")}" data-act="delNote" data-id="${n.id}" style="opacity:.6">${ic("x")}</button></span>` : ""}</small></div>`).join("")}</div>` : `<div class="card empty">No notes yet</div>`}</div></div>`;
-actions.addNote = f => { const t = f.t.value.trim(); if (!t) return; Store.update(s => s.notes.push({ id: uid(), t, by: me(), d: keyD(), c: Math.floor(Math.random() * 6) })); toast("Note stuck"); };
+  ${S().notes.length ? `<div class="notes stk">${twoCols([...S().notes].reverse().map((n, i) => [(noteImg(n) ? 170 : 0) + String(n.t || "").length * 2.4 + 90, `<div class="note" style="background:${NOTE_COLORS[n.c % NOTE_COLORS.length]};animation-delay:${i * 30}ms;transform:rotate(${((n.c * 7) % 5) - 2}deg)">${noteImg(n) ? `<img src="${noteImg(n)}">` : ""}${n.t ? `<p>${esc(n.t)}</p>` : ""}<small><span>— ${esc(nm(n.by))}, ${fmtD(n.d)}</span>${n.by === me() ? `<span>${n.t ? `<button aria-label="${tr("Edit")}" data-act="editNote" data-id="${n.id}" style="opacity:.6;margin-right:8px">${ic("edit")}</button>` : ""}<button aria-label="${tr("Delete")}" data-act="delNote" data-id="${n.id}" style="opacity:.6">${ic("x")}</button></span>` : ""}</small></div>`]))}</div>` : `<div class="card empty">No notes yet</div>`}</div></div>`;
+actions.addNote = f => { const t = f.t.value.trim(); if (!t) return; f.reset(); Store.update(s => s.notes.push({ id: uid(), t, by: me(), d: keyD(), c: Math.floor(Math.random() * 6) })); toast("Note stuck"); };
 actions.doodle = () => sheet("Doodle", `<canvas class="doodle" id="cv" width="700" height="700"></canvas>
   <div class="colors">${["#1c1c1e", "#ff2d55", "#af52de", "#007aff", "#34c759", "#ff9500"].map((c, i) => `<button data-c="${c}" class="${i ? "" : "on"}" style="background:${c}"></button>`).join("")}<button id="clr" style="width:auto;padding:0 12px;border-radius:16px;background:var(--fill);font-size:14px;font-weight:600">Clear</button></div>
   <button class="btn" id="sendD">Stick on the wall</button>`, (sh, close) => {
@@ -1883,7 +1885,7 @@ addEventListener("keydown", e => { if (e.key === "Escape") { const c = document.
     let top = r.bottom + 8; if (top + h > innerHeight - 8) top = Math.max(8, r.top - h - 8);
     pop.style.left = Math.min(Math.max(8, r.left), innerWidth - w - 8) + "px"; pop.style.top = top + "px";
     setTimeout(() => document.addEventListener("pointerdown", outside, true)); };
-  document.addEventListener("click", e => { const el = e.target.closest && e.target.closest('input[type="date"]'); if (!el || el.disabled || el.readOnly) return; e.preventDefault(); open(el); }, true);
+  document.addEventListener("click", e => { const el = e.target.closest && e.target.closest('input[type="date"]'); if (!el || el.disabled || el.readOnly || isIOS()) return; e.preventDefault(); open(el); }, true); // an iPhone opens its own calendar; two would cover each other
   document.addEventListener("keydown", e => { if (e.key === "Escape" && pop) { e.stopPropagation(); close(); } }, true);
   addEventListener("resize", close); addEventListener("scroll", e => { if (pop && !pop.contains(e.target)) close(); }, true);
 })();
