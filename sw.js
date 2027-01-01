@@ -1,7 +1,7 @@
 // Opens instantly from the saved copy, refreshes it in the background (stale-while-revalidate).
 // Each release has its own complete cache, so an old page never mixes with new files.
-const C = "us-v104", V = "1798873200";
-const CORE = ["./", "manifest.json", "icon.svg", "icon-192.png", ...["style.css", "firebase-config.js", "data.js", "i18n.js", "icons.js", "app.js"].map(f => f + "?v=" + V)];
+const C = "us-v105", V = "1798876800";
+const CORE = ["./", "manifest.json", "icon.svg", "icon-192.png", ...["style.css", "firebase-config.js", "data.js", "i18n.js", "icons.js", "app.js", "glass.js"].map(f => f + "?v=" + V)];
 const fresh = r => fetch(r, { cache: "no-cache" });
 
 // a new release is saved completely before it takes over; if anything fails, the old one stays

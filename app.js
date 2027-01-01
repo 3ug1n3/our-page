@@ -506,6 +506,8 @@ function placePills() { $$(".seg,.choice[data-ch]").forEach(s => { const p = $("
   if (!p._on) { p._on = 1; const was = pillAt[key]; p.style.transition = "none"; at(was === undefined || was >= bs.length ? i : was); p.offsetWidth; p.style.transition = ""; }
   if (pillAt[key] !== undefined && pillAt[key] !== i) droplet(p); at(i); pillAt[key] = i; }); }
 window.addEventListener("resize", () => { placePills(); placeInd(); });
+// after a drag the highlight glides from where it was let go (glass.js)
+addEventListener("glass:settle", () => { indKey = "let go"; placeInd(true); placePills(); });
 // phone bar: smaller while you scroll down, back as soon as you scroll up or reach the top
 { let last = 0, queued = false, small = false; const set = v => { if (v !== small) { small = v; document.body.classList.toggle("bar-small", v); } };
   addEventListener("scroll", () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; const y = window.scrollY, end = document.documentElement.scrollHeight - innerHeight;

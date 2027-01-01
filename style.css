@@ -1672,3 +1672,34 @@ html.has-add #fab{animation:fabGive .36s var(--glide)}
  html:not([data-mode=dark]) .tabbar button.active{color:color-mix(in srgb,var(--accent-ink) 72%,#000)}
  html[data-mode=dark] .tabbar button.active{color:color-mix(in srgb,var(--accent-ink) 34%,#fff)}
 }
+
+/* ── v105 the lens, the light and the drag (glass.js) ── */
+@property --lit{syntax:"<angle>";inherits:true;initial-value:0deg}
+:root{--rim-hi:rgba(255,255,255,1);--rim-lo:rgba(255,255,255,.28)}html[data-mode=dark]{--rim-hi:rgba(255,255,255,.72);--rim-lo:rgba(255,255,255,.08)}
+/* one thin line of light round the edge, brightest at two opposite corners, like a real piece of glass */
+:is(.tabbar,.demo-bar,.addm-list,.film-pill,.film-x)::after,#fab::after{content:"";position:absolute;inset:0;z-index:3;border-radius:inherit;corner-shape:inherit;padding:1.2px;pointer-events:none;background:conic-gradient(from calc(-45deg + var(--lit)) at 50% 50%,var(--rim-hi),var(--rim-lo) 21%,var(--rim-lo) 31%,var(--rim-hi) 50%,var(--rim-lo) 71%,var(--rim-lo) 81%,var(--rim-hi));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+:is(.film-pill,.film-x)::after,#fab::after{--rim-hi:rgba(255,255,255,.85);--rim-lo:rgba(255,255,255,.14)}
+.glow{position:absolute;inset:0;z-index:0;border-radius:inherit;overflow:hidden;pointer-events:none;background:radial-gradient(circle 110px at var(--x) var(--y),rgba(255,255,255,.75),rgba(255,255,255,0));opacity:0}
+html[data-mode=dark] .glow,:is(#fab,.film-pill,.film-x) .glow{background:radial-gradient(circle 110px at var(--x) var(--y),rgba(255,255,255,.32),rgba(255,255,255,0))}
+.addm-list button,.film-pill>:not(.glow){position:relative;z-index:1}#fab>.glow{margin:0}
+/* glass swells under the finger instead of shrinking */
+#fab:active{transform:scale(1.09)!important}
+/* bending glass: clear at the rim, calm behind the words */
+html.bend .tabbar,html.bend[data-mode=dark] .tabbar,html.bend .demo-bar{-webkit-backdrop-filter:blur(5px) var(--lens,) saturate(180%)!important;backdrop-filter:blur(5px) var(--lens,) saturate(180%)!important}
+html.bend .addm-list{-webkit-backdrop-filter:blur(8px) var(--lens,) saturate(180%);backdrop-filter:blur(8px) var(--lens,) saturate(180%)}
+html.bend #fab{-webkit-backdrop-filter:blur(2px) var(--lens,) saturate(160%);backdrop-filter:blur(2px) var(--lens,) saturate(160%);background:linear-gradient(165deg,rgba(255,255,255,.2),rgba(255,255,255,0) 52%),radial-gradient(circle,color-mix(in srgb,var(--accent-btn) 94%,transparent) 48%,color-mix(in srgb,var(--accent-btn) 62%,transparent) 72%)!important}
+.film:not([data-look=scrap]) :is(.film-pill,.film-x){background:rgba(0,0,0,.34);-webkit-backdrop-filter:blur(14px) saturate(170%);backdrop-filter:blur(14px) saturate(170%)}
+html.bend .film:not([data-look=scrap]) :is(.film-pill,.film-x){background:radial-gradient(closest-side,rgba(0,0,0,.42),rgba(0,0,0,.2));-webkit-backdrop-filter:blur(2px) var(--lens,) saturate(160%) brightness(.84);backdrop-filter:blur(2px) var(--lens,) saturate(160%) brightness(.84)}
+@media (max-width:899px){
+ html.bend .tabbar{background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(255,255,255,0) 42%),rgba(255,252,251,.2)!important}html.bend[data-mode=dark] .tabbar{background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,0) 42%),rgba(44,34,50,.22)!important}
+ html.bend .tabbar::before{content:"";position:absolute;inset:5px 7px;z-index:-1;border-radius:22px;background:rgba(255,252,251,.86);filter:blur(5px);pointer-events:none}html.bend[data-mode=dark] .tabbar::before{background:rgba(38,29,43,.86)}
+}
+/* dragging: the highlight lifts off as a clear drop */
+.tabbar,.seg{touch-action:pan-y}.seg{-webkit-user-select:none;user-select:none}
+.tabbar .ind,.seg .pill{transition-property:transform,width,height,scale,background-color!important}
+.grab>.ind,.grab>.pill{transition:scale .22s var(--release),translate 0s!important;scale:1.13 1.16;z-index:2;box-shadow:var(--drop-rim),0 4px 14px rgba(0,0,0,.2)!important}
+.grab>.pill{scale:1.05 1.16}.grab button{transition:color .12s!important}.grab>button{position:relative;z-index:3}
+.tabbar.grab button.active:not(.near){color:var(--text)!important}.tabbar.grab button.near{color:var(--accent-ink)!important}
+@media (prefers-reduced-motion:reduce){.grab>.ind,.grab>.pill{scale:1}#fab:active{transform:none!important}}
+@media (max-width:899px){.tabbar{transform:none;translate:-50% 0}} /* centred without a transform, so shrinking stays centred */
+html.bend .demo-bar{--lg:rgba(255,252,251,.8)}html.bend[data-mode=dark] .demo-bar{--lg:rgba(44,34,50,.78)}
