@@ -32,14 +32,6 @@
   addEventListener("pointermove", e => { if (e.pointerType === "mouse") aim((e.clientX / innerWidth - .5) * 90 + (e.clientY / innerHeight - .5) * 40); }, { passive: true });
   addEventListener("scroll", () => { if (innerWidth < 900) aim(Math.sin(scrollY / 420) * 46); }, { passive: true });
 
-  // ── touch: glass fills with light from under the finger ──
-  addEventListener("pointerdown", e => { const g = e.target.closest && e.target.closest("#tabbar,.addm-list,#fab,.film-pill,.film-x"); if (!g || calm() || !g.animate) return;
-    const b = g.getBoundingClientRect(), k = g.offsetWidth / b.width || 1, s = document.createElement("span"); s.className = "glow"; s.setAttribute("aria-hidden", "true"); s.style.cssText = `--x:${(e.clientX - b.left) * k}px;--y:${(e.clientY - b.top) * k + g.scrollTop}px`; g.appendChild(s);
-    s.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, fill: "forwards" });
-    const move = m => { s.style.setProperty("--x", (m.clientX - b.left) * k + "px"); s.style.setProperty("--y", (m.clientY - b.top) * k + g.scrollTop + "px"); };
-    const end = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", end); removeEventListener("pointercancel", end); const rm = () => s.remove(); s.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, fill: "forwards" }).finished.then(rm, rm); };
-    addEventListener("pointermove", move, { passive: true }); addEventListener("pointerup", end); addEventListener("pointercancel", end); }, { passive: true });
-
   // ── drag: hold the highlight and slide it along the bar; the tab under it opens when you let go ──
   let hold = null;
   addEventListener("pointerdown", e => { if (hold || e.button || !e.isPrimary) return; const bar = e.target.closest && e.target.closest("#tabbar,.seg,.choice[data-ch]"); if (!bar || (bar.id === "tabbar" && innerWidth >= 900)) return;

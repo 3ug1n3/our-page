@@ -1679,9 +1679,7 @@ html.has-add #fab{animation:fabGive .36s var(--glide)}
 /* one thin line of light round the edge, brightest at two opposite corners, like a real piece of glass */
 :is(.tabbar,.demo-bar,.addm-list,.film-pill,.film-x)::after,#fab::after{content:"";position:absolute;inset:0;z-index:3;border-radius:inherit;corner-shape:inherit;padding:1.2px;pointer-events:none;background:conic-gradient(from calc(-45deg + var(--lit)) at 50% 50%,var(--rim-hi),var(--rim-lo) 21%,var(--rim-lo) 31%,var(--rim-hi) 50%,var(--rim-lo) 71%,var(--rim-lo) 81%,var(--rim-hi));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 :is(.film-pill,.film-x)::after,#fab::after{--rim-hi:rgba(255,255,255,.85);--rim-lo:rgba(255,255,255,.14)}
-.glow{position:absolute;inset:0;z-index:0;border-radius:inherit;overflow:hidden;pointer-events:none;background:radial-gradient(circle 110px at var(--x) var(--y),rgba(255,255,255,.75),rgba(255,255,255,0));opacity:0}
-html[data-mode=dark] .glow,:is(#fab,.film-pill,.film-x) .glow{background:radial-gradient(circle 110px at var(--x) var(--y),rgba(255,255,255,.32),rgba(255,255,255,0))}
-.addm-list button,.film-pill>:not(.glow){position:relative;z-index:1}#fab>.glow{margin:0}
+.addm-list button{position:relative;z-index:1}
 /* glass swells under the finger instead of shrinking */
 #fab:active{transform:scale(1.09)!important}
 /* bending glass: clear at the rim, calm behind the words */
@@ -1730,8 +1728,6 @@ html[data-mode=dark] .spill>span{opacity:.5}
  #app::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(46px + var(--safe-b));z-index:19;pointer-events:none;background:linear-gradient(transparent,color-mix(in srgb,var(--page) 82%,transparent))}
  body:is(.gated) #app::after{display:none}
 }
-/* the light shines behind the sign, not over it */
-#fab>svg,.film-x>svg{position:relative;z-index:1}
 /* small controls share the same light: a fine edge, no glass on content */
 #screen .top .icon-btn{position:relative;background:linear-gradient(160deg,rgba(255,255,255,.5),rgba(255,255,255,0) 55%),var(--surface)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.35),0 0 0 .5px rgba(70,30,45,.1),0 4px 14px rgba(70,30,45,.1)!important}
 html[data-mode=dark] #screen .top .icon-btn{background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,0) 55%),var(--surface)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(255,255,255,.07),0 4px 14px rgba(0,0,0,.24)!important}
@@ -1763,3 +1759,7 @@ html:not([data-mode=dark]) .spill>span:not(.out){filter:blur(24px) saturate(210%
  html.bend .tabbar[data-mixed]::before,html.bend[data-mode=dark] .tabbar[data-mixed]::before{--mid:92%;--far:88%}
 }
 @media (prefers-reduced-motion:reduce){.tabbar{transition:none}.spill>span{transition:none}}
+
+/* v108: pressing a tab only shades that tab */
+.tabbar button{border-radius:14px}.tabbar button:active:not(.active){background:color-mix(in srgb,var(--text) 8%,transparent)}
+@media (max-width:899px){.tabbar button{border-radius:22px}}
