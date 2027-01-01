@@ -355,8 +355,15 @@ const sub = { memories: "timeline", together: "bucket" };
 const views = {};
 const ORDER = ["home", "memories", "plans", "chat", "me", "her", "us"];
 const US_PAGES = ["fun"]; let usPage = null;
-// tabs change instantly: motion is kept for sheets, photos and small touches
-function transition(fn) { fn(); }
+// pages and sub-pages pass each other sideways: 14px and a fade, in the direction of the tab
+const calmNow = () => matchMedia("(prefers-reduced-motion: reduce)").matches, SLIDE = { duration: 220, easing: "cubic-bezier(.32,.72,0,1)" };
+function slideIn(els, back) { els.forEach(e => e.animate && e.animate([{ opacity: 0, translate: `${back ? -14 : 14}px 0` }, { opacity: 1, translate: "0 0" }], SLIDE)); }
+// the page being left is kept for a moment, behind the new one and out of reach
+function slideOut(nodes, host, seen, height, back) { $$(".page-out").forEach(x => x.remove()); const o = document.createElement("div"); o.className = "page-out"; o.inert = true; o.setAttribute("aria-hidden", "true"); o.style.top = "0px"; o.style.height = Math.max(0, height) + "px"; o.append(...nodes); host.appendChild(o); o.style.top = seen - nodes[0].getBoundingClientRect().top + "px"; // exactly where it was on screen
+  const done = () => o.remove(); o.animate([{ opacity: 1, translate: "0 0" }, { opacity: 0, translate: `${back ? 14 : -14}px 0` }], { ...SLIDE, duration: 150, fill: "forwards" }).finished.then(done, done); }
+function transition(fn, back) { const el = $("#screen"), old = el.firstElementChild; if (!old || !old.animate || calmNow()) return fn();
+  const seen = old.getBoundingClientRect().top, w = old.offsetWidth; old.remove(); fn(); const nw = el.firstElementChild; if (!nw) return;
+  slideOut([old], el, seen, innerHeight - seen + 20, back); $(".page-out").style.width = w + "px"; slideIn([nw], back); }
 // every page opens at its top; the second pass beats a phone swipe that is still gliding
 function toTop() { const z = () => window.scrollTo({ top: 0, left: 0, behavior: "instant" }); z(); requestAnimationFrame(z); }
 function go(t) { if (t === "together") t = "plans"; if (US_PAGES.includes(t)) { const same = tab === "us" && usPage === t; usPage = t; if (tab === "us") { if (!same) transition(() => { toTop(); render(true); toTop(); }); return; } t = "us"; }
@@ -395,9 +402,7 @@ addEventListener("pointerdown", e => { lastClick = { x: e.clientX, y: e.clientY 
 // menu highlight: glides on a tap, jumps on load / resize. Its target is worked out, not measured mid-animation
 let indKey = "";
 function placeInd(glide) { const bar = $("#tabbar"), i = $("#tabInd"), b = $("button.active", bar); if (!b || !i) return; let x, y, w, h;
-  if (innerWidth < 900) { const bs = $$("[data-tab]", bar), c = getComputedStyle(bar), pl = parseFloat(c.paddingLeft), u = (bar.clientWidth - pl - parseFloat(c.paddingRight)) / (bs.length + 2);
-    x = pl + bs.indexOf(b) * u; w = u * 3; y = b.offsetTop; h = b.offsetHeight; }
-  else { x = b.offsetLeft; y = b.offsetTop; w = b.offsetWidth; h = b.offsetHeight; }
+  x = b.offsetLeft; y = b.offsetTop; w = b.offsetWidth; h = b.offsetHeight;
   if (!w) return; const k = [x, y, w, h].map(v => Math.round(v * 10)).join(); if (k === indKey) return;
   const go = glide === true && indKey; indKey = k; if (!go) bar.classList.add("snap");
   i.style.transform = `translate3d(${x}px,${y}px,0)`; i.style.width = w + "px"; i.style.height = h + "px";
@@ -465,7 +470,7 @@ function seg(name, items) {
 function fabSync() { const f = $("#fab"); if (!f) return; f.hidden = ["chat", "us", "her"].includes(tab) || (tab === "plans" && sub.together === "notes") || (tab === "me" && sub.me === "diary"); }
 function swapBelowSeg() {
   fabSync();
-  const el = $("#screen"), oldSeg = $(".seg", el);
+  const el = $("#screen"), oldSeg = $(".seg", el), calm = calmNow();
   const tmp = document.createElement("div"); tmp.innerHTML = `<div class="still">${views[tab]()}</div>`;
   const newSeg = $(".seg", tmp);
   if (!oldSeg || !newSeg || oldSeg.dataset.seg !== newSeg.dataset.seg || oldSeg.parentNode.children.length === 0) {
@@ -473,7 +478,9 @@ function swapBelowSeg() {
     const s = $(".seg", el); let n = s && s.nextElementSibling; while (n) { n = n.nextElementSibling; } return;
   }
   // keep title + segmented bar; only replace what is below it
-  let n = oldSeg.nextElementSibling; while (n) { const x = n.nextElementSibling; n.remove(); n = x; }
+  const segs = $$("button[data-segk]", oldSeg), was = segs.findIndex(b => b.classList.contains("on")), now = segs.findIndex(b => b.dataset.segk === sub[oldSeg.dataset.seg]), moves = !calm && was >= 0 && was !== now, box = oldSeg.parentNode, left = [];
+  const first = oldSeg.nextElementSibling, seen = first ? first.getBoundingClientRect().top : 0;
+  let n = first; while (n) { const x = n.nextElementSibling; n.remove(); if (!n.classList.contains("page-out") && n.type !== "file") left.push(n); n = x; }
   const add = []; let m = newSeg.nextElementSibling; while (m) { add.push(m); m = m.nextElementSibling; }
   add.forEach(f => { oldSeg.parentNode.appendChild(f); });
   // anything before the bar that changed (e.g. header buttons) is swapped quietly
@@ -485,6 +492,7 @@ function swapBelowSeg() {
   oldTop.forEach((o, i) => patch(o, newTop[i]));
   $$("button[data-segk]", oldSeg).forEach(b => b.classList.toggle("on", sub[oldSeg.dataset.seg] === b.dataset.segk));
   bind(el); placePills(); afterRender();
+  if (moves && left.length) { slideOut(left, box, seen, innerHeight - seen + 20, now < was); slideIn(add.filter(x => x.isConnected), now < was); }
 }
 // segments are equal-width, so the pill is one segment wide and moves by whole steps of itself.
 // It remembers where it was: if a render replaced it, it starts at the old step and glides to the new one.
@@ -755,7 +763,7 @@ function filmList() { const seen = new Set(), out = [];
   S().timeline.forEach(c => chPhotos(c).forEach(id => { if (!seen.has(id)) { seen.add(id); out.push({ p: Store.photo(id), t: c.title, d: c.date }); } }));
   Store.album.forEach(p => { if (!seen.has(p.id)) { seen.add(p.id); out.push({ p, t: p.caption || p.album || "", d: p.date }); } });
   return out.filter(x => th(x.p)).sort((a, b) => (a.d || "9999").localeCompare(b.d || "9999") || (a.p.ts || 0) - (b.p.ts || 0)); }
-function filmRow() { const l = filmList(), n = l.length, c = n && l[n - 1].p;
+function filmRow() { const l = filmList(), n = l.length, c = n && l[0].p;
   return `<button class="film-row" data-act="playStory">${c ? `<img src="${th(c)}" alt="" decoding="async">` : `<span class="film-no">${ic("photo")}</span>`}<span class="grow"><b>Play our story</b><small>${n ? `${n} photo${n > 1 ? "s" : ""}` : "No photos yet"}</small></span><span class="film-go">${ic("playf")}</span></button>`; }
 // four ways to play it: [name, ms per photo, picture of the style]
 const FILM = { classic: ["Classic", 5000, '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M6.5 15.5h6"/>'],
@@ -763,7 +771,7 @@ const FILM = { classic: ["Classic", 5000, '<rect x="3" y="5" width="18" height="
   cinema: ["Cinema", 7000, '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 8.500h18M3 15.500h18"/>'],
   scrap: ["Scrapbook", 3400, '<rect x="8" y="3.500" width="12" height="11" rx="1.5" transform="rotate(8 14 9)"/><path d="M6.200 8.200 4.300 8.700a1.500 1.500 0 0 0-1 1.800l2 8a1.500 1.500 0 0 0 1.800 1.100l8.600-2.200a1.500 1.500 0 0 0 1-.9"/>'] };
 const filmIc = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${FILM[k][2]}</svg>`;
-actions.playStory = () => { const list = filmList(); if ($(".film")) return;
+actions.playStory = b => { const list = filmList(); if ($(".film")) return;
   if (!list.length) return sheet("Play our story", `<div class="empty film-empty">${ic("photo")}<p>Add a few photos and they will play here, from the first day to today.</p></div><button class="btn" id="filmAdd">Add photos</button>`, (sh, close) => { $("#filmAdd", sh).onclick = () => { close(); setTimeout(actions.addPhotosHome, 260); }; });
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, many = list.length > 30, back = document.activeElement, el = document.createElement("div");
   el.className = "film"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", tr("Play our story"));
@@ -772,8 +780,9 @@ actions.playStory = () => { const list = filmList(); if ($(".film")) return;
     <div class="film-bars" aria-hidden="true">${(many ? [0] : list).map(() => "<i><u></u></i>").join("")}</div>
     <div class="film-menu" role="menu" aria-label="${tr("Style")}">${Object.keys(FILM).map(k => `<button role="menuitemradio" data-k="${k}">${filmIc(k)}<span>${tr(FILM[k][0])}</span>${ic("check")}</button>`).join("")}</div>
     <button class="film-pill" aria-haspopup="menu" aria-expanded="false"></button><button class="film-x" aria-label="${tr("Close")}">${ic("x")}</button>`;
+  const seed = !calm && b && b.querySelector && b.querySelector("img"), seedAt = seed && seed.naturalWidth ? seed.getBoundingClientRect() : null; let hero = !!(seedAt && seedAt.width);
   const quiet = [...document.body.children].filter(x => x !== el && x.id !== "gate" && x.id !== "toast" && !x.inert); quiet.forEach(x => x.inert = true);
-  document.documentElement.classList.add("has-film"); document.body.appendChild(el); requestAnimationFrame(() => el.classList.add("on"));
+  document.documentElement.classList.add("has-film"); document.body.appendChild(el); if (hero) el.classList.add("hero", "on"); else requestAnimationFrame(() => el.classList.add("on"));
   const stage = $(".film-stage", el), cap = $(".film-cap", el), mid = $(".mid", el), st = $(".film-st", el), fills = $$(".film-bars u", el);
   let at = -1, paused = false, asleep = false, ended = false, gone = false, bar = null, zoom = null, turn = 0, look = FILM[ls.get("us_film", "")] ? ls.get("us_film") : "classic";
   const pill = $(".film-pill", el), menu = $(".film-menu", el), picks = $$("button", menu);
@@ -785,6 +794,14 @@ actions.playStory = () => { const list = filmList(); if ($(".film")) return;
   const fit = (f, im) => { const r = (im.naturalWidth / im.naturalHeight) / (innerWidth / innerHeight); f.classList.toggle("whole", r > 1.45 || r < .69); };
   const ready = src => new Promise(r => { const i = new Image(); i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => r(i)); i.onerror = () => r(null); i.src = src; });
   const full = p => p.type === "video" ? "" : p.data ? safeSrc(p.data) : FULL[p.id] ? safeSrc(FULL[p.id]) : "";
+  // opening: the small photo in the row grows into the first picture, whatever the style
+  const expand = (f, pic, card, im) => requestAnimationFrame(() => { if (gone || !f.isConnected) return; const t = card ? $(".film-ph", f) : f, q = t.getBoundingClientRect(); let w = card ? t.offsetWidth : q.width, h = card ? t.offsetHeight : q.height;
+    if (!card && f.classList.contains("whole") && im) { const r = im.naturalWidth / im.naturalHeight; if (r > w / h) h = w / r; else w = h * r; }
+    const g = document.createElement("img"), box = (x, y, w, h, rad, tilt) => ({ left: x + "px", top: y + "px", width: w + "px", height: h + "px", borderRadius: rad, rotate: tilt }); g.className = "film-seed"; g.alt = ""; g.src = pic.src; stage.after(g); seed.style.visibility = "hidden";
+    const o = { duration: 460, easing: "cubic-bezier(.32,.72,0,1)", fill: "both" }, back_ = () => { g.remove(); seed.style.visibility = ""; el.classList.remove("hero"); };
+    el.animate([{ backgroundColor: "rgba(0,0,0,0)" }, { backgroundColor: "rgba(0,0,0,.96)" }], { duration: 320 }); stage.animate([{ opacity: 0 }, { opacity: 0, offset: .45 }, { opacity: 1 }], { duration: 460 });
+    [".film-shade", ".film-lb", ".film-bars", ".film-pill", ".film-x", ".film-cap"].forEach(s => $(s, el).animate([{ opacity: 0 }, { opacity: 0, offset: .5 }, { opacity: 1 }], { duration: 560 }));
+    g.animate([box(seedAt.left, seedAt.top, seedAt.width, seedAt.height, "10px", "0deg"), box(q.left + q.width / 2 - w / 2, q.top + q.height / 2 - h / 2, w, h, "0px", card ? f.style.getPropertyValue("--tilt") : "0deg")], o).finished.then(() => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" }).finished).then(back_, back_); });
   const show = async (i, hand) => { const my = ++turn, x = list[i]; at = i; ended = false; if (bar) bar.cancel(); bar = null;
     fills.forEach((u, j) => { u.style.transform = `scaleX(${many ? i / list.length : j < i ? 1 : 0})`; });
     const im = await ready(full(x.p) || th(x.p)); if (gone || my !== turn) return;
@@ -793,14 +810,15 @@ actions.playStory = () => { const list = filmList(); if ($(".film")) return;
     f.innerHTML = `<img class="film-bg" alt="" aria-hidden="true">${card ? `<div class="film-card"><div class="film-in"><div class="film-ph"><img class="pic" alt=""></div><p><b></b><small></small></p>${look === "scrap" ? `<i class="film-tape"></i>${day ? `<time>${lang() === "zh" ? x.d.replace(/-/g, ".") : day.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</time>` : ""}` : ""}</div></div>` : `<img class="pic" alt="">`}`;
     const pic = $(".pic", f); $(".film-bg", f).src = th(x.p); if (im) { pic.src = im.src; fit(f, im); f.style.setProperty("--ar", Math.min(2.1, Math.max(.62, im.naturalWidth / im.naturalHeight)).toFixed(3)); } pic.alt = x.t || "";
     if (card) { $("p b", f).textContent = x.t || ""; $("p small", f).textContent = long; f.style.setProperty("--tilt", (look === "scrap" ? [-5, 4, -2.5, 6] : [-3, 2.4, -1.8, 3.2])[k] + "deg"); }
-    stage.appendChild(f); const gone_ = n => old.slice(0, n ? -n : undefined).forEach(o => o.remove());
+    stage.appendChild(f); const grow = hero; hero = false; if (grow) expand(f, pic, card, im);
+    const gone_ = n => old.slice(0, n ? -n : undefined).forEach(o => o.remove());
     const fade = (ms, keep = 0) => { if (ms && old.length) f.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: "ease-in-out" }).finished.then(() => gone_(keep), () => {}); else gone_(keep); };
     const drift = (t, a, b) => zoom = calm ? null : t.animate([{ transform: a }, { transform: b }], { duration: MS + 1400, easing: "linear", fill: "both" });
     zoom = null;
     if (look === "scrap") { gone_(2); // the last two cards stay underneath, like a pile
-      if (!calm) $(".film-card", f).animate([{ opacity: 0, transform: `translate(${k % 2 ? 34 : -34}%,16%) scale(1.16) rotate(${k % 2 ? 15 : -15}deg)` }, { opacity: 1, offset: .35 }, { opacity: 1, transform: "none" }], { duration: 520, easing: "cubic-bezier(.3,1.25,.5,1)" }); }
+      if (!calm && !grow) $(".film-card", f).animate([{ opacity: 0, transform: `translate(${k % 2 ? 34 : -34}%,16%) scale(1.16) rotate(${k % 2 ? 15 : -15}deg)` }, { opacity: 1, offset: .35 }, { opacity: 1, transform: "none" }], { duration: 520, easing: "cubic-bezier(.3,1.25,.5,1)" }); }
     else if (look === "polaroid") { const c = $(".film-card", f); fade(calm ? 0 : hand ? 300 : 800);
-      if (!calm) { c.animate([{ transform: `translate(${hand === -1 ? -26 : 26}%,3%) rotate(${k % 2 ? 7 : -7}deg)` }, { transform: "none" }], { duration: hand ? 620 : 1100, easing: EASE }); drift($(".film-in", f), "scale(.985)", "scale(1.03)"); } }
+      if (!calm) { if (!grow) c.animate([{ transform: `translate(${hand === -1 ? -26 : 26}%,3%) rotate(${k % 2 ? 7 : -7}deg)` }, { transform: "none" }], { duration: hand ? 620 : 1100, easing: EASE }); drift($(".film-in", f), "scale(.985)", "scale(1.03)"); } }
     else if (look === "cinema") { fade(calm ? 0 : hand ? 320 : 1500);
       const W = f.clientWidth, H = f.clientHeight, r = im ? im.naturalWidth / im.naturalHeight : W / H, s = W / H;
       if (r / s < 1.35 && s / r < 1.7) { f.classList.remove("whole"); // wider than it is tall: glide over the part the bars hide
@@ -1248,7 +1266,7 @@ actions.editEvent = b => { const ev = S().events.find(x => x.id === b.dataset.id
 actions.delEvent = b => Store.update(s => s.events = s.events.filter(x => x.id !== b.dataset.id));
 
 const NOTE_COLORS = ["#ffe58f", "#ffc9de", "#c9f2d4", "#cfe3ff", "#e5d4ff", "#ffd8b0"];
-const notesV = () => `<div class="notes-wrap"><div class="notes-side"><button class="btn sec" data-act="doodle" style="margin-bottom:12px">${ic("pen")} Draw a doodle</button><form data-act="addNote" style="margin-bottom:14px"><textarea class="field" name="t" placeholder="Leave a little note for ${esc(nm(other()))}…" style="min-height:80px" required></textarea><button class="btn">Stick it</button></form></div><div class="notes-board">
+const notesV = () => `<div class="notes-wrap"><div class="notes-side"><form class="note-box" data-act="addNote"><textarea class="field" name="t" placeholder="Leave a little note for ${esc(nm(other()))}…" required></textarea><div class="note-bar"><button type="button" class="note-dd" data-act="doodle">${ic("pen")}<span>Draw a doodle</span></button><button class="btn small">Stick it</button></div></form></div><div class="notes-board">
   ${S().notes.length ? `<div class="notes stk">${[...S().notes].reverse().map((n, i) => `<div class="note" style="background:${NOTE_COLORS[n.c % NOTE_COLORS.length]};animation-delay:${i * 30}ms;transform:rotate(${((n.c * 7) % 5) - 2}deg)">${noteImg(n) ? `<img src="${noteImg(n)}">` : ""}${n.t ? `<p>${esc(n.t)}</p>` : ""}<small><span>— ${esc(nm(n.by))}, ${fmtD(n.d)}</span>${n.by === me() ? `<span>${n.t ? `<button aria-label="${tr("Edit")}" data-act="editNote" data-id="${n.id}" style="opacity:.6;margin-right:8px">${ic("edit")}</button>` : ""}<button aria-label="${tr("Delete")}" data-act="delNote" data-id="${n.id}" style="opacity:.6">${ic("x")}</button></span>` : ""}</small></div>`).join("")}</div>` : `<div class="card empty">No notes yet</div>`}</div></div>`;
 actions.addNote = f => { const t = f.t.value.trim(); if (!t) return; Store.update(s => s.notes.push({ id: uid(), t, by: me(), d: keyD(), c: Math.floor(Math.random() * 6) })); toast("Note stuck"); };
 actions.doodle = () => sheet("Doodle", `<canvas class="doodle" id="cv" width="700" height="700"></canvas>
@@ -1698,7 +1716,7 @@ function searchAll(q) { q = q.trim().toLowerCase(); if (q.length < 2) return [];
   ((Store.priv || {}).diary || []).forEach(e => { if (has(e.t)) out.push({ k: "My diary", ic: "book", t: e.t, d: e.date, go: () => { sub.me = "diary"; nav("me"); } }); });
   return out.sort((a, b) => (b.d || "").localeCompare(a.d || "")).slice(0, 60); }
 function hl(t, q) { t = esc(String(t || "")); const i = t.toLowerCase().indexOf(esc(q).toLowerCase()); return i < 0 || !q ? t : t.slice(0, i) + "<mark>" + t.slice(i, i + esc(q).length) + "</mark>" + t.slice(i + esc(q).length); }
-actions.search = () => sheet("Search", `<div class="sq-wrap"><input class="field" id="sq" type="text" placeholder="${tr("Search stories, photos, places, chat…")}" autocomplete="off"><button type="button" class="sq-clear" id="sqClear" aria-label="${tr("Clear search")}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div><div id="sr" class="sr"><div class="hint">Type at least 2 letters</div></div>`, (sh, close) => {
+actions.search = () => sheet("Search", `<div class="sq-wrap">${ic("search")}<input class="field" id="sq" type="text" enterkeyhint="search" placeholder="${tr("Search stories, photos, places, chat…")}" autocomplete="off"><button type="button" class="sq-clear" id="sqClear" aria-label="${tr("Clear search")}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div><div id="sr" class="sr"><div class="hint">Type at least 2 letters</div></div>`, (sh, close) => {
   const inp = $("#sq", sh), box = $("#sr", sh); let res = []; setTimeout(() => inp.focus(), 250);
   const clr = $("#sqClear", sh); clr.onclick = () => { inp.value = ""; inp.oninput(); inp.focus(); };
   inp.oninput = () => { const q = inp.value.trim(); clr.hidden = !inp.value; res = searchAll(q);
