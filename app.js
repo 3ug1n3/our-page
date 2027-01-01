@@ -402,7 +402,9 @@ addEventListener("pointerdown", e => { lastClick = { x: e.clientX, y: e.clientY 
 // menu highlight: glides on a tap, jumps on load / resize. Its target is worked out, not measured mid-animation
 let indKey = "";
 function placeInd(glide) { const bar = $("#tabbar"), i = $("#tabInd"), b = $("button.active", bar); if (!b || !i) return; let x, y, w, h;
-  x = b.offsetLeft; y = b.offsetTop; w = b.offsetWidth; h = b.offsetHeight;
+  if (innerWidth < 900) { // phone: the open tab is GROW times as wide; aim for where it will be, not where it is mid-slide
+    const bs = $$("[data-tab]", bar), c = getComputedStyle(bar), pl = parseFloat(c.paddingLeft), G = parseFloat(c.getPropertyValue("--grow")) || 1, u = (bar.clientWidth - pl - parseFloat(c.paddingRight)) / (bs.length - 1 + G); x = pl + bs.indexOf(b) * u; w = u * G; y = b.offsetTop; h = b.offsetHeight; }
+  else { x = b.offsetLeft; y = b.offsetTop; w = b.offsetWidth; h = b.offsetHeight; }
   if (!w) return; const k = [x, y, w, h].map(v => Math.round(v * 10)).join(); if (k === indKey) return;
   const go = glide === true && indKey; indKey = k; if (!go) bar.classList.add("snap"); else droplet(i, innerWidth >= 900);
   i.style.transform = `translate3d(${x}px,${y}px,0)`; i.style.width = w + "px"; i.style.height = h + "px";

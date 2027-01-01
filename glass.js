@@ -40,7 +40,7 @@
     if (!h.on) { if (Math.abs(e.clientX - h.x) < 8) return; h.on = true; h.now = h.keys.findIndex(b => b.matches(".active,.on")); h.bar.classList.add("grab"); }
     const b = h.bar.getBoundingClientRect(), k = h.bar.offsetWidth / b.width, x = (e.clientX - b.left) * k, w = h.pill.offsetWidth, lo = h.keys[0].offsetLeft, last = h.keys[h.keys.length - 1], hi = last.offsetLeft + last.offsetWidth - w, left = Math.min(hi, Math.max(lo, x - w / 2));
     h.pill.style.transform = h.bar.id === "tabbar" ? `translate3d(${left}px,${h.keys[0].offsetTop}px,0)` : `translate3d(${left - lo}px,0,0)`;
-    const at = h.keys.reduce((m, q, i) => Math.abs(q.offsetLeft + q.offsetWidth / 2 - left - w / 2) < Math.abs(h.keys[m].offsetLeft + h.keys[m].offsetWidth / 2 - left - w / 2) ? i : m, 0);
+    const end = last.offsetLeft + last.offsetWidth, at = Math.min(h.keys.length - 1, Math.max(0, Math.floor((x - lo) / (end - lo) * h.keys.length))); // equal shares of the bar, so tabs changing width never confuse it
     if (at !== h.now) { h.now = at; if (navigator.vibrate && e.pointerType === "touch") try { navigator.vibrate(6); } catch (x) {} } h.keys.forEach((q, i) => q.classList.toggle("near", i === at)); }, { passive: true });
   const drop = e => { const h = hold; if (!h || e.pointerId !== h.id) return; hold = null; if (!h.on) return; h.bar.classList.remove("grab"); h.keys.forEach(q => q.classList.remove("near"));
     const stop = c => { if (c.isTrusted && h.bar.contains(c.target)) { c.stopPropagation(); c.preventDefault(); } }; addEventListener("click", stop, true); setTimeout(() => removeEventListener("click", stop, true), 60);
