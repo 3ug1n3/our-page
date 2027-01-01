@@ -404,7 +404,7 @@ let indKey = "";
 function placeInd(glide) { const bar = $("#tabbar"), i = $("#tabInd"), b = $("button.active", bar); if (!b || !i) return; let x, y, w, h;
   x = b.offsetLeft; y = b.offsetTop; w = b.offsetWidth; h = b.offsetHeight;
   if (!w) return; const k = [x, y, w, h].map(v => Math.round(v * 10)).join(); if (k === indKey) return;
-  const go = glide === true && indKey; indKey = k; if (!go) bar.classList.add("snap");
+  const go = glide === true && indKey; indKey = k; if (!go) bar.classList.add("snap"); else droplet(i, innerWidth >= 900);
   i.style.transform = `translate3d(${x}px,${y}px,0)`; i.style.width = w + "px"; i.style.height = h + "px";
   if (!go) { i.offsetWidth; bar.classList.remove("snap"); } }
 const ACCENTS = ["#ff2d55", "#ff3b30", "#af52de", "#007aff", "#34c759", "#ff9500"];
@@ -497,12 +497,21 @@ function swapBelowSeg() {
 // segments are equal-width, so the pill is one segment wide and moves by whole steps of itself.
 // It remembers where it was: if a render replaced it, it starts at the old step and glides to the new one.
 const pillAt = {};
+// a drop of liquid: it stretches along the way it travels, then settles
+function droplet(el, tall) { if (!el.animate || calmNow()) return; const s = (along, across) => tall ? `${across} ${along}` : `${along} ${across}`;
+  el.animate([{ scale: "1 1" }, { scale: s(1.16, .88), offset: .3, easing: "ease-in-out" }, { scale: s(.965, 1.035), offset: .72, easing: "ease-in-out" }, { scale: "1 1" }], { duration: 460, easing: "ease-out" }); }
 function placePills() { $$(".seg,.choice[data-ch]").forEach(s => { const p = $(".pill", s), bs = $$("button", s), i = bs.findIndex(b => b.classList.contains("on")); if (!p) return;
   p.style.display = i < 0 ? "none" : ""; if (i < 0) return; const key = s.dataset.seg || s.dataset.ch, at = n => { p.style.transform = `translate3d(${n * 100}%,0,0)`; };
   p.style.width = `calc((100% - 6px) / ${bs.length})`;
   if (!p._on) { p._on = 1; const was = pillAt[key]; p.style.transition = "none"; at(was === undefined || was >= bs.length ? i : was); p.offsetWidth; p.style.transition = ""; }
-  at(i); pillAt[key] = i; }); }
+  if (pillAt[key] !== undefined && pillAt[key] !== i) droplet(p); at(i); pillAt[key] = i; }); }
 window.addEventListener("resize", () => { placePills(); placeInd(); });
+// phone bar: smaller while you scroll down, back as soon as you scroll up or reach the top
+{ let last = 0, queued = false, small = false; const set = v => { if (v !== small) { small = v; document.body.classList.toggle("bar-small", v); } };
+  addEventListener("scroll", () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; const y = window.scrollY, end = document.documentElement.scrollHeight - innerHeight;
+    if (innerWidth >= 900 || calmNow() || y <= 80) { last = Math.max(0, y); return set(false); }
+    if (y > end - 2) { last = end; return; } // ignore the bounce at the very bottom
+    if (y > last + 6) { set(true); last = y; } else if (y < last - 3) { set(false); last = y; } }); }, { passive: true }); }
 // lets iPhone Safari show the pressed state
 document.addEventListener("touchstart", () => {}, { passive: true });
 // menu highlight: follow real size changes, and jump (not slide) when the menu swaps between side bar and bottom bar
