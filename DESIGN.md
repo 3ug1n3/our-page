@@ -59,6 +59,12 @@ Hearts (moods, stickers, reactions) are drawn in colour. Every other object is a
 - Pills are placed by `placePills()` (remembers the last step across renders) and the menu by `placeInd(true)`. Load and resize jump, they never glide.
 - Respect "reduce motion".
 
+## Date Night Spinner (Plans > Dates)
+A picker wheel (`SPIN`, `spinDraw`, `spinUI`). Glides about 3s, slips a third of a row past the idea, springs back, then a few hearts. The block is `data-keep`, so syncing never restarts it. "Plan this date" opens New date with the idea and today filled in. Reduce motion: jumps straight to the result.
+
+## Opening letter (Us > Opening letter)
+Draft in `Store.priv.opening` (writer only). Seal copies it to `S().opening[slot]` (one each); the other person sees the envelope once, right after the passcode, before Home. `openLetter(L, {mode})`: `first` marks it opened when the seal is tapped, `replay` and `preview` never do. Seal gives way, flap swings up, letter rises and grows into the page. Title and signature are handwritten, the message is system text. Reduce motion: tap shows the letter at once. An update never reloads the page while it is open.
+
 ## Words
 Short, warm and plain. Every new string needs a Chinese line in `i18n.js`.
 
