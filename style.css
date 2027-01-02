@@ -1799,3 +1799,4 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.3em}
 .acc-tip{overflow-wrap:anywhere}
 .loc-tag{position:relative}.loc-tag::after{content:"";position:absolute;inset:-9px -8px}
 @media (max-width:359px){.demo-bar{gap:8px;padding:7px 7px 7px 12px;font-size:12px}}
+.dp-f button:disabled{opacity:.35;cursor:default}

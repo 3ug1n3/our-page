@@ -770,7 +770,7 @@ function placesV() { const it = mapItems();
     <p class="hint">Tip: tap the map to start a new chapter right there.</p>
     <div class="list">${it.length ? it.map(p => `<div class="row plain">${p.ph ? `<img class="row-ph" src="${th(p.ph)}" alt="">` : `<div class="dot pin-dot">${ic("pin")}</div>`}
       <div class="grow" data-act="flyTo" data-id="${p.id}" style="cursor:pointer"><div class="t">${esc(p.title)}</div><div class="s">${ic("pin")} ${esc(p.name || "")}${p.date ? " · " + fmtD(p.date) : ""}</div></div>
-      ${p.kind === "ch" ? `<button class="del" aria-label="${tr("Open story")}" data-act="openCh" data-id="${p.id}" title="Open story">›</button>` : mine(p) ? `<button class="del" aria-label="${tr("Delete place")}" data-act="delPlace" data-id="${p.id}">${ic("x")}</button>` : ""}</div>`).join("")
+      ${p.kind === "ch" ? `<button class="del" aria-label="${tr("Open story")}" data-act="openCh" data-id="${p.id}" title="${tr("Open story")}">›</button>` : mine(p) ? `<button class="del" aria-label="${tr("Delete place")}" data-act="delPlace" data-id="${p.id}">${ic("x")}</button>` : ""}</div>`).join("")
       : `<div class="empty">No places yet. Add a chapter with a place, or a photo with location — it shows up here automatically</div>`}</div>`; }
 // ── memory film: every photo full screen, oldest first ──
 function filmList() { const seen = new Set(), out = [];
@@ -1394,7 +1394,7 @@ const settingsHTML = () => { const p = S().profile; return `${Store.mode === "cl
   <div class="list pair-box">
     <div class="row plain"><div class="grow"><div class="t">${(Store.members || []).length > 1 ? ic("hearts") + " " + tr("Paired with") + " " + esc(nm(other())) : ic("hourglass") + " " + tr("Waiting for your partner")}</div>
       <div class="s">${(Store.members || []).length > 1 ? tr("You both see and edit the same page") : tr("Send them this code — they tap “Join with code”")}</div></div>
-      <button class="badge pair-code" data-act="copyCode" title="Copy">${esc(Store.code || "")}</button></div>
+      <button class="badge pair-code" data-act="copyCode" title="${tr("Copy")}" aria-label="${tr("Copy")} ${esc(Store.code || "")}">${esc(Store.code || "")}</button></div>
     <button class="row plain" id="unpair" style="width:100%;text-align:left;color:#ff3b30"><div class="grow t">${(Store.members || []).length > 1 ? tr("Unpair") : tr("Leave this page")}</div><span class="badge">${ic("heartbreak")}</span></button>
   </div></div>` : ""}<div class="section-h">${tr("Theme")}</div><div class="us-sec">
   <div class="card">
@@ -1435,7 +1435,7 @@ async function doBackup(auto) { try { if (!auto) toast(tr("Preparing backup…")
     saveFile(blob, `our-page-backup-${keyD()}.json`);
     ls.set("us_lastbk", Date.now()); toast(auto ? tr("Monthly backup saved to your Downloads") : tr("Backup downloaded")); } catch (e) { if (!auto) showErr("Backup failed"); } }
 // ── email and password, changed from inside the page. Firebase wants the current password first. ──
-const weakPw = p => p.length < 8 || !/\d/.test(p) || !/\D/.test(p);
+const weakPw = p => p.length < 8 || !/\d/.test(p) || !/\p{L}/u.test(p);
 const ACC_ERR = { "auth/invalid-credential": "That current password isn't right", "auth/wrong-password": "That current password isn't right", "auth/invalid-login-credentials": "That current password isn't right",
   "auth/weak-password": "Choose a stronger password", "auth/password-does-not-meet-requirements": "Choose a stronger password", "auth/email-already-in-use": "That email already has an account", "auth/invalid-email": "That email doesn't look right",
   "auth/too-many-requests": "Too many tries — wait a few minutes and try again", "auth/network-request-failed": "No internet — try again when you're online" };
@@ -1453,11 +1453,16 @@ function changePassword() { sheet(tr("Change password"), `<form><input type="ema
     if (p !== f.p2.value) return "Passwords don't match";
     if (p === f.old.value) return "That's the same as the current one";
     await reauth(f.old.value); await Store.user.updatePassword(p); close(); toast(tr("Password changed")); });
-  $(".acc-forgot", sh).onclick = async () => { const er = $(".acc-err", sh); try { er.classList.remove("ok"); await Store.auth.sendPasswordResetEmail(Store.user.email); er.classList.add("ok"); er.textContent = tr("Reset link sent — check your email"); } catch (x) { er.textContent = tr(ACC_ERR[x.code] || "That didn't work. Try again."); } }; }); }
+  $(".acc-forgot", sh).onclick = async () => { const er = $(".acc-err", sh), fb = $(".acc-forgot", sh); if (fb.disabled) return; fb.disabled = true; try { er.classList.remove("ok"); await Store.auth.sendPasswordResetEmail(Store.user.email); er.classList.add("ok"); er.textContent = tr("Reset link sent — check your email"); } catch (x) { er.textContent = tr(ACC_ERR[x.code] || "That didn't work. Try again."); fb.disabled = false; } }; }); }
 function changeEmail() { sheet(tr("Change email"), `<form><p class="cap acc-tip">${tr("Now:")} ${esc(Store.user.email)}</p><label class="lbl" for="acc-e">${tr("New email")}</label><input class="field" id="acc-e" type="email" name="e" autocomplete="email" required>${pwBox("old", "Current password", "current-password")}${accEnd("Send link")}</form>`, (sh, close) => {
   accForm(sh, async f => { const em = f.e.value.trim(); if (em.toLowerCase() === Store.user.email.toLowerCase()) return "That's the same as the current one";
     await reauth(f.old.value); await Store.user.verifyBeforeUpdateEmail(em);
     f.outerHTML = `<div class="acc-done">${ic("mail")}<b>${tr("Check your new email")}</b><p>${tr("Tap the link we sent to")} ${esc(em)}. ${tr("Your email changes after that, and you sign in again with the new one.")}</p></div>`; }); }); }
+// only a real backup gets in: known parts, each of the right kind
+function cleanBackup(d) { const kind = v => Array.isArray(v) ? "list" : v === null ? "null" : typeof v; if (kind(d) !== "object" || kind(d.state) !== "object") return null;
+  const base = DEFAULT(), state = {}; for (const k in base) { if (!(k in d.state)) continue; const v = d.state[k], ok = k === "profile" ? kind(v) === "object" : kind(v) === kind(base[k]); if (!ok) { if (v === null) continue; return null; } state[k] = v; }
+  for (const k in d.state) if (!(k in base)) state[k] = d.state[k];
+  if (!state.profile || (d.photos != null && !Array.isArray(d.photos))) return null; const photos = d.photos || []; if (photos.some(p => kind(p) !== "object" || typeof p.id !== "string" || !p.id || p.id.includes("/"))) return null; return { state, photos }; }
 function bindSettings(sh) { const close = () => {}; if (!$("#pf", sh)) return;
   $$(".ppick input[type=file]", sh).forEach(inp => inp.onchange = () => { const f = inp.files[0], l = inp.closest(".ppick"); if (!f) return; const u = URL.createObjectURL(f), pre = new Image(); pre.onload = pre.onerror = () => { freeUrl(l._u); l._u = u; l.style.backgroundImage = `url("${u}")`; l.classList.add("picked"); }; pre.src = u; });
   $$("details.sbar", sh).forEach(d => d.ontoggle = () => { d.open ? SOPEN.add(d.dataset.k) : SOPEN.delete(d.dataset.k); if (d.open) setTimeout(() => d.scrollIntoView({ behavior: "smooth", block: "start" }), 60); });
@@ -1491,8 +1496,10 @@ function bindSettings(sh) { const close = () => {}; if (!$("#pf", sh)) return;
     $("#lockNow", sh).onclick = () => { Gate.lock(); };
     $("#exp", sh).onclick = () => doBackup(false);
     (() => { const u = spaceUsed(), pct = Math.min(100, u / (1024 * 1024 * 1024) * 100); const b = $("#spBar", sh), t = $("#spTxt", sh); if (b) { b.style.width = Math.max(1, pct) + "%"; b.classList.toggle("warn", pct >= 80); } if (t) t.textContent = `≈ ${fmtMB(u)} ${tr("of")} 1 GB ${tr("free space")} (${pct < 1 ? "<1" : Math.round(pct)}%)` + (pct >= 80 ? " — " + tr("almost full") : ""); })();
-    $("#imp", sh).onchange = async e => { const f = e.target.files[0]; if (!f || !confirm("Replace current data with this backup?")) return;
-      try { const d = JSON.parse(await f.text()); Store.update(s => Object.assign(s, d.state)); for (const p of d.photos || []) { if (Store.mode === "local") Store.photos.push(p); else await Store.pcol.doc(p.id).set(p); } if (Store.mode === "local") ls.set("us_photos", Store.photos);toast("Imported"); refresh(); } catch (er) { toast("Invalid backup file"); } };
+    $("#imp", sh).onchange = async e => { const f = e.target.files[0]; if (!f) return; e.target.value = "";
+      let d; try { d = cleanBackup(JSON.parse(await f.text())); } catch (er) {} if (!d) return toast("Invalid backup file");
+      if (!confirm(tr("Replace current data with this backup?"))) return;
+      try { Store.update(s => Object.assign(s, d.state)); for (const p of d.photos) { if (Store.mode !== "cloud") { Store.photos = Store.photos.filter(x => x.id !== p.id); Store.photos.push(p); } else { const q = { ...p }; if (q.split) { delete q.data; if (p.data) await Store.base.collection("pfull").doc(p.id).set({ d: p.data }); } await Store.pcol.doc(p.id).set(q); } } if (Store.mode === "local") ls.set("us_photos", Store.photos);toast("Imported"); refresh(); } catch (er) { toast("Import stopped — check your internet and try again"); } };
     const so = $("#so", sh); if (so) so.onclick = () => Store.auth.signOut().then(() => location.reload());
     const up = $("#unpair", sh); if (up) up.onclick = async () => {
       const paired = (Store.members || []).length > 1;
@@ -1682,7 +1689,7 @@ const Gate = {
     document.addEventListener("keydown", this._key);
   },
   forgot() {
-    if (Store.mode === "cloud") { if (confirm("Sign in again with your couple account to reset the passcode?")) { localStorage.removeItem("us_pin"); Store.auth.signOut().then(() => location.reload()); } return; }
+    if (Store.mode === "cloud") { if (confirm(tr("Sign in again with your couple account to reset the passcode?"))) { localStorage.removeItem("us_pin"); Store.auth.signOut().then(() => location.reload()); } return; }
     document.removeEventListener("keydown", this._key);
     this.show(`<div class="setup"><div class="card"><div style="font-size:44px;">${art("key")}</div><h1>Forgot passcode</h1><p class="lead">Enter the date you two got together to reset it. Your data stays safe.</p>
       <form id="fgf"><label class="lbl">Date you got together</label><input class="field" type="date" name="d" required><button class="btn">Reset passcode</button><p id="fge" style="color:var(--accent);font-size:14px"></p></form>
@@ -1895,7 +1902,7 @@ addEventListener("keydown", e => { if (e.key === "Escape") { const c = document.
       body = `<div class="dp-mgrid">${[...Array(15)].map((_, i) => `<button type="button" class="dp-m${y0 + i === y ? " sel" : ""}" data-y="${y0 + i}">${y0 + i}</button>`).join("")}</div>`; }
     const title = mode === "years" ? `${y - 7} – ${y + 7}` : mode === "months" ? `${y}` : view.toLocaleDateString(LOC(), { month: "long", year: "numeric" });
     pop.innerHTML = `<div class="dp-h"><button type="button" class="dp-t">${title} <span>▾</span></button><div class="dp-nav"><button type="button" data-n="-1" aria-label="Previous">‹</button><button type="button" data-n="1" aria-label="Next">›</button></div></div>${body}
-      <div class="dp-f"><button type="button" data-x="clear">${tr("Clear")}</button><button type="button" data-x="today">${tr("Today")}</button></div>`;
+      <div class="dp-f"><button type="button" data-x="clear">${tr("Clear")}</button><button type="button" data-x="today"${out(new Date(today.getFullYear(), today.getMonth(), today.getDate())) ? " disabled" : ""}>${tr("Today")}</button></div>`;
     $(".dp-t", pop).onclick = () => { mode = mode === "days" ? "months" : mode === "months" ? "years" : "days"; draw(); };
     $$("[data-n]", pop).forEach(b => b.onclick = () => { const n = +b.dataset.n; if (mode === "days") view = new Date(y, m + n, 1); else if (mode === "months") view = new Date(y + n, m, 1); else view = new Date(y + 15 * n, m, 1); draw(); });
     $$("[data-v]", pop).forEach(b => b.onclick = () => set(b.dataset.v));

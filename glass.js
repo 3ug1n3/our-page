@@ -19,7 +19,7 @@
     x.putImageData(d, 0, 0); return c.toDataURL(); }
   function lens(el) { const w = el.offsetWidth, h = el.offsetHeight; if (!w || !h) return; const r = Math.round(el.classList.contains("addm-list") ? 24 : parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0), rad = Math.min(r, w / 2, h / 2), id = `lens-${w}-${h}-${Math.round(rad)}`;
     if (el._lens === id) return; el._lens = id;
-    if (!maps.has(id)) { if (maps.size > 24) { maps.clear(); defs.textContent = ""; }
+    if (!maps.has(id)) { if (maps.size > 24) { const used = new Set($$(GLASS).map(e => e._lens)); for (const k of maps.keys()) if (!used.has(k)) { maps.delete(k); const old = document.getElementById(k); if (old) old.remove(); } } // only lenses nobody wears
       const edge = Math.min(26, h * .42), f = document.createElementNS(NS, "filter"); f.id = id; for (const [k, v] of Object.entries({ x: 0, y: 0, width: w, height: h, filterUnits: "userSpaceOnUse", primitiveUnits: "userSpaceOnUse", "color-interpolation-filters": "sRGB" })) f.setAttribute(k, v);
       const im = document.createElementNS(NS, "feImage"); for (const [k, v] of Object.entries({ href: lensMap(w, h, rad, edge), x: 0, y: 0, width: w, height: h, preserveAspectRatio: "none", result: "m" })) im.setAttribute(k, v);
       const dm = document.createElementNS(NS, "feDisplacementMap"); for (const [k, v] of Object.entries({ in: "SourceGraphic", in2: "m", scale: Math.round(edge * 2.6), xChannelSelector: "R", yChannelSelector: "G" })) dm.setAttribute(k, v);
