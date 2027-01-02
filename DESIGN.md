@@ -84,3 +84,4 @@ Write `html[data-mode=dark] .thing{}`, never `@media (prefers-color-scheme)`.
 - v111: iPhone: the phone's own calendar opens for dates (not ours on top), date boxes keep their size, no text selection when holding buttons.
 - v111: sticky notes sit in two real columns (CSS columns break in Safari).
 - v112: Us > Account and security: change email, password and passcode inside the page.
+- v113: new accounts need 8+ characters with letters and numbers; long emails wrap; place links have a bigger tap area.

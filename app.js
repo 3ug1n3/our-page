@@ -1435,24 +1435,25 @@ async function doBackup(auto) { try { if (!auto) toast(tr("Preparing backup…")
     saveFile(blob, `our-page-backup-${keyD()}.json`);
     ls.set("us_lastbk", Date.now()); toast(auto ? tr("Monthly backup saved to your Downloads") : tr("Backup downloaded")); } catch (e) { if (!auto) showErr("Backup failed"); } }
 // ── email and password, changed from inside the page. Firebase wants the current password first. ──
+const weakPw = p => p.length < 8 || !/\d/.test(p) || !/\D/.test(p);
 const ACC_ERR = { "auth/invalid-credential": "That current password isn't right", "auth/wrong-password": "That current password isn't right", "auth/invalid-login-credentials": "That current password isn't right",
   "auth/weak-password": "Choose a stronger password", "auth/password-does-not-meet-requirements": "Choose a stronger password", "auth/email-already-in-use": "That email already has an account", "auth/invalid-email": "That email doesn't look right",
   "auth/too-many-requests": "Too many tries — wait a few minutes and try again", "auth/network-request-failed": "No internet — try again when you're online" };
 const reauth = pw => Store.user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(Store.user.email, pw));
 function accForm(sh, run) { const f = $("form", sh), er = $(".acc-err", sh), b = $("form .btn", sh), ck = $(".acc-show input", sh);
   ck.onchange = () => $$("input[data-pw]", sh).forEach(i => i.type = ck.checked ? "text" : "password");
-  f.onsubmit = async e => { e.preventDefault(); if (b.disabled) return; er.textContent = ""; b.disabled = true;
+  f.onsubmit = async e => { e.preventDefault(); if (b.disabled) return; er.textContent = ""; er.classList.remove("ok"); b.disabled = true;
     try { const bad = await run(f); if (bad) er.textContent = tr(bad); } catch (x) { er.textContent = tr(ACC_ERR[x.code] || "That didn't work. Try again.") + (ACC_ERR[x.code] ? "" : ` (${x.code || x.message})`); }
     b.disabled = false; }; }
 const pwBox = (n, l, ac) => `<label class="lbl" for="acc-${n}">${tr(l)}</label><input class="field" id="acc-${n}" data-pw type="password" name="${n}" autocomplete="${ac}" required>`;
 const accEnd = btn => `<label class="acc-show"><input class="ck" type="checkbox"> ${tr("Show password")}</label><p class="acc-err" role="alert"></p><button class="btn">${tr(btn)}</button>`;
 function changePassword() { sheet(tr("Change password"), `<form><input type="email" autocomplete="username" value="${esc(Store.user.email)}" hidden>${pwBox("old", "Current password", "current-password")}${pwBox("p", "New password", "new-password")}<p class="cap acc-tip">${tr("At least 8 characters, with letters and numbers")}</p>${pwBox("p2", "New password again", "new-password")}${accEnd("Change password")}</form><button class="link acc-forgot">${tr("Forgot current password?")}</button>`, (sh, close) => {
   accForm(sh, async f => { const p = f.p.value;
-    if (p.length < 8 || !/\d/.test(p) || !/\D/.test(p)) return "At least 8 characters, with letters and numbers";
+    if (weakPw(p)) return "At least 8 characters, with letters and numbers";
     if (p !== f.p2.value) return "Passwords don't match";
     if (p === f.old.value) return "That's the same as the current one";
     await reauth(f.old.value); await Store.user.updatePassword(p); close(); toast(tr("Password changed")); });
-  $(".acc-forgot", sh).onclick = async () => { const er = $(".acc-err", sh); try { await Store.auth.sendPasswordResetEmail(Store.user.email); er.textContent = tr("Reset link sent — check your email"); } catch (x) { er.textContent = tr(ACC_ERR[x.code] || "That didn't work. Try again."); } }; }); }
+  $(".acc-forgot", sh).onclick = async () => { const er = $(".acc-err", sh); try { er.classList.remove("ok"); await Store.auth.sendPasswordResetEmail(Store.user.email); er.classList.add("ok"); er.textContent = tr("Reset link sent — check your email"); } catch (x) { er.textContent = tr(ACC_ERR[x.code] || "That didn't work. Try again."); } }; }); }
 function changeEmail() { sheet(tr("Change email"), `<form><p class="cap acc-tip">${tr("Now:")} ${esc(Store.user.email)}</p><label class="lbl" for="acc-e">${tr("New email")}</label><input class="field" id="acc-e" type="email" name="e" autocomplete="email" required>${pwBox("old", "Current password", "current-password")}${accEnd("Send link")}</form>`, (sh, close) => {
   accForm(sh, async f => { const em = f.e.value.trim(); if (em.toLowerCase() === Store.user.email.toLowerCase()) return "That's the same as the current one";
     await reauth(f.old.value); await Store.user.verifyBeforeUpdateEmail(em);
@@ -1609,6 +1610,7 @@ const Gate = {
       const fg = $("#lfg"); if (fg) fg.onclick = async () => { const em = $("#lg").e.value.trim(); if (!em) { $("#lerr").textContent = tr("Type your email first"); return; }
         try { await Store.auth.sendPasswordResetEmail(em); $("#lerr").textContent = tr("Reset link sent — check your email"); } catch (er) { $("#lerr").textContent = tr(ERR[er.code] || "Couldn't send: " + er.code); } };
       $("#lg").onsubmit = async e => { e.preventDefault(); const f = e.target, btn = $("button", f); $("#lerr").textContent = "";
+        if (mode === "up" && weakPw(f.p.value)) { $("#lerr").textContent = tr("At least 8 characters, with letters and numbers"); return; }
         if (mode === "up" && f.p.value !== f.p2.value) { $("#lerr").textContent = tr("Passwords don't match"); return; }
         btn.disabled = true; btn.style.opacity = .6;
         try { const cr = mode === "in" ? await Store.auth.signInWithEmailAndPassword(f.e.value.trim(), f.p.value) : await Store.auth.createUserWithEmailAndPassword(f.e.value.trim(), f.p.value); Store.user = cr.user; if (mode !== "in" || ls.get("us_uid") !== cr.user.uid) { localStorage.removeItem("us_pin"); localStorage.removeItem("us_pinlock"); } ls.set("us_uid", cr.user.uid); res(); }
