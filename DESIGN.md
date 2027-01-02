@@ -83,3 +83,4 @@ Write `html[data-mode=dark] .thing{}`, never `@media (prefers-color-scheme)`.
 - Maps (v110): buttons, credit line and pin cards use the page's own light or dark colours. Pins and their cards always open below the search box.
 - v111: iPhone: the phone's own calendar opens for dates (not ours on top), date boxes keep their size, no text selection when holding buttons.
 - v111: sticky notes sit in two real columns (CSS columns break in Safari).
+- v112: Us > Account and security: change email, password and passcode inside the page.

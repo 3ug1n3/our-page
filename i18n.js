@@ -155,3 +155,6 @@ Object.assign(window.ZH, {"Play our story": "播放我们的故事", "No photos 
 window.ZH_RX.unshift([/^(\d+) photos?$/, "$1 张照片"]);
 // v102: memory film styles
 Object.assign(window.ZH, {"Style": "风格", "Classic": "经典", "Polaroid": "拍立得", "Cinema": "电影", "Scrapbook": "手账"});
+
+Object.assign(window.ZH, {"Account and security": "账号与安全", "Email": "邮箱", "Password": "密码", "Passcode": "密码锁", "For signing in on a new device": "在新设备登录时使用", "The 4 numbers that open the page": "打开页面的 4 位数字", "Change password": "更改密码", "Current password": "当前密码", "New password": "新密码", "New password again": "再输入一次新密码", "At least 8 characters, with letters and numbers": "至少 8 个字符，包含字母和数字", "Show password": "显示密码", "Forgot current password?": "忘记当前密码？", "Password changed": "密码已更改", "That's the same as the current one": "和现在的一样", "That current password isn't right": "当前密码不正确", "Choose a stronger password": "请设置更强的密码", "That email already has an account": "这个邮箱已有账号", "No internet — try again when you're online": "没有网络，联网后再试", "That didn't work. Try again.": "没有成功，请再试一次。", "Change email": "更改邮箱", "Now:": "现在：", "New email": "新邮箱", "Send link": "发送链接", "Check your new email": "请查看新邮箱", "Tap the link we sent to": "请点开我们发送的链接：", "Your email changes after that, and you sign in again with the new one.": "之后邮箱就会更改，请用新邮箱重新登录。"});
+Object.assign(window.ZH, {"Data and backup": "数据与备份"});

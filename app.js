@@ -1406,10 +1406,11 @@ const settingsHTML = () => { const p = S().profile; return `${Store.mode === "cl
   <div class="list">
     <button class="row plain" id="notifBtn"><div class="grow"><div class="t">Get alerts on this device</div><div class="s" id="notifS">${ls.get("us_notif") === 1 && "Notification" in window && Notification.permission === "granted" ? "On — anniversaries, birthdays, love from your partner" : "Off"}</div></div><span class="badge">${ic("bell")}</span></button>
     <button class="row plain" id="icsBtn"><div class="grow"><div class="t">Add dates to my phone calendar</div><div class="s">Reminders 1 day before, even when the site is closed</div></div><span class="badge">${ic("cal")}</span></button>
-  </div></div><div class="section-h">${tr("Passcode")}</div><div class="us-sec">
+  </div></div><div class="section-h">${tr("Account and security")}</div><div class="us-sec">
   ${Store.mode === "cloud" ? "" : `<label class="lbl">I am</label>`}<div class="choice" data-ch="me" style="${Store.mode === "cloud" ? "display:none" : ""}"><span class="pill"></span><button data-me="1" class="${me() === 1 ? "on" : ""}">${esc(p.n1)}</button><button data-me="2" class="${me() === 2 ? "on" : ""}">${esc(p.n2)}</button></div>
   <div class="list">
-    <button class="row plain" id="chpin" style="width:100%;text-align:left"><div class="grow t">Change passcode</div><span class="badge">›</span></button>
+    ${Store.mode === "cloud" ? `<button class="row plain" id="chmail" style="width:100%;text-align:left"><div class="grow"><div class="t">${tr("Email")}</div><div class="s">${esc(Store.user ? Store.user.email : "")}</div></div><span class="badge">›</span></button><button class="row plain" id="chpw" style="width:100%;text-align:left"><div class="grow"><div class="t">${tr("Password")}</div><div class="s">${tr("For signing in on a new device")}</div></div><span class="badge">›</span></button>` : ""}
+    <button class="row plain" id="chpin" style="width:100%;text-align:left"><div class="grow"><div class="t">${tr("Passcode")}</div><div class="s">${tr("The 4 numbers that open the page")}</div></div><span class="badge">›</span></button>
     <button class="row plain" id="lockNow" style="width:100%;text-align:left"><div class="grow t">Lock now</div><span class="badge">${ic("lock")}</span></button>
   </div></div><div class="section-h">${tr("More")}</div><div class="sbars"><details class="sbar" data-k="prof"${SOPEN.has("prof") ? " open" : ""}><summary><span class="hub-ic">${art("user")}</span><span class="grow"><b>${tr("Profile")}</b><small>${tr("Names, dates, photos")}</small></span><span class="chev">›</span></summary><div class="sbody">
   <form id="pf">
@@ -1418,10 +1419,8 @@ const settingsHTML = () => { const p = S().profile; return `${Store.mode === "cl
     <div class="section-sub">${ic("photo")} ${tr("Photos")}</div><div class="pgrid"><label class="ppick wide" style="${(() => { const ph = p.cover && Store.photo(p.cover); return ph ? `background-image:url(&quot;${th(ph)}&quot;)` : ""; })()}"><input type="file" name="cover" accept="image/*" hidden><span class="pp-lbl">${ic("camera")} ${tr("Cover photo")}</span></label><label class="ppick wide" style="${(() => { const ph = p.wall && Store.photo(p.wall); return ph ? `background-image:url(&quot;${th(ph)}&quot;)` : ""; })()}"><input type="file" name="wall" accept="image/*" hidden><span class="pp-lbl">${ic("camera")} ${tr("Wallpaper")}</span></label></div>
     ${p.wall ? `<label style="display:flex;gap:10px;align-items:center;margin:0 6px 14px;font-size:15px"><input class="ck" type="checkbox" name="nowall"> Remove wallpaper photo</label>` : ""}
     <button class="btn">${tr("Save")}</button>
-  </form></div></details><details class="sbar" data-k="data"${SOPEN.has("data") ? " open" : ""}><summary><span class="hub-ic">${art("save")}</span><span class="grow"><b>${tr("Account & data")}</b><small>${tr("Sync, backup, sign out")}</small></span><span class="chev">›</span></summary><div class="sbody">
+  </form></div></details><details class="sbar" data-k="data"${SOPEN.has("data") ? " open" : ""}><summary><span class="hub-ic">${art("save")}</span><span class="grow"><b>${tr("Data and backup")}</b><small>${tr("Sync, backup, sign out")}</small></span><span class="chev">›</span></summary><div class="sbody">
   <div class="list">
-    ${Store.mode === "cloud" ? `
-    <div class="row plain"><div class="grow"><div class="t">Signed in as</div><div class="s">${esc(Store.user ? Store.user.email : "")}</div></div></div>` : ""}
     <div class="row plain"><div class="grow"><div class="t">Sync</div><div class="s">${Store.mode === "cloud" ? tr("On — both phones share everything") : tr("Off — saved only on this device. Turn on sync to share with your partner.")}</div></div><span class="badge">${ic(Store.mode === "cloud" ? "cloud" : "phone")}</span></div>
     <div class="row plain space-row"><div class="grow"><div class="t">${tr("Space used")}</div><div class="space-bar"><i id="spBar"></i></div><small class="cap" id="spTxt">…</small></div></div><button class="row plain" id="exp" style="width:100%;text-align:left"><div class="grow t">Export backup</div><span class="badge">${ic("download")}</span></button>
     <label class="row plain" style="cursor:pointer"><div class="grow t">Import backup</div><span class="badge">${ic("upload")}</span><input type="file" id="imp" accept=".json" hidden></label>
@@ -1435,6 +1434,29 @@ async function doBackup(auto) { try { if (!auto) toast(tr("Preparing backup…")
     const blob = new Blob([JSON.stringify({ v: 2, at: Date.now(), state: Store.state, photos, msgs: Store.msgs })], { type: "application/json" });
     saveFile(blob, `our-page-backup-${keyD()}.json`);
     ls.set("us_lastbk", Date.now()); toast(auto ? tr("Monthly backup saved to your Downloads") : tr("Backup downloaded")); } catch (e) { if (!auto) showErr("Backup failed"); } }
+// ── email and password, changed from inside the page. Firebase wants the current password first. ──
+const ACC_ERR = { "auth/invalid-credential": "That current password isn't right", "auth/wrong-password": "That current password isn't right", "auth/invalid-login-credentials": "That current password isn't right",
+  "auth/weak-password": "Choose a stronger password", "auth/password-does-not-meet-requirements": "Choose a stronger password", "auth/email-already-in-use": "That email already has an account", "auth/invalid-email": "That email doesn't look right",
+  "auth/too-many-requests": "Too many tries — wait a few minutes and try again", "auth/network-request-failed": "No internet — try again when you're online" };
+const reauth = pw => Store.user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(Store.user.email, pw));
+function accForm(sh, run) { const f = $("form", sh), er = $(".acc-err", sh), b = $("form .btn", sh), ck = $(".acc-show input", sh);
+  ck.onchange = () => $$("input[data-pw]", sh).forEach(i => i.type = ck.checked ? "text" : "password");
+  f.onsubmit = async e => { e.preventDefault(); if (b.disabled) return; er.textContent = ""; b.disabled = true;
+    try { const bad = await run(f); if (bad) er.textContent = tr(bad); } catch (x) { er.textContent = tr(ACC_ERR[x.code] || "That didn't work. Try again.") + (ACC_ERR[x.code] ? "" : ` (${x.code || x.message})`); }
+    b.disabled = false; }; }
+const pwBox = (n, l, ac) => `<label class="lbl" for="acc-${n}">${tr(l)}</label><input class="field" id="acc-${n}" data-pw type="password" name="${n}" autocomplete="${ac}" required>`;
+const accEnd = btn => `<label class="acc-show"><input class="ck" type="checkbox"> ${tr("Show password")}</label><p class="acc-err" role="alert"></p><button class="btn">${tr(btn)}</button>`;
+function changePassword() { sheet(tr("Change password"), `<form><input type="email" autocomplete="username" value="${esc(Store.user.email)}" hidden>${pwBox("old", "Current password", "current-password")}${pwBox("p", "New password", "new-password")}<p class="cap acc-tip">${tr("At least 8 characters, with letters and numbers")}</p>${pwBox("p2", "New password again", "new-password")}${accEnd("Change password")}</form><button class="link acc-forgot">${tr("Forgot current password?")}</button>`, (sh, close) => {
+  accForm(sh, async f => { const p = f.p.value;
+    if (p.length < 8 || !/\d/.test(p) || !/\D/.test(p)) return "At least 8 characters, with letters and numbers";
+    if (p !== f.p2.value) return "Passwords don't match";
+    if (p === f.old.value) return "That's the same as the current one";
+    await reauth(f.old.value); await Store.user.updatePassword(p); close(); toast(tr("Password changed")); });
+  $(".acc-forgot", sh).onclick = async () => { const er = $(".acc-err", sh); try { await Store.auth.sendPasswordResetEmail(Store.user.email); er.textContent = tr("Reset link sent — check your email"); } catch (x) { er.textContent = tr(ACC_ERR[x.code] || "That didn't work. Try again."); } }; }); }
+function changeEmail() { sheet(tr("Change email"), `<form><p class="cap acc-tip">${tr("Now:")} ${esc(Store.user.email)}</p><label class="lbl" for="acc-e">${tr("New email")}</label><input class="field" id="acc-e" type="email" name="e" autocomplete="email" required>${pwBox("old", "Current password", "current-password")}${accEnd("Send link")}</form>`, (sh, close) => {
+  accForm(sh, async f => { const em = f.e.value.trim(); if (em.toLowerCase() === Store.user.email.toLowerCase()) return "That's the same as the current one";
+    await reauth(f.old.value); await Store.user.verifyBeforeUpdateEmail(em);
+    f.outerHTML = `<div class="acc-done">${ic("mail")}<b>${tr("Check your new email")}</b><p>${tr("Tap the link we sent to")} ${esc(em)}. ${tr("Your email changes after that, and you sign in again with the new one.")}</p></div>`; }); }); }
 function bindSettings(sh) { const close = () => {}; if (!$("#pf", sh)) return;
   $$(".ppick input[type=file]", sh).forEach(inp => inp.onchange = () => { const f = inp.files[0], l = inp.closest(".ppick"); if (!f) return; const u = URL.createObjectURL(f), pre = new Image(); pre.onload = pre.onerror = () => { freeUrl(l._u); l._u = u; l.style.backgroundImage = `url("${u}")`; l.classList.add("picked"); }; pre.src = u; });
   $$("details.sbar", sh).forEach(d => d.ontoggle = () => { d.open ? SOPEN.add(d.dataset.k) : SOPEN.delete(d.dataset.k); if (d.open) setTimeout(() => d.scrollIntoView({ behavior: "smooth", block: "start" }), 60); });
@@ -1464,6 +1486,7 @@ function bindSettings(sh) { const close = () => {}; if (!$("#pf", sh)) return;
         else { L.n++; if (L.n >= 5) L.until = Date.now() + 30000 * Math.pow(2, Math.min(5, L.n - 5)); ls.set("us_pinlock", L); bad(); }
       }, true);
     };
+    const cm = $("#chmail", sh), cw = $("#chpw", sh); if (cm) cm.onclick = changeEmail; if (cw) cw.onclick = changePassword;
     $("#lockNow", sh).onclick = () => { Gate.lock(); };
     $("#exp", sh).onclick = () => doBackup(false);
     (() => { const u = spaceUsed(), pct = Math.min(100, u / (1024 * 1024 * 1024) * 100); const b = $("#spBar", sh), t = $("#spTxt", sh); if (b) { b.style.width = Math.max(1, pct) + "%"; b.classList.toggle("warn", pct >= 80); } if (t) t.textContent = `≈ ${fmtMB(u)} ${tr("of")} 1 GB ${tr("free space")} (${pct < 1 ? "<1" : Math.round(pct)}%)` + (pct >= 80 ? " — " + tr("almost full") : ""); })();
