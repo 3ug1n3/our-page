@@ -1800,3 +1800,24 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.3em}
 .loc-tag{position:relative}.loc-tag::after{content:"";position:absolute;inset:-9px -8px}
 @media (max-width:359px){.demo-bar{gap:8px;padding:7px 7px 7px 12px;font-size:12px}}
 .dp-f button:disabled{opacity:.35;cursor:default}
+
+/* ── v116 ── */
+.chat-starters{padding:10px 12px 2px;gap:6px}
+@media (max-width:430px){.chat-start{padding:7px 11px;font-size:13px}}
+@media (max-width:359px){.chat-starters{-webkit-mask:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 28px),transparent);padding-right:28px}}
+@media (max-width:899px){.widgets>.w-s:nth-child(odd of .w-s):nth-last-child(1 of .w-s){grid-column:1/-1;min-height:150px}}
+.notes.stk{padding-top:22px}
+@media (min-width:900px){
+ .demo-bar{left:calc(var(--edge) + var(--side) + var(--gap) + min(var(--col),100vw - var(--edge) - var(--side) - var(--gap) - 24px)/2)}
+ #screen{padding-bottom:136px!important}
+}
+@media (min-width:900px) and (max-width:1099px){.notes-wrap{grid-template-columns:minmax(0,1fr)!important;gap:8px}.notes-side{position:static}}
+#screen .map-search{left:72px}
+/* glass report: drop stretches with speed, bar owns the finger, rounder edge where glass cannot bend (Safari) */
+@media (max-width:899px){.tabbar{touch-action:none}}
+#tabbar.grab>.ind{scale:calc(1.07 + var(--sx,0)) calc(1.12 + var(--sy,0))}.grab>.pill{scale:calc(1.05 + var(--sx,0)*.7) calc(1.16 + var(--sy,0))}
+html:not(.bend){--lg-rim:inset 0 1px .5px rgba(255,255,255,.95),inset 1px 0 0 rgba(255,255,255,.42),inset 0 -1px 2px rgba(60,20,40,.1),inset 0 7px 12px -8px rgba(255,255,255,.9),inset 0 -10px 16px -12px rgba(80,30,60,.16)}
+html:not(.bend)[data-mode=dark],html:not(.bend) .tabbar[data-under=dark]{--lg-rim:inset 0 1px .5px rgba(255,255,255,.34),inset 1px 0 0 rgba(255,255,255,.1),inset 0 -1px 2px rgba(0,0,0,.34),inset 0 9px 14px -10px rgba(255,255,255,.28),inset 0 -12px 18px -12px rgba(0,0,0,.4)}
+html:not(.bend)[data-mode=dark] .tabbar[data-under=light]{--lg-rim:inset 0 1px .5px rgba(255,255,255,.95),inset 0 -1px 2px rgba(60,20,40,.12),inset 0 -10px 16px -12px rgba(80,30,60,.16)}
+.film-pill,.film-x{transition:scale .34s var(--release)}.film-pill:active,.film-x:active{scale:1.06;transition-duration:.08s}
+@media (prefers-reduced-motion:reduce){#tabbar.grab>.ind,.grab>.pill{scale:1}.film-pill:active,.film-x:active{scale:1}}

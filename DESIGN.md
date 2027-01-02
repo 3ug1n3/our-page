@@ -87,3 +87,4 @@ Write `html[data-mode=dark] .thing{}`, never `@media (prefers-color-scheme)`.
 - v113: new accounts need 8+ characters with letters and numbers; long emails wrap; place links have a bigger tap area.
 - v114: seven fixes from Antigravity's check (glass lens cache, Today limit, backup check, Chinese messages, offline icon, password rule, reset link button).
 - v115: two people can add at the same moment (only changes are sent); backup brings chat back; big photos always fit; search marks; letter can't be closed unopened.
+- v116: 8 layout fixes and a glass pass (drop stretches with speed, bar holds the finger, rounder edge on iPhone, better light/dark over photos).

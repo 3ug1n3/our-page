@@ -1190,7 +1190,7 @@ actions.fab = () => { if (addClose) return addClose(); const btn = $("#fab"), el
   el.className = "addm"; el.innerHTML = `<div class="addm-bg"></div><div class="addm-list" role="menu" aria-label="${tr("Add")}">${FAB_ITEMS.map(([k, e, t]) => `<button role="menuitem" data-k="${k}">${art(e)}<span>${t ? tr(t) : lang() === "zh" ? `关于${esc(nm(other()))}` : `About ${esc(nm(other()))}`}</span></button>`).join("")}</div>`;
   const quiet = [...document.body.children].filter(x => x !== btn && x.id !== "gate" && x.id !== "toast" && !x.inert); quiet.forEach(x => x.inert = true);
   document.body.appendChild(el); const menu = $(".addm-list", el), items = $$("button", menu);
-  const place = () => { const r = btn.getBoundingClientRect(), w = el.clientWidth; menu.style.right = Math.max(10, w - r.right) + "px"; menu.style.bottom = (r.width ? innerHeight - r.top + 12 : 110) + "px"; };
+  const place = () => { const seen = btn.offsetWidth, w = el.clientWidth; menu.style.right = Math.max(10, w - btn.offsetLeft - btn.offsetWidth) + "px"; menu.style.bottom = (seen ? innerHeight - btn.offsetTop + 12 : 110) + "px"; }; // resting place, not the pressed (smaller) one
   place(); addEventListener("resize", place); document.documentElement.classList.add("has-add"); btn.setAttribute("aria-expanded", "true"); btn.setAttribute("aria-label", tr("Close"));
   el.getBoundingClientRect(); el.classList.add("on");
   const key = e => { if (document.body.classList.contains("gated")) return; const at = items.indexOf(document.activeElement);
