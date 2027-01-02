@@ -142,18 +142,28 @@ function compressImage(file, max = 1100, q = 0.78) {
   return new Promise((res, rej) => {
     const r = new FileReader();
     r.onload = () => { const img = new Image(); img.onload = () => {
-      const s = Math.min(1, max / Math.max(img.width, img.height));
-      const c = document.createElement("canvas"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); res(c.toDataURL("image/jpeg", q));
+      // one saved item may hold 1 MB, so a very detailed photo gets a little smaller until it fits
+      let s = Math.min(1, max / Math.max(img.width, img.height)), out = "";
+      for (let t = 0; t < 8; t++) { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(img.width * s)); c.height = Math.max(1, Math.round(img.height * s));
+        const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height); out = c.toDataURL("image/jpeg", q); if (out.length < 900000) break; s *= .85; q = Math.max(.6, q - .05); }
+      res(out);
     }; img.onerror = rej; img.src = r.result; };
     r.onerror = rej; r.readAsDataURL(file);
   });
 }
 
 // ───────── store (local or Firebase) ─────────
-const DEFAULT = () => ({ profile: null, bucket: [], ideas: window.DATE_IDEAS.map(t => ({ id: uid(), t, done: false })), events: [], notes: [], moods: {}, answers: {}, letters: [], reasons: [], quiz: [], timeline: [], lovelang: {}, song: "", places: [], wish: {} });
+const DEFAULT = () => ({ profile: null, bucket: [], ideas: window.DATE_IDEAS.map((t, i) => ({ id: "idea" + i, t, done: false })), events: [], notes: [], moods: {}, answers: {}, letters: [], reasons: [], quiz: [], timeline: [], lovelang: {}, song: "", places: [], wish: {} });
 const mine = x => !x || x.by == null || x.by === me();
 const clean = o => JSON.parse(JSON.stringify(o));
+const same = (a, b) => { if (a === b) return true; if (!a || !b || typeof a !== "object" || typeof b !== "object" || Array.isArray(a) !== Array.isArray(b)) return false; const k = Object.keys(a); return k.length === Object.keys(b).length && k.every(x => x in b && same(a[x], b[x])); };
+// Send only what changed, so two people adding or editing at the same moment never wipe each other's work.
+function delta(a, b) { const FV = firebase.firestore.FieldValue, obj = x => x && typeof x === "object" && !Array.isArray(x);
+  if (Array.isArray(a) && Array.isArray(b) && a.every(obj) && b.every(obj)) { const A = a.map(x => JSON.stringify(x)), B = b.map(x => JSON.stringify(x));
+    if (B.length > A.length && A.every((x, i) => x === B[i])) return FV.arrayUnion(...b.slice(a.length));
+    if (B.length < A.length) { const keep = new Set(B), gone = a.filter((x, i) => !keep.has(A[i])); if (gone.length === A.length - B.length) return FV.arrayRemove(...gone); } return b; }
+  if (obj(a) && obj(b)) { const o = {}; for (const k in b) if (!same(a[k], b[k])) o[k] = k in a ? delta(a[k], b[k]) : b[k]; for (const k in a) if (!(k in b)) o[k] = FV.delete(); return o; }
+  return b; }
 
 const Store = {
   mode: "local", state: null, photos: [], ready: false, user: null,
@@ -203,8 +213,8 @@ const Store = {
     const base = this.fs.collection("couples").doc(code); this.base = base;
     try { const u = await this.fs.collection("users").doc(this.user.uid).get(); this.priv = Object.assign({ gifts: [], diary: [] }, (u.data() || {}).priv || {}); } catch (e) {}
     let firstMsgs = true;
-    base.collection("messages").orderBy("ts", "desc").limit(300).onSnapshot(s => { const prev = this.msgs.length; this.msgs = s.docs.map(d => d.data()).reverse();
-      if (!firstMsgs) { const last = this.msgs[this.msgs.length - 1]; if (last && last.by !== me() && this.msgs.length > prev && tab !== "chat") { notify(nm(last.by),last.t.slice(0, 80)); toast(nm(last.by) + ": " + last.t.slice(0, 40)); } }
+    base.collection("messages").orderBy("ts", "desc").limit(300).onSnapshot(s => { const was = (this.msgs[this.msgs.length - 1] || {}).ts || 0; this.msgs = s.docs.map(d => d.data()).reverse();
+      if (!firstMsgs) { const last = this.msgs[this.msgs.length - 1]; if (last && last.by !== me() && last.ts > was && tab !== "chat") { const say = last.t || tr("Sent a photo"); notify(nm(last.by), say.slice(0, 80)); toast(nm(last.by) + ": " + say.slice(0, 40)); } }
       firstMsgs = false; refresh(); }, () => {});
     this.doc = base.collection("data").doc("main");
     this.live = base.collection("data").doc("live");
@@ -213,8 +223,9 @@ const Store = {
     await new Promise(resolve => {
       let first = true;
       this.doc.onSnapshot(s => {
-        if (s.metadata.hasPendingWrites && !first) return;
-        this.state = Object.assign(DEFAULT(), s.exists ? s.data() : {});
+        const data = s.exists ? s.data() : {}, next = Object.assign(DEFAULT(), data); this.remote = data;
+        if (s.metadata.hasPendingWrites && !first && same(clean(next), clean(this.state))) return; // our own change, already on screen
+        this.state = next;
         partnerAlerts();
         if (first) { first = false; resolve(); } else refresh();
       }, e => { showErr("Sync error: " + e.code + (e.code === "permission-denied" ? " — database rules blocked this account" : "")); resolve(); });
@@ -224,10 +235,10 @@ const Store = {
   },
   update(fn) {
     const before = {}; for (const k in this.state) before[k] = JSON.stringify(this.state[k]);
-    fn(this.state);
+    try { fn(this.state); } catch (e) { if (!(e instanceof TypeError)) throw e; console.warn("[Us]", e); toast("This was just changed on the other phone"); refresh(true); return; } // the item is gone
     if (this.mode === "demo") {}
     else if (this.mode === "local") { if (!ls.set("us_state", this.state)) toast("Storage full"); }
-    else { const ch = {}; for (const k in this.state) { const v = JSON.stringify(this.state[k]); if (v !== before[k]) ch[k] = v === undefined ? null : JSON.parse(v); }
+    else { const ch = {}; for (const k in this.state) { const v = JSON.stringify(this.state[k]); if (v !== before[k]) ch[k] = v === undefined ? null : before[k] && this.remote && k in this.remote ? delta(JSON.parse(before[k]), JSON.parse(v)) : JSON.parse(v); }
       if (Object.keys(ch).length) this.doc.set(ch, { merge: true }).catch(e => showErr("Save failed: " + e.code)); }
     refresh(true);
   },
@@ -1120,7 +1131,7 @@ actions.chatImg = b => { const m = Store.msgs.find(x => x.id === b.dataset.id); 
 // chat: typing + photo + seen
 document.addEventListener("input", e => { if (tab === "chat" && e.target.closest && e.target.closest(".chat-bar")) { const n = Date.now(); if (!actions._tp || n - actions._tp > 3000) { actions._tp = n; Store.setLive("typing", n); } } });
 document.addEventListener("change", async e => { if (e.target.id !== "chatPic") return; const f = e.target.files[0]; e.target.value = ""; if (!f) return;
-  try { toast(tr("Sending photo…")); const url = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); const img = await shrink(url, 1080, .78);
+  try { toast(tr("Sending photo…")); const img = await compressImage(f, 1080, .78);
     await Store.sendMsg("", { img }); setTimeout(() => { const i = $("#chatList"); if (i) i.scrollTop = i.scrollHeight; }, 80); } catch (er) { showErr("Photo failed"); } });
 function markChatSeen() { const l = Store.msgs[Store.msgs.length - 1]; if (l) { ls.set("us_seen", l.ts); if (document.visibilityState === "visible" && l.by !== me() && ((((Store.liveData || {}).seen) || {})[me()] || 0) < l.ts) Store.setLive("seen", l.ts); } }
 function updateBadges() { const seen = ls.get("us_seen", 0), n = tab === "chat" ? 0 : Store.msgs.filter(m => m.by !== me() && m.ts > seen).length;
@@ -1431,7 +1442,8 @@ function spaceUsed() { let n = JSON.stringify(Store.state || {}).length + JSON.s
   (Store.photos || []).forEach(p => { if (p.type === "video") n += (p.chunks || 1) * 900000; else n += (p.thumb || "").length + (p.data || "").length + (p.split ? (p.sz || (p.thumb || "").length * 9) : 0); }); return n; }
 async function doBackup(auto) { try { if (!auto) toast(tr("Preparing backup…"));
     const photos = []; for (const p of Store.photos || []) { const q = { ...p }; if (p.split && !p.data && Store.mode === "cloud") { try { q.data = FULL[p.id] || (await Store.base.collection("pfull").doc(p.id).get()).data().d; } catch (e) {} } photos.push(q); }
-    const blob = new Blob([JSON.stringify({ v: 2, at: Date.now(), state: Store.state, photos, msgs: Store.msgs })], { type: "application/json" });
+    let msgs = Store.msgs; if (Store.mode === "cloud") try { msgs = (await Store.base.collection("messages").orderBy("ts").get()).docs.map(d => d.data()); } catch (e) {} // all of it, not only the newest on screen
+    const blob = new Blob([JSON.stringify({ v: 2, at: Date.now(), state: Store.state, photos, msgs })], { type: "application/json" });
     saveFile(blob, `our-page-backup-${keyD()}.json`);
     ls.set("us_lastbk", Date.now()); toast(auto ? tr("Monthly backup saved to your Downloads") : tr("Backup downloaded")); } catch (e) { if (!auto) showErr("Backup failed"); } }
 // ── email and password, changed from inside the page. Firebase wants the current password first. ──
@@ -1462,7 +1474,8 @@ function changeEmail() { sheet(tr("Change email"), `<form><p class="cap acc-tip"
 function cleanBackup(d) { const kind = v => Array.isArray(v) ? "list" : v === null ? "null" : typeof v; if (kind(d) !== "object" || kind(d.state) !== "object") return null;
   const base = DEFAULT(), state = {}; for (const k in base) { if (!(k in d.state)) continue; const v = d.state[k], ok = k === "profile" ? kind(v) === "object" : kind(v) === kind(base[k]); if (!ok) { if (v === null) continue; return null; } state[k] = v; }
   for (const k in d.state) if (!(k in base)) state[k] = d.state[k];
-  if (!state.profile || (d.photos != null && !Array.isArray(d.photos))) return null; const photos = d.photos || []; if (photos.some(p => kind(p) !== "object" || typeof p.id !== "string" || !p.id || p.id.includes("/"))) return null; return { state, photos }; }
+  if (!state.profile || (d.photos != null && !Array.isArray(d.photos))) return null; const photos = d.photos || []; if (photos.some(p => kind(p) !== "object" || typeof p.id !== "string" || !p.id || p.id.includes("/"))) return null;
+  const msgs = Array.isArray(d.msgs) ? d.msgs.filter(m => kind(m) === "object" && typeof m.id === "string" && m.id && !m.id.includes("/") && typeof m.ts === "number").map(m => ({ ...m, t: String(m.t || "") })) : []; return { state, photos, msgs }; }
 function bindSettings(sh) { const close = () => {}; if (!$("#pf", sh)) return;
   $$(".ppick input[type=file]", sh).forEach(inp => inp.onchange = () => { const f = inp.files[0], l = inp.closest(".ppick"); if (!f) return; const u = URL.createObjectURL(f), pre = new Image(); pre.onload = pre.onerror = () => { freeUrl(l._u); l._u = u; l.style.backgroundImage = `url("${u}")`; l.classList.add("picked"); }; pre.src = u; });
   $$("details.sbar", sh).forEach(d => d.ontoggle = () => { d.open ? SOPEN.add(d.dataset.k) : SOPEN.delete(d.dataset.k); if (d.open) setTimeout(() => d.scrollIntoView({ behavior: "smooth", block: "start" }), 60); });
@@ -1499,7 +1512,9 @@ function bindSettings(sh) { const close = () => {}; if (!$("#pf", sh)) return;
     $("#imp", sh).onchange = async e => { const f = e.target.files[0]; if (!f) return; e.target.value = "";
       let d; try { d = cleanBackup(JSON.parse(await f.text())); } catch (er) {} if (!d) return toast("Invalid backup file");
       if (!confirm(tr("Replace current data with this backup?"))) return;
-      try { Store.update(s => Object.assign(s, d.state)); for (const p of d.photos) { if (Store.mode !== "cloud") { Store.photos = Store.photos.filter(x => x.id !== p.id); Store.photos.push(p); } else { const q = { ...p }; if (q.split) { delete q.data; if (p.data) await Store.base.collection("pfull").doc(p.id).set({ d: p.data }); } await Store.pcol.doc(p.id).set(q); } } if (Store.mode === "local") ls.set("us_photos", Store.photos);toast("Imported"); refresh(); } catch (er) { toast("Import stopped — check your internet and try again"); } };
+      try { Store.update(s => Object.assign(s, d.state)); for (const p of d.photos) { if (Store.mode !== "cloud") { Store.photos = Store.photos.filter(x => x.id !== p.id); Store.photos.push(p); } else { const q = { ...p }; if (q.split) { delete q.data; if (p.data) await Store.base.collection("pfull").doc(p.id).set({ d: p.data }); } await Store.pcol.doc(p.id).set(q); } }
+        const have = new Set(Store.msgs.map(m => m.id)), add = d.msgs.filter(m => !have.has(m.id));
+        if (Store.mode === "cloud") for (const m of add) await Store.base.collection("messages").doc(m.id).set(m); else if (add.length) { Store.msgs = Store.msgs.concat(add).sort((a, b) => a.ts - b.ts); if (Store.mode === "local") ls.set("us_msgs", Store.msgs.slice(-500)); } if (Store.mode === "local") ls.set("us_photos", Store.photos);toast("Imported"); refresh(); } catch (er) { toast("Import stopped — check your internet and try again"); } };
     const so = $("#so", sh); if (so) so.onclick = () => Store.auth.signOut().then(() => location.reload());
     const up = $("#unpair", sh); if (up) up.onclick = async () => {
       const paired = (Store.members || []).length > 1;
@@ -1542,7 +1557,7 @@ function openLetter(L, { mode = "first", to, from, done } = {}) { if ($(".envl")
   const shut = enter => { if (el._gone) return; el._gone = 1; document.removeEventListener("keydown", key, true); quiet.forEach(x => x.inert = false); document.documentElement.classList.remove("has-letter");
     if (enter && mode === "first" && tab !== "home") go("home"); if (done) done(enter);
     el.classList.add("leaving"); setTimeout(() => el.remove(), calm ? 0 : 460); if (back && back.isConnected && back !== document.body) back.focus({ preventScroll: true }); };
-  const key = e => { if (e.key === "Escape" && !busy) { e.stopImmediatePropagation(); shut(open); } else if (e.key === "Tab") { el.classList.add("kb"); const f = $$("button,[tabindex='0']", el).filter(x => x.offsetParent && !x.disabled), i = f.indexOf(document.activeElement); if (!f.length) return; if (e.shiftKey ? i <= 0 : i === f.length - 1 || i < 0) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); } } };
+  const key = e => { if (e.key === "Escape") { e.stopImmediatePropagation(); if (!busy && (open || mode !== "first")) shut(open); } else if (e.key === "Tab") { el.classList.add("kb"); const f = $$("button,[tabindex='0']", el).filter(x => x.offsetParent && !x.disabled), i = f.indexOf(document.activeElement); if (!f.length) return; if (e.shiftKey ? i <= 0 : i === f.length - 1 || i < 0) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); } } };
   document.addEventListener("keydown", key, true);
   const show = () => { open = 1; busy = 0; el.classList.add("opened"); $(".env-scene", el).hidden = true; paper.focus({ preventScroll: true }); };
   const play = (n, f, o) => { const x = n.animate(f, { fill: "both", easing: G, ...o }); return x.finished.catch(() => {}); };
@@ -1763,7 +1778,7 @@ function searchAll(q) { q = q.trim().toLowerCase(); if (q.length < 2) return [];
   s.notes.forEach(e => { if (has(e.t)) out.push({ k: "Note", ic: "mail", t: e.t, d: e.d, go: () => { sub.together = "notes"; nav("together"); } }); });
   ((Store.priv || {}).diary || []).forEach(e => { if (has(e.t)) out.push({ k: "My diary", ic: "book", t: e.t, d: e.date, go: () => { sub.me = "diary"; nav("me"); } }); });
   return out.sort((a, b) => (b.d || "").localeCompare(a.d || "")).slice(0, 60); }
-function hl(t, q) { t = esc(String(t || "")); const i = t.toLowerCase().indexOf(esc(q).toLowerCase()); return i < 0 || !q ? t : t.slice(0, i) + "<mark>" + t.slice(i, i + esc(q).length) + "</mark>" + t.slice(i + esc(q).length); }
+function hl(t, q) { t = String(t || ""); const i = q ? t.toLowerCase().indexOf(String(q).toLowerCase()) : -1, n = String(q || "").length; return i < 0 ? esc(t) : esc(t.slice(0, i)) + "<mark>" + esc(t.slice(i, i + n)) + "</mark>" + esc(t.slice(i + n)); } // find first, then make it safe
 actions.search = () => sheet("Search", `<div class="sq-wrap">${ic("search")}<input class="field" id="sq" type="text" enterkeyhint="search" placeholder="${tr("Search stories, photos, places, chat…")}" autocomplete="off"><button type="button" class="sq-clear" id="sqClear" aria-label="${tr("Clear search")}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div><div id="sr" class="sr"><div class="hint">Type at least 2 letters</div></div>`, (sh, close) => {
   const inp = $("#sq", sh), box = $("#sr", sh); let res = []; setTimeout(() => inp.focus(), 250);
   const clr = $("#sqClear", sh); clr.onclick = () => { inp.value = ""; inp.oninput(); inp.focus(); };
